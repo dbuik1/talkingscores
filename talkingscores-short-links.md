@@ -1,0 +1,9 @@
+2026-10-30 research (no repo changes). Doc: https://claude.ai/artifact/RkmDsnFKhsL3yh4g6vmfA7
+Verdict: build in the Django app on top of PR #9's /s/<hex> links; no hosted or OSS shortener generates memorable words (all need slugs typed by hand), and they add a service plus a third party seeing score URLs.
+Proposed: library/web scores -> title slug (/s/ode-to-joy, -2 on clash); uploads -> three music words from ~100-word slots tempo/instrument/form (/s/presto-cello-fugue); lowercase lookup, reserved words, old hex codes stay valid. Avoid "piano" (ambiguous). Fallback list: EFF short wordlist.
+Reasons: screen readers spell hex char by char; upload titles would leak in title slugs.
+Free tier caps (Oct 2026): Bitly 5 links/mo, Dub 25/mo, Short.io 1,000 total. Best OSS if ever needed: Shlink (MIT, multi-domain).
+Decided by David 2026-10-30: slug style "Titles plus music words" (build next, in a separate build thread); short domain: David chose "Not yet" 2026-10-30 (revisit if links travel off-site; .link ~$5-7/yr, .to ~$21/yr). Related: [[talkingscores-project]]
+Built 2026-10-30 in PR #9 (commit 4606616): sharing.share_name; word lists in talkingscoresapp/share_words.py (100 each, unique, no 'piano'); names under MEDIA_ROOT/links/names/<name> holding the hex code, plus links/<code>.name; library and web scores get title names, uploads get words; an upload's words are reused once its score is gone; old /s/<hex> links still resolve.
+
+- 2026-10-30: library listing built on PR #9. Scores start private; the browser that opened the file (signed cookie `talkingscores_owned`) can list it at /s/<name>/listing. David chose "talking score only, rights tick" for uploads: a listed upload never shares its file. Library scores get a Download MusicXML link at /library/<id>/musicxml. Takedown email: contact@davidbuik.com.
