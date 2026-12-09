@@ -933,6 +933,10 @@ def find_a_score(request):
             first=grouped(first + 1), last=grouped(min(first + SEARCH_PAGE_SIZE, len(matches))),
             next_page=page + 1 if page < last_page else None,
             previous_page=page - 1 if page > 1 else None,
+            next_first=grouped(first + SEARCH_PAGE_SIZE + 1),
+            next_last=grouped(min(first + 2 * SEARCH_PAGE_SIZE, len(matches))),
+            previous_first=grouped(max(1, first - SEARCH_PAGE_SIZE + 1)),
+            previous_last=grouped(first),
         )
     return render(request, 'find-a-score.html', context)
 

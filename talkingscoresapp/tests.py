@@ -323,7 +323,7 @@ class ErrorPageTests(TestCase):
         response = Client().get(reverse("error", kwargs={"id": VALID_ID, "filename": "score.musicxml"}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Open a different score")
+        self.assertContains(response, "Open the new file")
         self.assertNotContains(response, "<form")
 
 
@@ -3170,9 +3170,10 @@ class FindAScorePageTests(TestCase):
 
         self.assertEqual(len(first.context["results"]), 50)
         self.assertContains(first, "Showing 1 to 50")
-        self.assertContains(first, "Next scores")
+        self.assertContains(first, "Next: scores 51 to 100")
         self.assertContains(second, "Showing 51 to 100")
-        self.assertContains(second, "Previous scores")
+        self.assertContains(second, "Previous: scores 1 to 50")
+        self.assertContains(second, "Next: scores 101 to 150")
 
     def test_an_unknown_collection_shows_the_scores_to_try(self):
         response = self.client.get(reverse("find-a-score"), {"collection": "<script>"})
@@ -4078,7 +4079,9 @@ class ChordSymbolTests(TestCase):
                       "Bar 2\nBeat 1 B flat minor seventh, Beat 3 E flat seventh\nMelody\n", text)
         # With the chords on their own line, the melody's bar of rests is read as one.
         self.assertIn("Melody\nBar 1\nBeat 1 semibreve high C\nBar 2\nRests for the whole bar", text)
-        self.assertNotIn("chord symbol ", text)
+        # The heading names the line; no chord inside it is announced as a chord symbol.
+        readings = text.replace("Melody, chord symbols\n", "")
+        self.assertNotIn("chord symbol", readings)
 
     def test_the_notes_reading_spells_out_each_chord_from_the_bass_up(self):
         text = self._text(PIANO_VOICES_SCORE, chord_symbol_reading="notes")

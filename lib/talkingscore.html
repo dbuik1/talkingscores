@@ -61,7 +61,7 @@
     <main id="main">
     <div class="title">
         <h1>{{ shown_title }}</h1>
-        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li><b>{{ basic_information.composer }}</b></li>{% endif %}{% for item in meta_line %}<li>{{ item }}</li>{% endfor %}</ul>
+        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li><b>{{ basic_information.composer }}</b></li> {% endif %}{% for item in meta_line %}<li>{{ item }}</li> {% endfor %}</ul>
     </div>
 
     {% if read_from_image %}
@@ -73,9 +73,9 @@
 
     <div class="toolbar" id="toolbar" role="group" aria-label="Talking score controls" hidden>
         <div class="cluster">
-            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Previous <span class="key-more">group</span></button>
+            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="key-word">Previous</span> <span class="key-more">group</span></button>
             <a class="pos" id="position" href="#score"></a>
-            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N">Next <span class="key-more">group</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">
             <button class="btn listen" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>

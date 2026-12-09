@@ -306,6 +306,18 @@
             });
         }
 
+        function setEnd(id, atEnd) {
+            var button = document.getElementById(id);
+            if (!button) {
+                return;
+            }
+            if (atEnd) {
+                button.setAttribute("aria-disabled", "true");
+            } else {
+                button.removeAttribute("aria-disabled");
+            }
+        }
+
         function show(index, focus, keepTyped, bar) {
             current = Math.max(0, Math.min(groups.length - 1, index));
             groups.forEach(function (group, i) {
@@ -318,6 +330,10 @@
                 group.toggle.hidden = open;
             });
             var group = groups[current];
+            // Previous and Next stay focusable at the ends, so a press still says
+            // "This is the first group" rather than doing nothing.
+            setEnd("previous-group", current === 0);
+            setEnd("next-group", current === groups.length - 1);
             if (reading && reading.group !== group) {
                 stopReading(true);
             }

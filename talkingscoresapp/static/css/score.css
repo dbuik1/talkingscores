@@ -7,50 +7,84 @@
 /* Content column on this page: one octave rail plus four octaves of keys, in rem
    so it widens with "Make buttons and menus larger too". */
 body.reader { --reader-column: 52.5rem; --bar-gutter: 6rem; --part-gutter: 7.5rem; }
-body.reader .wrap { max-width: calc(var(--reader-column) + 2 * var(--gutter)); padding-top: 48px; gap: 32px; }
+body.reader .wrap { max-width: calc(var(--reader-column) + 2 * var(--gutter)); padding-top: 32px; gap: 32px; }
 body.reader .fallboard-inner,
 body.reader .site-foot-inner { max-width: calc(var(--reader-column) + 2 * var(--gutter)); }
 body.reader .site-foot { margin-top: 96px; }
 
 /* Title and the facts line */
 
-.title { display: flex; flex-direction: column; gap: 16px; }
+.title { display: flex; flex-direction: column; gap: 10px; }
 /* A score's title is its own name, not the site's, so it takes the text face. */
 body.reader h1 {
     font-family: var(--font-body);
-    font-size: clamp(2.5rem, 1.75rem + 2.5vw, 4rem);
+    font-size: clamp(2.25rem, 1.5rem + 2vw, 3.25rem);
     line-height: 1.05;
     font-weight: 700;
     letter-spacing: -0.02em;
     overflow-wrap: anywhere;
 }
-/* One fact to an item, so a screen reader counts them and no separator glyph is needed. */
-.meta { display: flex; flex-wrap: wrap; gap: 2px 22px; font-size: 1.0625rem; line-height: 1.5; color: var(--muted); }
-.meta li { overflow-wrap: anywhere; }
+/* One fact to an item, so a screen reader counts them and no separator glyph is
+   needed. A line breaks only between whole facts, and balanced wrapping shares
+   the facts out evenly between the lines. */
+.meta { font-size: 1rem; line-height: 1.5; color: var(--muted); text-wrap: balance; }
+.meta li { display: inline; white-space: nowrap; margin-inline-end: 12px; }
 .meta b { color: var(--ink); font-weight: 700; }
 
-/* The controls: a heavy ink rule over a row of keys, like the lid over a keyboard. */
+/* The controls: a heavy ink rule over one row of keys, like the lid over a
+   keyboard. Moving sits at the left, playing at the right, and the status line
+   runs underneath. Pinned, the row is all that shows: the status line leaves the
+   screen and stays the keys' description, and the solid ground and an ink rule
+   below cover the bars scrolled under it whole. */
 
 body.reader .toolbar {
-    gap: 12px 24px;
-    padding: 16px 0 14px;
+    justify-content: space-between;
+    gap: 6px 12px;
+    padding: 6px 0;
+    margin-bottom: -6px;
     border-top: 3px solid var(--ink);
     border-bottom: 1px solid var(--hairline);
 }
-body.reader .toolbar .cluster { gap: 10px; }
+body.reader .toolbar .btn svg { width: 1.125em; height: 1.125em; }
+@media (min-width: 641px) {
+    body.reader .toolbar .cluster { gap: 6px; flex-wrap: nowrap; }
+    body.reader .toolbar .btn {
+        min-height: 48px;
+        padding: 2px 11px 5px;
+        gap: 8px;
+        font-size: 1.0625rem;
+        white-space: nowrap;
+    }
+    body.reader .toolbar:has(#read-aloud:not([hidden])):has(#play-whole-score) :is(#previous-group, #next-group) { width: 46px; padding: 0 0 3px; }
+}
+/* Where the column is full width the keys keep one row, and a long position
+   such as "Bars 100 to 120 of 340" takes two lines between the arrows instead. */
+@media (min-width: 900px) {
+    body.reader .toolbar { display: grid; grid-template-columns: minmax(0, max-content) max-content; justify-content: space-between; align-items: center; }
+    body.reader .toolbar .cluster:first-child { min-width: 0; }
+    body.reader .toolbar .pos { flex: 0 1 auto; min-width: 0; white-space: normal; text-wrap: balance; line-height: 1.2; text-align: center; }
+    body.reader .toolbar .status { grid-column: 1 / -1; }
+}
 body.reader .pos {
     font-weight: 700;
+    font-size: 1.0625rem;
     font-variant-numeric: lining-nums tabular-nums;
+    min-width: 0;
     min-height: 44px;
+    padding: 0 4px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    white-space: nowrap;
 }
 /* The status line is read with each play key, so it is set as body text in full ink. */
-body.reader .status { font-size: 1.0625rem; line-height: 1.4; color: var(--ink); }
-/* Pinned, the status line leaves the screen and stays the keys' description. A
-   bottom margin of the height it gave up keeps the bars below from moving. */
-body.reader .toolbar.pinned { margin-bottom: calc(var(--status-room, 0px) - 12px); }
+body.reader .status { font-size: 1rem; line-height: 1.4; color: var(--ink); padding-bottom: 2px; }
+/* A bottom margin of the height the status line gave up keeps the bars below
+   from moving when the row pins. */
+body.reader .toolbar.pinned {
+    margin-bottom: calc(var(--status-room, 0px) - 6px);
+    box-shadow: 0 1px 0 var(--ink), 0 8px 14px -10px rgba(0, 0, 0, 0.35);
+}
 body.reader .toolbar.pinned .status {
     position: absolute;
     width: 1px;
@@ -61,9 +95,51 @@ body.reader .toolbar.pinned .status {
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
 }
+/* A pinned row hides the top of whatever the window scrolls to, so focus, find
+   and links to a bar stop below it. */
+@media (min-width: 641px) and (min-height: 600px) {
+    html.pin-controls { scroll-padding-top: calc(var(--toolbar-height, 0px) + 12px); }
+}
 
-/* "group" joins the text before it, so the key's gap does not open between the words. */
-.toolbar .key-more { display: contents; }
+/* Previous at the first group and Next at the last stay focusable and say where
+   the reader is, so they are dimmed rather than disabled. */
+body.reader .toolbar .btn[aria-disabled="true"],
+body.reader .toolbar .btn[aria-disabled="true"]:hover,
+body.reader .toolbar .btn[aria-disabled="true"]:active {
+    color: var(--muted);
+    background: var(--panel);
+    border-color: var(--rule);
+    border-style: dashed;
+    border-top: 0;
+    box-shadow: none;
+    transform: none;
+    cursor: default;
+}
+
+/* The word "group" stays in Previous and Next for a screen reader and leaves
+   the screen, so the moving keys and the playing keys share one row. With Read
+   aloud in the row as well, Previous and Next show their arrows alone on a wide
+   screen, either side of the position. */
+.toolbar .key-more {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+@media (min-width: 641px) {
+    .toolbar:has(#read-aloud:not([hidden])):has(#play-whole-score) .key-word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+}
 
 /* The current page in the site links: a 3px underline in felt. */
 body.reader .fallboard nav a[aria-current] {
@@ -85,11 +161,11 @@ body.reader .btn:not(.primary, .listen).sounding {
 body.reader .btn:disabled { box-shadow: none; }
 
 /* Each play key is as wide as the longer of its two labels, so Play and Stop
-   swap in place without moving the keys beside them. */
+   swap in place without moving the keys beside them. Read aloud is the first
+   key of a right-aligned row, so its label changes move nothing. */
 @media (min-width: 641px) {
-    .toolbar #play-group { min-width: 11.5em; }
-    .toolbar #play-whole-score { min-width: 14.25em; }
-    .toolbar #read-aloud { min-width: 10.5em; }
+    .toolbar #play-group { min-width: 10.25em; }
+    .toolbar #play-whole-score { min-width: 13em; }
     #play-range { min-width: 10em; }
 }
 
@@ -123,14 +199,44 @@ body.reader .btn:disabled { box-shadow: none; }
     box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
 }
 
-body.reader main { display: flex; flex-direction: column; gap: 28px; }
-body.reader .toolbar { margin-bottom: -12px; }
+body.reader main { display: flex; flex-direction: column; gap: 22px; }
+
+/* The four panels: one row of quiet names under the keys, so the first bar
+   stays near the top. An open panel spans the row beneath the names and the
+   names stay where they were. A browser without ::details-content wraps the
+   names and moves an open one to a line of its own. */
+body.reader .disc-row { margin: -8px -8px 0; }
+body.reader .disc-row > details > summary {
+    grid-template-columns: 18px minmax(0, 1fr);
+    column-gap: 6px;
+    min-height: 44px;
+    padding: 4px 8px;
+    border-radius: 0 0 8px 8px;
+    font-size: 1.0625rem;
+    font-weight: 400;
+    line-height: 1.25;
+}
+body.reader .disc-row > details > summary .chev { width: 18px; height: 18px; stroke-width: 2.25; }
+body.reader .disc-row > details[open] > summary { text-decoration: underline 2px var(--felt-edge); text-underline-offset: 6px; }
+body.reader .disc-row .panel { margin: 4px 8px 8px; }
+@supports selector(::details-content) {
+    body.reader .disc-row {
+        display: grid;
+        grid-template-columns: repeat(4, max-content);
+        justify-content: space-between;
+        gap: 0 12px;
+    }
+    body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, max-content); justify-content: start; }
+    body.reader .disc-row > details { display: contents; }
+    body.reader .disc-row > details::details-content { order: 1; grid-column: 1 / -1; contain: inline-size; }
+    body.reader .disc-row > details:not([open])::details-content { display: none; }
+}
 
 /* The score */
 
 .score { display: flex; flex-direction: column; border-bottom: 1px solid var(--hairline); }
 
-.group { border-top: 1px solid var(--hairline); }
+.group { position: relative; border-top: 1px solid var(--hairline); }
 .group.current { border-top: 3px solid var(--ink); }
 .group h2 {
     position: relative;
@@ -138,7 +244,7 @@ body.reader .toolbar { margin-bottom: -12px; }
     align-items: center;
     gap: 12px;
     flex-wrap: wrap;
-    min-height: 64px;
+    min-height: 56px;
     margin: 0 -12px;
     padding: 4px 12px;
     font-size: 1.75rem;
@@ -193,6 +299,18 @@ body[data-playing] .group.current > h2::before {
     height: 9px;
     background: var(--felt-edge);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* The open group while sounding also carries a felt edge down its whole length,
+   in the margin outside the column so it touches no words. */
+body[data-playing] .group.current::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -16px;
+    width: 4px;
+    background: var(--felt-edge);
 }
 
 /* A bar: its number in the gutter, then a barline, then the words. The barline
@@ -340,19 +458,25 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 
 /* Phone, or a window magnified to phone width */
 @media (max-width: 640px) {
-    body.reader .wrap { padding-top: 24px; gap: 28px; }
-    body.reader h1 { font-size: 2.5rem; }
-    .title { gap: 12px; }
-    /* The disclosures sit side by side where their names fit, as they do on a
-       wide screen, so the first bar is nearer the top. */
+    body.reader .wrap { padding-top: 12px; gap: 28px; }
+    body.reader h1 { font-size: 2rem; line-height: 1.1; }
+    .title { gap: 6px; }
+    .meta { font-size: 1rem; line-height: 1.45; }
+    .meta li { margin-inline-end: 12px; }
+    /* Two names to a row in cells of equal width, so no name is left alone on a line. */
     body.reader .disc-row { flex-direction: row; gap: 0 8px; }
-    .group.current h2 { min-height: 56px; }
+    body.reader .disc-row > details > summary { font-size: 1rem; }
+    @supports selector(::details-content) {
+        body.reader .disc-row,
+        body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+    }
+    .group.current h2 { min-height: 48px; }
     body.reader .site-foot { margin-top: 72px; }
     /* The text size stays as the reader set it: a narrow window is as often a
        magnified one as it is a phone, and the note text is the reason to be here. */
     .bar { grid-template-columns: minmax(0, 1fr); }
     .bar h3, .bar .parts { grid-column: 1; }
-    .bar h3, .score.dense .bar h3 { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 16px 0 6px; font-size: 2rem; }
+    .bar h3, .score.dense .bar h3 { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 10px 0 4px; font-size: 2rem; }
     .bar h3 small { margin: 0; }
     .bar .parts, .score.dense .bar .parts { padding: 4px 0 20px 14px; }
     .part:has(> .label) { display: block; }
@@ -366,23 +490,13 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     /* Previous, the position and Next share one row, and the play keys fill rows
        of their own, wrapping where a row runs out, so the first bar is reached in
        one screen. The word "group" stays in each key's name for a screen reader. */
-    body.reader .toolbar { gap: 10px; padding: 12px 0 10px; }
-    .toolbar .cluster { gap: 10px; }
+    body.reader .toolbar { gap: 6px; padding: 8px 0 4px; }
+    .toolbar .cluster { gap: 6px; }
     .toolbar .cluster:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
     .toolbar .cluster:first-child .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
     .toolbar .cluster:first-child .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; padding: 0; font-size: 1.0625rem; font-variant-numeric: lining-nums proportional-nums; }
-    .toolbar .key-more {
-        display: block;
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        margin: -1px;
-        overflow: hidden;
-        clip: rect(0, 0, 0, 0);
-        white-space: nowrap;
-    }
     .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
-    .toolbar .cluster .btn { min-width: 0; padding: 4px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
+    .toolbar .cluster .btn { min-width: 0; min-height: 44px; padding: 2px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
     .toolbar .cluster + .cluster .btn { flex: 1 1 auto; }
     .toolbar #play-group:not(:disabled) { padding-bottom: 9px; }
     /* Larger text: a label may wrap rather than run past its key. */
@@ -391,7 +505,8 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .endline { flex-direction: column; align-items: stretch; }
     .endline p { flex: none; }
     .endline .btn { width: 100%; }
-    body.reader main { gap: 20px; }
+    body.reader main { gap: 12px; }
+    body[data-playing] .group.current::after { left: -12px; }
 }
 
 /* A window narrower than a phone: a label may wrap inside its key. */

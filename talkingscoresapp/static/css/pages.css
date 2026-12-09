@@ -13,6 +13,9 @@
     letter-spacing: -0.02em;
 }
 .page-head .lead { max-width: 34em; }
+/* A lead of two or three sentences runs the full column, so it ends on a full
+   line instead of a single word. */
+.page-head.wide-lead .lead { max-width: none; text-wrap: pretty; }
 .page-head h1 + * { margin-top: 12px; }
 .page-head .meta { font-size: 1.125rem; overflow-wrap: anywhere; }
 
@@ -44,6 +47,24 @@
 /* MIDI player */
 
 .midi-card .dropzone { margin-top: 8px; }
+.midi-name { flex: 1 1 12rem; min-width: 0; font-size: 1.25rem; font-weight: 700; overflow-wrap: anywhere; }
+.midi-name:empty, .key-again { display: none; }
+/* Once a file is loaded the field shrinks to one row: its name and a key to
+   change it. The label and hint stay in the accessible name. A dropped file
+   still replaces it. */
+.midi-card:has(#midi-controls:not([hidden])) #midi-field > label,
+.midi-card:has(#midi-controls:not([hidden])) #midi-file-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+.midi-card:has(#midi-controls:not([hidden])) .dropzone { margin-top: 0; padding: 10px 10px 10px 18px; }
+.midi-card:has(#midi-controls:not([hidden])) .drop-hint,
+.midi-card:has(#midi-controls:not([hidden])) .key-first { display: none; }
+.midi-card:has(#midi-controls:not([hidden])) .key-again { display: inline; }
 .midi-card .toolbar {
     border: 0;
     border-top: 1px solid var(--hairline);
@@ -51,7 +72,6 @@
     background: none;
     gap: 16px 24px;
 }
-.midi-card .toolbar .pos { flex-basis: 100%; min-width: 0; text-align: left; padding: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
 .midi-card .toolbar .status { padding-top: 4px; }
 /* Play, Back to the start, Speed and Repeat share one row at one key height,
    centred on its line; Position takes the full width under them. */
@@ -76,7 +96,6 @@
     position: relative;
     display: grid;
     grid-template-columns: repeat(4, 1fr);
-    max-width: 504px;
     height: 56px;
     border-left: 2px solid var(--ink);
     border-right: 2px solid var(--ink);
@@ -133,8 +152,9 @@
 /* Error page */
 
 .next-card { gap: 16px; }
-.next-step { font-size: 1.1875rem; max-width: 56ch; }
+.next-step { font-size: 1.375rem; line-height: 1.3; max-width: 32em; }
 .next-card .btn.primary { align-self: flex-start; }
+.next-card .hint { margin-top: 8px; }
 
 /* Listing: each choice is pressed to choose, so it is key-shaped; the chosen
    one has a felt top edge, the lit fill and a filled radio. */
@@ -173,6 +193,7 @@
 /* The rights box belongs to the Listed choice above it, so it sits indented
    under that choice. */
 .choice-sub { margin: -12px 0 0 24px; display: flex; flex-direction: column; gap: 4px; }
+.choice-sub .error { flex-basis: auto; margin: 0 0 4px; }
 .choice-sub .hint { margin: -8px 0 0 38px; max-width: 56ch; }
 /* The rights box only matters for a listed score: choosing Private hides it.
    A browser without :has keeps it in view. */
@@ -198,8 +219,7 @@
 
 .contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .contact-key .btn.primary { text-align: center; }
-.contact-address { font-size: 1.125rem; overflow-wrap: anywhere; }
-.contact-address a { display: inline-flex; align-items: center; min-height: 44px; }
+.contact-address { font-size: 1.125rem; overflow-wrap: anywhere; user-select: all; }
 
 @media (max-width: 640px) {
     .page-head h1 { font-size: 2.25rem; }

@@ -329,16 +329,33 @@ body.reader .wrap { max-width: 55rem; padding-top: 8px; }
 /* The page the reader is on: bold, with a 3px felt line in place of the link underline. */
 .fallboard nav a[aria-current="page"] { font-weight: 700; text-decoration-color: var(--board-focus); text-decoration-thickness: 3px; }
 
+/* Every octave starts on a C at the content column's left edge, --edge-x. Outside
+   the 88 drawn keys the octave carries on as a background on the same grid, so
+   the pattern reaches both edges of the window. A 168px tile placed at
+   calc(50% - 336px) lands at 50% of the window less 420px, the column's edge. */
 .keystrip {
+    --edge-x: max(var(--gutter), 50% - 420px);
     height: 30px;
     overflow: hidden;
     border-bottom: 1px solid var(--strip-line);
-    /* Outside the 88 keys the white keys carry on, lined up with the drawn ones. */
-    background: linear-gradient(to right, var(--strip-line) 0 1px, transparent 1px) 0 0 / 24px 100% repeat-x, var(--strip-natural);
+    background:
+        linear-gradient(to right,
+            transparent 15.3px, var(--strip-sharp) 15.3px 29.3px,
+            transparent 29.3px 42.7px, var(--strip-sharp) 42.7px 56.7px,
+            transparent 56.7px 87px, var(--strip-sharp) 87px 101px,
+            transparent 101px 113px, var(--strip-sharp) 113px 127px,
+            transparent 127px 139px, var(--strip-sharp) 139px 153px,
+            transparent 153px) max(var(--gutter), 50% - 336px) 0 / 168px 18px repeat-x,
+        repeating-linear-gradient(to right, var(--strip-line) 0 1px, transparent 1px 24px) max(var(--gutter), 50% - 336px) 0 / 168px 100% repeat-x,
+        var(--strip-natural);
 }
-/* Middle C near the centre, the drawing moved to the nearest whole octave, so
-   the strip opens on a C at the window's left edge with no key cut in half. */
-.keystrip-keys { display: block; margin-left: calc(50% - 624px); margin-left: calc(round(nearest, 50% - 744px, 168px) + 120px); }
+/* The drawing's first C is 48px in and middle C 552px in; the drawing moves by
+   whole octaves from the column's edge so middle C lands nearest the centre. */
+.keystrip-keys {
+    display: block;
+    margin-left: calc(50% - 624px);
+    margin-left: calc(var(--edge-x) - 48px + round(nearest, 50% - var(--edge-x) - 504px, 168px));
+}
 .keystrip .ks-natural { fill: var(--strip-natural); }
 .keystrip .ks-line { fill: var(--strip-line); }
 .keystrip .ks-sharp { fill: var(--strip-sharp); }
@@ -868,9 +885,30 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 .section-body > .setting select.input { justify-self: start; }
 .section-body > .setting + .hint { margin-top: -8px; padding-left: calc(12rem + 24px); }
 
-/* The one felt key, under a heavy ink rule that closes the form. */
-.options-submit { border-top: 3px solid var(--ink); padding-top: 24px; gap: 16px; }
+/* The appearance form only owns controls placed elsewhere; it draws nothing. */
+#appearance { display: none; }
+.form.options > details.appearance { margin-top: -24px; }
+
+/* The one felt key, on a bar held at the foot of the window while the form
+   scrolls: solid ground, a heavy ink rule and room for the home indicator. The
+   ground reaches both edges of the window; focus scrolls clear of it. */
+html:has(.options-submit) { scroll-padding-bottom: 176px; }
+.options-submit {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 32px;
+    padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
+    border-top: 3px solid var(--ink);
+    background: var(--paper);
+    box-shadow: 0 0 0 100vmax var(--paper);
+    clip-path: inset(0 -100vmax);
+}
 .options-submit .check { min-height: 44px; }
+.options-submit .btn.primary { order: -1; min-height: 56px; }
 
 /* Find a score: the search is the square working surface; the results are rows,
    each opened by its title, with the download as a quieter link at the end. */
@@ -923,22 +961,36 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 .score-list .result-meta { line-height: 1.45; overflow-wrap: anywhere; }
 /* The download: a quiet 24px icon in a 44px target at the row's right edge,
    named in full for a screen reader. */
+/* The download: a 44px white key holding the icon, its format named under it,
+   and the whole link named in full for a screen reader. */
 .score-list .result-download {
     position: relative;
     z-index: 1;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    color: var(--ink);
+    text-decoration: none;
+}
+.dl-key {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 44px;
     height: 44px;
-    margin-right: -10px;
+    border: 2px solid var(--edge);
+    border-top: 0;
     border-radius: 0 0 8px 8px;
-    color: var(--muted);
+    background: var(--card);
+    box-shadow: inset 0 3px 0 var(--edge), inset 0 -4px 0 var(--key-side);
 }
-.score-list .result-download .icon { width: 24px; height: 24px; stroke-width: 1.75; }
-.score-list .result-download:hover { color: var(--felt-edge); background: var(--panel2); }
-.score-list .result-download:hover .icon { stroke-width: 2.25; }
-.pager { margin-top: 12px; }
+.dl-caption { font-size: 0.9375rem; line-height: 1.2; color: var(--muted); }
+.score-list .result-download .icon { width: 22px; height: 22px; stroke-width: 2; }
+.score-list .result-download:hover .dl-key { background: var(--key-hover); box-shadow: inset 0 3px 0 var(--felt-edge), inset 0 -4px 0 var(--key-side); }
+.score-list .result-download:hover .dl-caption { color: var(--ink); }
+.pager { margin-top: 12px; gap: 12px 24px; }
+.pager-count { color: var(--muted); font-size: 1.0625rem; }
 
 /* Change log: each date in the octave rail, its changes beside it; the newest
    month open, every earlier month and year a closed line. */
@@ -950,6 +1002,8 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
     border-top: 1px solid var(--hairline);
 }
 .entry:first-child { border-top: 0; }
+/* The latest month closes on its last line; the page gap below it is the space. */
+main > .changelog > .entry:last-child { padding-bottom: 0; }
 .entry > h2, .entry > h3 {
     padding: 1px 24px 0 0;
     font-size: 1.1875rem;
@@ -968,7 +1022,7 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 .handles { border-top: 0; }
 .handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 24px 48px; max-width: calc(68ch + 60px); }
 
-.changelog-years { margin-top: 24px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.changelog-years { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
 .year { border-top: 1px solid var(--hairline); }
 .year:first-child { border-top: 0; }
 .year > .changelog { border-top: 1px solid var(--hairline); margin-bottom: 24px; }
@@ -982,12 +1036,10 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
     .section-body > .setting + .hint { padding-left: 0; }
     .search-card { padding: var(--gutter); }
     .search-row .btn.primary { flex: 1 1 100%; }
-    /* Two lines a row: the title, then the composer line, each cut short with
-       an ellipsis; the full title is in the link's name. */
+    /* The title and the composer line wrap in full beside the download key. */
     .results .score-list li { gap: 0 12px; padding: 12px 4px 12px 0; }
-    .score-list .result-open { max-width: 100%; font-size: 1.125rem; }
-    .score-list .result-open strong, .score-list .result-meta { display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 6px; margin-bottom: -6px; }
-    .score-list .result-download { margin-right: -6px; }
+    .score-list .result-open { max-width: 100%; font-size: 1.125rem; overflow-wrap: anywhere; }
+    .dl-caption { display: none; }
     .entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 24px; }
     .entry > h2, .entry > h3 { padding: 0; }
     .handles-body, .disclosure-body, details > summary + p { padding-left: 12px; }
@@ -1033,7 +1085,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 }
 .open-card > h2 { font-size: 1.625rem; line-height: 1.15; }
 .open-body { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
-.open-body .field { gap: 4px; max-width: 672px; }
+.open-body .field { gap: 4px; }
+.open-body .field > .hint { max-width: 672px; }
 .open-body .field > label { font-size: 1.1875rem; }
 .open-body .error-callout { padding: 16px 20px; }
 .open-body .error-title { font-size: 1.25rem; }
@@ -1077,6 +1130,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v6M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
 }
 .submit-row { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+/* Where the window has room, the card's border and padding hang outside the
+   column, so the fields, the example and the headings share one 840px width. */
+@media (min-width: 960px) {
+    .open-card { margin-inline: calc(-1 * (var(--gutter) + 1px)); }
+}
 .submit-row .hint { margin: 0; }
 
 /* The example: each part in the octave rail, each bar between barlines. */
@@ -1130,7 +1188,9 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .slur path { fill: none; stroke: var(--ink); stroke-width: 1.75; }
 
 /* The keyboard under the example: C3 to B5, the low, mid and high the words name. */
-.mini-keys { position: relative; margin-top: 48px; max-width: 504px; padding-top: 30px; }
+/* Three octaves centred in the five-octave column, so its Cs fall on the Cs of
+   the strip in the header. */
+.mini-keys { position: relative; margin-top: 48px; max-width: 504px; width: 100%; margin-inline: auto; padding-top: 30px; }
 .middle-c-label { position: absolute; top: 0; margin-left: 5px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; color: var(--muted); white-space: nowrap; }
 .ring, .mk.middle-c::after { width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; flex: none; }
 .mini-keybed { position: relative; height: 112px; background: var(--bed); border-top: 3px solid var(--felt); }
@@ -1215,7 +1275,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     body:not(.reader) main { gap: 24px; padding-top: 24px; }
     .lead { font-size: 1.25rem; margin-top: 20px; }
     .site-foot { margin-top: 48px; }
-    .site-foot-inner { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 24px; }
+    .site-foot-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 4px 16px; padding-top: 24px; }
+    /* The credit reads as one sentence in its cell, its first line level with the link beside it. */
+    .site-foot-inner > span { display: block; padding-top: 9px; line-height: 1.6; }
+    .site-foot-inner > span a { display: inline; min-height: 0; }
+    .options-submit { gap: 8px 24px; padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
 
     .home-intro h1 { font-size: 3.5rem; }
     .open-card { padding: var(--gutter); margin-top: 24px; }

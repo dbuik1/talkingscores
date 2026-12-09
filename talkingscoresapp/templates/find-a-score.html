@@ -55,14 +55,15 @@
             <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
             <span class="small muted result-meta">{% if item.composer %}{{ item.composer }}{% endif %}{% if item.set and item.set != item.title %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title %}, {% endif %}{{ item.collection }}</span>
         </div>
-        {% if item.download %}<a class="result-download" href="{{ item.download }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg><span class="visually-hidden">Download {{ item.title }} as MusicXML</span></a>{% endif %}
+        {% if item.download %}<a class="result-download" href="{{ item.download }}"><span class="dl-key"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg></span><span class="dl-caption" aria-hidden="true">MusicXML</span><span class="visually-hidden">Download {{ item.title }} as MusicXML</span></a>{% endif %}
     </li>
     {% endfor %}
 </ol>
 {% if next_page or previous_page %}
 <nav aria-label="More results" class="row pager">
-    {% if previous_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ previous_page }}">Previous scores</a>{% endif %}
-    {% if next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next scores</a>{% endif %}
+    {% if previous_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ previous_page }}">Previous: scores {{ previous_first }} to {{ previous_last }}</a>{% endif %}
+    {% if next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next: scores {{ next_first }} to {{ next_last }}</a>{% endif %}
+    <p class="pager-count">{{ first }} to {{ last }} of {{ total_text }}</p>
 </nav>
 {% endif %}
 {% endif %}

@@ -5,8 +5,8 @@
 
 {% block content %}
 <div class="page-head">
-    <p class="meta"><b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b></p>
     <h1>Preparing your talking score</h1>
+    <p class="lead">From the file <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b></p>
 </div>
 
 <div class="k-card wait-card">

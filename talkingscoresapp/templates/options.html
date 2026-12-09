@@ -52,7 +52,7 @@
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
-        <p class="hint">A change to the wording makes it your own, starting from the style chosen above</p>
+        <p class="hint">Each change starts from the style chosen above</p>
 
         <div class="sections">
         <details class="section" name="option-details">
@@ -177,7 +177,7 @@
             </div>
         </details>
         <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Fingering</span><span class="current" data-summary="fingering fingering_instrument"></span></summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Fingering</span><span class="current" data-summary="fingering"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="fingering">Say fingering</label>
                     <select class="input" name="fingering" id="fingering" aria-describedby="fingering-help" data-any-style>
@@ -443,6 +443,16 @@
                 }
                 if (key === "colour") {
                     return form.chk_colourWords.checked ? "On" : "Off";
+                }
+                // One phrase. Another instrument replaces the printed fingers with
+                // suggestions for that instrument, so the phrase names it alone.
+                if (key === "fingering") {
+                    var instrument = form.fingering_instrument;
+                    if (form.fingering.value === "none") { return "No fingering"; }
+                    if (instrument.value !== "score") {
+                        return "Suggested fingering for " + instrument.options[instrument.selectedIndex].textContent.toLowerCase();
+                    }
+                    return form.fingering.value === "suggested" ? "Printed and suggested fingering" : "Printed fingering";
                 }
                 var element = control(key);
                 if (!element || !element.options) { return ""; }
