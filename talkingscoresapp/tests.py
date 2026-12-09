@@ -188,7 +188,7 @@ class BasicFunctionalityTests(TestCase):
         self.assertIn('id="file-drop-hint" aria-hidden="true"', content)
         self.assertIn('id="file-rules"', content)
         self.assertIn('accept=".xml,.musicxml,.mxl"', content)
-        self.assertIn("Open score", content)
+        self.assertIn("Make talking score", content)
 
     def test_site_shell_reads_the_stored_colours_before_the_page_paints(self):
         response = self.client.get(reverse("index"))
@@ -216,9 +216,8 @@ class BasicFunctionalityTests(TestCase):
     def test_home_page_leads_with_where_to_find_a_musicxml_file(self):
         response = self.client.get(reverse('index'))
 
-        self.assertContains(response, 'Where to find a MusicXML file')
-        self.assertContains(response, 'Browse over 2,000 free scores')
-        self.assertNotContains(response, 'Example scores')
+        self.assertContains(response, 'Getting a MusicXML file')
+        self.assertContains(response, 'Find a score: over 2,000 free scores')
 
     def test_change_log_loads(self):
         response = self.client.get(reverse('change-log'))
@@ -3909,6 +3908,64 @@ class HomepageExampleTests(TestCase):
         alberti_1 = ["C4", "G4", "E4", "G4"] * 2
         alberti_2 = ["D4", "G4", "F4", "G4", "C4", "G4", "E4", "G4"]
         self.assertEqual(bars(left), [(1, name, 0.5) for name in alberti_1] + [(2, name, 0.5) for name in alberti_2])
+
+    def test_the_notes_are_the_ones_the_words_name(self):
+        """Every note in the beat strip and on the keyboard is one the bar's words
+        name, with the same octave, length and beat."""
+        import re
+        example = self.homepage_example.example()
+        self.assertEqual(example["tempo_bpm"], 132)
+        right, left = example["parts"]
+        self.assertEqual(
+            [(n["name"], n["midi"], n["onset"], n["duration"], n["rest"]) for n in right["notes"]],
+            [("C5", 72, 0.0, 2.0, False), ("E5", 76, 2.0, 1.0, False), ("G5", 79, 3.0, 1.0, False),
+             ("B4", 71, 4.0, 1.5, False), ("C5", 72, 5.5, 0.25, False), ("D5", 74, 5.75, 0.25, False),
+             ("C5", 72, 6.0, 1.0, False), ("rest", None, 7.0, 1.0, True)])
+        self.assertEqual([n["onset"] for n in left["notes"]], [i * 0.5 for i in range(16)])
+        self.assertTrue(all(n["duration"] == 0.5 for n in left["notes"]))
+
+        lengths = {"minim": 2.0, "dotted crotchet": 1.5, "crotchet": 1.0, "quaver": 0.5, "semi-quaver": 0.25}
+        octaves = {"low": 3, "mid": 4, "high": 5}
+        token = re.compile(r"Beat (\d)|(dotted crotchet|semi-quaver|crotchet|minim|quaver)|\b(low|mid|high)\b|\b(rest)\b|\b([A-G])\b")
+        for part in example["parts"]:
+            notes = iter(part["notes"])
+            beat = length = octave = None
+            for bar_number, bar in enumerate(part["bars"], start=1):
+                bar_start = (bar_number - 1) * 4
+                for match in token.finditer(bar["text"]):
+                    if match.group(1):
+                        beat = int(match.group(1))
+                    elif match.group(2):
+                        length = lengths[match.group(2)]
+                    elif match.group(3):
+                        octave = octaves[match.group(3)]
+                    else:
+                        note = next(notes)
+                        self.assertEqual(note["bar"], bar_number, bar["text"])
+                        self.assertEqual(note["duration"], length, bar["text"])
+                        self.assertEqual(int(note["onset"] - bar_start) + 1, beat, bar["text"])
+                        if match.group(4):
+                            self.assertTrue(note["rest"], bar["text"])
+                        else:
+                            self.assertEqual(note["name"], f"{match.group(5)}{octave}", bar["text"])
+            self.assertIsNone(next(notes, None), part["name"])
+
+    def test_the_homepage_draws_the_notes_out_of_the_reading_order(self):
+        import re
+        content = self.client.get(reverse("index")).content.decode("utf-8")
+        example = self.homepage_example.example()
+        # Each bar's words are one sentence in one element, and the drawing beside them is hidden.
+        sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words">(.*?)</p>', content)]
+        self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
+        self.assertEqual(content.count('class="beat-strip" aria-hidden="true"'), 4)
+        self.assertIn('class="mini-keys" aria-hidden="true"', content)
+        self.assertIn('class="mk white middle-c" data-midi="60"', content)
+        self.assertIn('data-bpm="132', content)
+        # The slur over the right hand's bar 2 runs from its first beat to the end of beat 2.
+        self.assertIn('class="slur"', content)
+        self.assertIn('style="left:0.0%;width:50.0%"><path', content)
+        # Without script the clip can still be downloaded.
+        self.assertIn('id="example-download"', content)
 
     def test_the_clip_is_in_the_tree_and_small(self):
         example = self.homepage_example.example()

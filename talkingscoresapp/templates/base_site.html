@@ -32,20 +32,25 @@
     </script>
 </head>
 <body>
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="fallboard">
+    <div class="fallboard-bar">
+        <div class="fallboard-inner">
+            <a class="brand" href="{% url 'index' %}">
+                <svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg>
+                <span>Talking Scores</span><span class="visually-hidden">, home page</span>
+            </a>
+            <nav aria-label="Site">
+                <a href="{% url 'find-a-score' %}">Find a score</a>
+                <a href="{% url 'midi-player' %}">MIDI player</a>
+                <a href="{% url 'change-log' %}">Change log</a>
+            </nav>
+        </div>
+    </div>
+    <!-- The 88 keys of a piano at 24px a white key, middle C marked; drawn, not read. -->
+    <div class="keystrip" aria-hidden="true"><svg class="keystrip-keys" viewBox="0 0 1248 30" width="1248" height="30" focusable="false"><defs><pattern id="keystrip-octave" width="168" height="30" patternUnits="userSpaceOnUse" patternTransform="translate(-120 0)"><rect class="ks-natural" width="168" height="30"/><rect class="ks-line" x="0" width="1" height="30"/><rect class="ks-line" x="24" width="1" height="30"/><rect class="ks-line" x="48" width="1" height="30"/><rect class="ks-line" x="72" width="1" height="30"/><rect class="ks-line" x="96" width="1" height="30"/><rect class="ks-line" x="120" width="1" height="30"/><rect class="ks-line" x="144" width="1" height="30"/><path class="ks-sharp" d="M15.3 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M42.7 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M87 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M113 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M139 0h14v16q0 2-2 2h-10q-2 0-2-2z"/></pattern></defs><rect width="1248" height="30" fill="url(#keystrip-octave)"/><rect class="ks-natural" x="1225" width="23" height="30"/><circle class="ks-mark" cx="564" cy="23" r="3"/></svg></div>
+</header>
 <div class="wrap">
-    <a class="skip" href="#main">Skip to the main content</a>
-    <header class="top">
-        <a class="brand" href="{% url 'index' %}">
-            <svg viewBox="0 0 44 34" aria-hidden="true"><circle cx="4.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="4.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="28.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="16.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="39.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
-            <span>Talking Scores</span><span class="visually-hidden">, home page</span>
-        </a>
-        <nav aria-label="Site">
-            <a href="{% url 'find-a-score' %}">Find a score</a>
-            <a href="{% url 'midi-player' %}">MIDI player</a>
-            <a href="{% url 'change-log' %}">Change log</a>
-        </nav>
-    </header>
-
     {% block site_messages %}{% if messages %}
     <div class="callout error-callout" id="site-message" tabindex="-1">
         <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
@@ -64,14 +69,15 @@
     <main id="main" tabindex="-1">
         {% block content %}{% endblock content %}
     </main>
-
-    <footer class="footer">
+</div>
+<footer class="site-foot">
+    <div class="site-foot-inner">
         <span>Based on <a href="https://github.com/bentimms/talkingscores" rel="noopener noreferrer">Talking Scores by Ben Timms</a></span>
         <a href="{% url 'change-log' %}">Change log</a>
         <a href="{% url 'contact-us' %}">Contact</a>
         <a href="{% url 'privacy-policy' %}">Privacy policy</a>
-    </footer>
-</div>
+    </div>
+</footer>
 {% block javascript %}{% endblock %}
 </body>
 </html>

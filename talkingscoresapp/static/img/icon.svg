@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Talking Scores">
-    <rect width="32" height="32" rx="6" fill="#ffd400"/>
-    <circle cx="7" cy="16" r="2.5" fill="#000"/><circle cx="7" cy="22.5" r="2.5" fill="#000"/><circle cx="13" cy="9.5" r="2.5" fill="#000"/><circle cx="13" cy="16" r="2.5" fill="#000"/><circle cx="19.5" cy="16" r="2.5" fill="#000"/><circle cx="19.5" cy="22.5" r="2.5" fill="#000"/><circle cx="25.5" cy="9.5" r="2.5" fill="#000"/>
+    <rect width="32" height="32" fill="#17130F"/>
+    <rect y="0" width="32" height="2.5" fill="#A8192E"/>
+    <path d="M2 2.5h8.6v21.5q0 3-3 3H5q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M11.7 2.5h8.6v21.5q0 3-3 3h-2.6q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M21.4 2.5H30v21.5q0 3-3 3h-2.6q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M3.3 21.5h6v2.5q0 1.8-1.8 1.8H5.1q-1.8 0-1.8-1.8z" fill="#A8192E"/>
+    <path d="M7.6 2.5h5.6v12.5q0 1.8-1.8 1.8H9.4q-1.8 0-1.8-1.8z" fill="#17130F"/>
+    <path d="M17.3 2.5h5.6v12.5q0 1.8-1.8 1.8h-2q-1.8 0-1.8-1.8z" fill="#17130F"/>
 </svg>

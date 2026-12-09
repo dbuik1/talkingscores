@@ -1,5 +1,12 @@
 /* The site: colours, type, the page shell and the controls every page is built from.
-   The score reader adds score.css on top of this. */
+   The score reader adds score.css on top of this.
+
+   The page is drawn as a piano. Containers are square, like the case. Anything
+   pressable is shaped like a key: square where it meets the felt, rounded at the
+   front, and it travels 3px when pressed. Felt red marks only what the reader
+   acts on: the primary key, the edge of a control, link underlines and the focus
+   ring. White keys are 24px wide, so an octave is 168px; the label rail on wide
+   pages is one octave and the content column four. */
 
 @font-face {
     font-family: "Atkinson Hyperlegible Next";
@@ -17,78 +24,180 @@
     src: url("../fonts/atkinson-hyperlegible-next-latin-ext.woff2") format("woff2");
     unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
 }
+/* Bodoni Moda at its largest optical size, 700, Latin only. It sets the H1 alone,
+   at 48px and up, where its hairlines stay visible. */
+@font-face {
+    font-family: "Bodoni Moda";
+    font-style: normal;
+    font-weight: 700;
+    font-display: swap;
+    src: url("../fonts/bodoni-moda-display-700-latin.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
+/* Light: the white keyboard. Contrast on --paper: ink 17.7:1, muted 7.5:1,
+   felt 7.1:1, rule 4.6:1 as a graphic. */
 :root {
     --note: 28px;
-    --paper: #ffffff;
-    --ink: #000000;
-    --muted: #2b2b2b;
-    /* Separators between rows and blocks: 1px, and dark enough to reach 3:1. */
-    --rule: #2b2b2b;
-    /* Borders of controls and of the two cards that carry the page. */
-    --edge: #000000;
-    --accent: #000000;
-    --accent-ink: #ffffff;
-    /* Signal yellow sits behind black text or around a focused control, never as text on the paper. */
-    --signal: #ffd400;
-    --signal-ink: #000000;
-    --focus: #ffd400;
-    --focus-ring: #000000;
-    --panel: #f2f2f2;
-    --panel2: #e6e6e6;
-    --link: #000000;
-    --error: #b3001b;
+    --paper: #fafaf8;
+    --card: #ffffff;
+    --ink: #17130f;
+    --muted: #57514a;
+    /* Rules a reader needs to see: 3:1 or more on every surface they sit on. */
+    --rule: #77726a;
+    /* Separators the page still reads without. */
+    --hairline: #d8d4cd;
+    --edge: #17130f;
+    --felt: #a8192e;
+    --felt-tip: #6e0c1b;
+    --felt-edge: #a8192e;
+    --felt-ink: #ffffff;
+    --lit: #fbedee;
+    --key-side: #e4e0d9;
+    --key-hover: #f2f0eb;
+    --panel: #f2f0eb;
+    --panel2: #ebe7e0;
+    --accent: var(--felt);
+    --accent-ink: var(--felt-ink);
+    --signal: var(--lit);
+    --signal-ink: var(--ink);
+    --focus: var(--felt-edge);
+    --focus-ring: transparent;
+    --link: var(--ink);
+    --error: #a8192e;
+    --lift: 0 2px 6px rgba(23, 19, 15, 0.16);
+    --lift-pressed: 0 1px 2px rgba(23, 19, 15, 0.16);
+    --board: #17130f;
+    --board-ink: #fafaf8;
+    --board-line: #c9c3ba;
+    --board-focus: #f07583;
+    --strip-natural: #ffffff;
+    --strip-sharp: #17130f;
+    --strip-line: #b9b3aa;
+    --bed: #b9b3aa;
+    --natural: #ffffff;
+    --natural-down: #ece8e1;
+    --sharp: #17130f;
+    --sharp-lip: #3a332d;
+    --sharp-down: #3a332d;
     --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", Verdana, system-ui, sans-serif;
+    --font-display: "Bodoni Moda", Didot, "Bodoni 72", serif;
+    --ease-key: cubic-bezier(0.16, 1, 0.3, 1);
+    --rail: 168px;
+    --column: 840px;
+    --gutter: 24px;
     color-scheme: light;
 }
 
+/* Dark: Mozart's keyboard, dark naturals and bone sharps. Felt fills are #c42539;
+   felt lines and the focus ring are #f07583, 6.9:1 on the ground. */
 html[data-theme="dark"] {
-    --paper: #111111;
-    --ink: #ffffff;
-    --muted: #c8c8c8;
-    --rule: #bdbdbd;
-    --edge: #ffffff;
-    --accent: #ffffff;
-    --accent-ink: #000000;
-    --panel: #1f1f1f;
-    --panel2: #2a2a2a;
-    --link: #ffffff;
-    --error: #ff8f8f;
+    --paper: #12100e;
+    --card: #1b1815;
+    --ink: #f3f0ea;
+    --muted: #b3aba0;
+    --rule: #857c72;
+    --hairline: #38322c;
+    --edge: #e6e0d4;
+    --felt: #c42539;
+    --felt-tip: #7a1222;
+    --felt-edge: #f07583;
+    --felt-ink: #ffffff;
+    --lit: #3a1218;
+    --key-side: #0f0d0b;
+    --key-hover: #26201c;
+    --panel: #221e1a;
+    --panel2: #26201c;
+    --error: #f07583;
+    --lift: 0 2px 6px rgba(0, 0, 0, 0.5);
+    --lift-pressed: 0 1px 2px rgba(0, 0, 0, 0.5);
+    --board: #0a0908;
+    --board-ink: #f3f0ea;
+    --board-line: #b3aba0;
+    --strip-natural: #26201c;
+    --strip-sharp: #e6e0d4;
+    --strip-line: #4a423b;
+    --bed: #0a0908;
+    --natural: #26201c;
+    --natural-down: #3a322c;
+    --sharp: #e6e0d4;
+    --sharp-lip: #b3aba0;
+    --sharp-down: #c9c1b4;
     color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="contrast"]) {
-        --paper: #111111;
-        --ink: #ffffff;
-        --muted: #c8c8c8;
-        --rule: #bdbdbd;
-        --edge: #ffffff;
-        --accent: #ffffff;
-        --accent-ink: #000000;
-        --panel: #1f1f1f;
-        --panel2: #2a2a2a;
-        --link: #ffffff;
-        --error: #ff8f8f;
+        --paper: #12100e;
+        --card: #1b1815;
+        --ink: #f3f0ea;
+        --muted: #b3aba0;
+        --rule: #857c72;
+        --hairline: #38322c;
+        --edge: #e6e0d4;
+        --felt: #c42539;
+        --felt-tip: #7a1222;
+        --felt-edge: #f07583;
+        --felt-ink: #ffffff;
+        --lit: #3a1218;
+        --key-side: #0f0d0b;
+        --key-hover: #26201c;
+        --panel: #221e1a;
+        --panel2: #26201c;
+        --error: #f07583;
+        --lift: 0 2px 6px rgba(0, 0, 0, 0.5);
+        --lift-pressed: 0 1px 2px rgba(0, 0, 0, 0.5);
+        --board: #0a0908;
+        --board-ink: #f3f0ea;
+        --board-line: #b3aba0;
+        --strip-natural: #26201c;
+        --strip-sharp: #e6e0d4;
+        --strip-line: #4a423b;
+        --bed: #0a0908;
+        --natural: #26201c;
+        --natural-down: #3a322c;
+        --sharp: #e6e0d4;
+        --sharp-lip: #b3aba0;
+        --sharp-down: #c9c1b4;
         color-scheme: dark;
     }
 }
 
+/* High contrast: white on black, yellow for everything the reader acts on. */
 html[data-theme="contrast"] {
     --paper: #000000;
+    --card: #000000;
     --ink: #ffffff;
     --muted: #ffffff;
     --rule: #ffffff;
+    --hairline: #ffffff;
     --edge: #ffffff;
-    --accent: #ffffff;
-    --accent-ink: #000000;
-    --signal: #ffff00;
-    --focus: #ffff00;
-    --focus-ring: #000000;
+    --felt: #ffff00;
+    --felt-tip: #ffffff;
+    --felt-edge: #ffff00;
+    --felt-ink: #000000;
+    --lit: #3d3d00;
+    --key-side: #000000;
+    --key-hover: #1a1a1a;
     --panel: #1a1a1a;
     --panel2: #333333;
     --link: #75e9fc;
     --error: #ffb3b3;
+    --lift: 0 0 0 transparent;
+    --lift-pressed: 0 0 0 transparent;
+    --board: #000000;
+    --board-ink: #ffffff;
+    --board-line: #ffff00;
+    --board-focus: #ffff00;
+    --strip-natural: #ffffff;
+    --strip-sharp: #000000;
+    --strip-line: #000000;
+    --bed: #ffffff;
+    --natural: #000000;
+    --natural-down: #3d3d00;
+    --sharp: #ffffff;
+    --sharp-lip: #ffffff;
+    --sharp-down: #ffff00;
     color-scheme: dark;
 }
 
@@ -115,89 +224,146 @@ body {
     font-family: var(--font-body);
     font-size: 1.1875rem;
     line-height: 1.55;
-    caret-color: var(--ink);
-    accent-color: var(--accent);
+    font-variant-numeric: lining-nums;
+    caret-color: var(--felt-edge);
+    accent-color: var(--felt);
 }
 html[data-size="browser"] body { font-size: 1.1875rem; }
 
-::selection { background: var(--signal); color: var(--signal-ink); }
+::selection { background: var(--felt); color: var(--felt-ink); }
 
-a { color: var(--link); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
-a:hover { color: var(--ink); text-decoration-thickness: 4px; }
+a {
+    color: var(--link);
+    text-decoration: underline;
+    text-decoration-color: var(--felt-edge);
+    text-decoration-thickness: 2px;
+    text-underline-offset: 5px;
+}
+a:hover { color: var(--ink); text-decoration-thickness: 3px; }
 
 h1, h2, h3, h4 { margin: 0; text-wrap: balance; }
-h1 { font-size: 2.75rem; line-height: 1.08; font-weight: 800; letter-spacing: -0.01em; }
-h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; }
-h3 { font-size: 1.375rem; line-height: 1.25; font-weight: 700; }
-h4 { font-size: 1.1875rem; line-height: 1.4; font-weight: 600; }
+h1 {
+    font-family: var(--font-display);
+    font-size: clamp(3rem, 1.6rem + 4.2vw, 5.75rem);
+    line-height: 0.95;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+h2 { font-size: 1.75rem; line-height: 1.2; font-weight: 700; letter-spacing: -0.01em; }
+h3 { font-size: 1.3125rem; line-height: 1.3; font-weight: 700; }
+h4 { font-size: 1.1875rem; line-height: 1.4; font-weight: 700; }
 p { margin: 0; }
 ul, ol { margin: 0; padding: 0; list-style: none; }
 
-/* Yellow alone is lost on white paper and black alone is lost on the yellow band,
-   so the ring is both: yellow at the control, black outside it. */
+/* The ring is drawn in felt, clear of the control, so it never sits on the felt
+   edge of a key. */
 :focus-visible {
     outline: 3px solid var(--focus);
-    outline-offset: 0;
-    box-shadow: 0 0 0 5px var(--focus-ring);
+    outline-offset: 3px;
 }
 
 .wrap {
-    max-width: 55rem;
+    max-width: calc(var(--column) + 2 * var(--gutter));
     margin: 0 auto;
-    padding: 8px 40px 0;
+    padding: 0 var(--gutter);
     display: flex;
     flex-direction: column;
     gap: 40px;
 }
-
-/* Header and footer */
+body.reader .wrap { max-width: 55rem; padding-top: 8px; }
 
 .skip {
     position: absolute;
     left: -9999px;
     top: 8px;
-    background: var(--signal);
-    color: var(--signal-ink);
-    padding: 8px 12px;
+    background: var(--felt);
+    color: var(--felt-ink);
+    padding: 8px 14px;
     font-weight: 700;
     font-size: 1.125rem;
+    text-decoration: none;
     z-index: 3;
 }
 .skip:focus { left: 16px; }
 
-/* The rules under the header and over the footer run the full width of the
-   window; the border image reaches past the column without widening the page. */
-.top, .footer {
-    border-image: linear-gradient(var(--ink) 0 0) 1 / 0 / 0 100vw;
+/* The fallboard: the dark lid over the keys, a strip of felt, then the 88 keys. */
+
+.fallboard { background: var(--board); color: var(--board-ink); }
+.fallboard-bar { border-bottom: 4px solid var(--felt); }
+.fallboard-inner {
+    max-width: calc(var(--column) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 12px var(--gutter);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 4px 32px;
 }
+.fallboard a, .site-foot a { color: var(--board-ink); text-decoration-color: var(--board-line); }
+.fallboard a:hover, .site-foot a:hover { color: var(--board-ink); text-decoration-color: var(--board-focus); }
+.fallboard :focus-visible, .site-foot :focus-visible { outline-color: var(--board-focus); }
+.fallboard .brand { color: var(--board-ink); text-decoration: none; }
+.brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 48px;
+    font-size: 1.4375rem;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    text-decoration: none;
+    color: var(--ink);
+}
+.brand-mark { width: 34px; height: 30px; flex: none; }
+.brand-mark .mark-natural { fill: var(--board-ink); }
+.brand-mark .mark-sharp { fill: var(--board); }
+.brand-mark .mark-felt { fill: var(--felt); }
+.fallboard nav { display: flex; flex-wrap: wrap; column-gap: 32px; }
+.fallboard nav a { min-height: 44px; display: inline-flex; align-items: center; }
+
+.keystrip {
+    height: 30px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--strip-line);
+    /* Outside the 88 keys the white keys carry on, lined up with the drawn ones. */
+    background: linear-gradient(to right, transparent 12px, var(--strip-line) 12px 13px, transparent 13px) center / 24px 100% repeat-x, var(--strip-natural);
+}
+.keystrip-keys { display: block; margin-left: calc(50% - 624px); }
+.keystrip .ks-natural { fill: var(--strip-natural); }
+.keystrip .ks-line { fill: var(--strip-line); }
+.keystrip .ks-sharp { fill: var(--strip-sharp); }
+.keystrip .ks-mark { fill: var(--strip-sharp); }
+
+.site-foot { margin-top: 128px; background: var(--board); color: var(--board-ink); border-top: 4px solid var(--felt); }
+.site-foot-inner {
+    max-width: calc(var(--column) + 2 * var(--gutter));
+    margin: 0 auto;
+    padding: 32px var(--gutter) 44px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 36px;
+    font-size: 1.0625rem;
+}
+.site-foot a, .site-foot span { min-height: 44px; display: inline-flex; align-items: center; }
+.site-foot span { gap: 0.3em; flex-wrap: wrap; }
+
+/* The talking score page keeps its own header and footer inside the column. */
 .top {
     display: flex;
     flex-wrap: wrap;
     justify-content: space-between;
     align-items: center;
     gap: 0 24px;
-    border-bottom: 2px solid var(--ink);
-    border-image-width: 0 0 2px 0;
+    border-bottom: 4px solid var(--felt);
     padding-bottom: 8px;
 }
-.brand {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-height: 48px;
-    font-size: 1.5rem;
-    font-weight: 800;
-    text-decoration: none;
-    color: var(--ink);
-}
-.brand svg { height: 2.125rem; width: auto; flex: none; }
+.top .brand svg { height: 2.125rem; width: auto; flex: none; }
 .top nav { display: flex; flex-wrap: wrap; column-gap: 32px; font-weight: 700; }
 .top nav a { min-height: 44px; display: inline-flex; align-items: center; }
-
 .footer {
     margin-top: 32px;
-    border-top: 2px solid var(--ink);
-    border-image-width: 2px 0 0 0;
+    border-top: 4px solid var(--felt);
     padding: 12px 0 24px;
     font-size: 1.125rem;
     display: flex;
@@ -212,58 +378,103 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .muted { color: var(--muted); }
 .small { font-size: 1.0625rem; }
 
+/* Containers are square: they hold things and do not move. */
 .callout {
     border: 1px solid var(--rule);
-    border-radius: 6px;
     background: var(--panel);
     padding: 16px 20px;
     font-size: 1.125rem;
 }
 
-/* An error is told apart by its heading, its icon and its weight of border as well as by its colour. */
+/* An error is told apart by its heading, its icon and its heavy top rule as well as by its colour. */
 .error-callout {
-    border: 4px solid var(--error);
-    background: var(--paper);
-    padding: 20px 24px;
+    border: 2px solid var(--error);
+    border-top-width: 6px;
+    background: var(--card);
+    padding: 18px 24px 20px;
     display: flex;
     flex-direction: column;
     gap: 8px;
 }
-.error-title { display: flex; align-items: center; gap: 10px; font-size: 1.5rem; }
-.alert-icon { width: 1.5rem; height: 1.5rem; flex: none; stroke: var(--error); fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.error-title { display: flex; align-items: center; gap: 10px; font-size: 1.375rem; }
+.alert-icon { width: 1.5rem; height: 1.5rem; flex: none; stroke: var(--error); fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
 .error-callout p, .error-callout li { font-weight: 700; }
 
-/* Controls */
+/* Keys. A white key: card face, ink sides, felt along the top edge and a darker
+   lip at the front. Pressed, it drops 3px and the lip shrinks from 5px to 2px. */
 
-.btn {
+.btn, input[type="file"]::file-selector-button {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 10px;
-    min-height: 48px;
-    padding: 0 20px;
-    border-radius: 6px;
+    min-height: 52px;
+    padding: 4px 22px 5px;
     border: 2px solid var(--edge);
-    background: var(--paper);
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+    background: var(--card);
     color: var(--ink);
+    box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -5px 0 var(--key-side), var(--lift);
     font: inherit;
     font-size: 1.125rem;
     font-weight: 700;
+    line-height: 1.2;
     cursor: pointer;
     text-decoration: none;
+    transition: transform 90ms var(--ease-key), box-shadow 90ms var(--ease-key), background-color 120ms ease-out;
 }
-.btn:hover { background: var(--panel); color: var(--ink); }
-.btn svg { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.btn:hover, input[type="file"]::file-selector-button:hover { background: var(--key-hover); color: var(--ink); }
+.btn:active, .btn.sounding, input[type="file"]::file-selector-button:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
+}
+.btn svg { width: 1.25em; height: 1.25em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
 /* A downloaded page opens with playback turned off, so the disabled state is the
    one these buttons are most often read in and it keeps a legible ink; the
    dashed border marks it apart without dimming the words. */
-.btn:disabled { color: var(--muted); border-color: var(--rule); border-style: dashed; background: var(--panel); cursor: default; }
+.btn:disabled { color: var(--muted); border-color: var(--rule); border-style: dashed; border-top: 0; background: var(--panel); box-shadow: none; transform: none; cursor: default; }
 
+/* The felt key: the one primary action of a view. The raised dot is the home
+   bump on F and J, drawn, not read. */
+.btn.primary, .btn.listen {
+    position: relative;
+    background: var(--felt);
+    color: var(--felt-ink);
+    border: 0;
+    box-shadow: inset 0 -5px 0 var(--felt-tip), var(--lift);
+}
+.btn.primary:hover, .btn.listen:hover { background: var(--felt); color: var(--felt-ink); filter: brightness(0.92); }
+.btn.primary:active, .btn.listen:active, .btn.listen.sounding {
+    transform: translateY(3px);
+    box-shadow: inset 0 -2px 0 var(--felt-tip), var(--lift-pressed);
+}
+.btn.primary { min-height: 60px; padding: 0 28px 5px; font-size: 1.25rem; }
+.btn.primary::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: var(--felt-ink);
+    opacity: 0.55;
+    box-shadow: 0 1px 0 var(--felt-tip);
+}
+.btn .when-sounding, .btn.sounding .when-idle { display: none; }
+.btn.sounding .when-sounding { display: inline; }
+
+input[type="file"] { font: inherit; font-size: 1.125rem; color: var(--muted); max-width: 100%; }
+input[type="file"]::file-selector-button { min-height: 50px; padding: 4px 18px 5px; margin: 0 16px 6px 0; font-size: 1.0625rem; }
+
+/* Text fields are square: they hold text, they are not pressed. */
 .input, select.input {
     min-height: 48px;
     border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--paper);
+    border-radius: 0;
+    background: var(--card);
     color: var(--ink);
     padding: 0 14px;
     font: inherit;
@@ -283,7 +494,7 @@ select.input { padding-right: 10px; }
     flex-wrap: wrap;
     gap: 10px 24px;
     align-items: center;
-    padding: 12px 0;
+    padding: 12px 0 16px;
     border-top: 1px solid var(--rule);
     border-bottom: 1px solid var(--rule);
     font-size: 1.125rem;
@@ -298,17 +509,13 @@ select.input { padding-right: 10px; }
 .pos { font-weight: 700; color: var(--ink); min-width: 9.5em; text-align: center; padding: 0 4px; }
 .status { flex-basis: 100%; font-size: 1.0625rem; color: var(--muted); }
 .status:empty { display: none; }
-.btn.listen, .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.btn.listen:hover, .btn.primary:hover { background: var(--muted); border-color: var(--muted); color: var(--accent-ink); }
-.btn .when-sounding, .btn.sounding .when-idle { display: none; }
-.btn.sounding .when-sounding { display: inline; }
 /* The message takes a line of its own whether or not there is one to show, so a
    rejected bar number does not move every button after it. */
 .error { color: var(--error); font-weight: 700; flex-basis: 100%; }
 
-/* Disclosures */
+/* Disclosures: a chevron that turns, and a row that is pressable, so it is key-shaped. */
 
-details { border-top: 1px solid var(--rule); }
+details { border-top: 1px solid var(--hairline); }
 details.plain { border: 0; }
 summary {
     list-style: none;
@@ -320,8 +527,10 @@ summary {
     font-weight: 700;
 }
 summary::-webkit-details-marker { display: none; }
-summary .chev { width: 1em; height: 1em; stroke: currentColor; fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1); }
+summary .chev { width: 1.125em; height: 1.125em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; transition: transform 160ms var(--ease-key); }
 details[open] > summary .chev { transform: rotate(90deg); }
+.summary-link { text-decoration: underline; text-decoration-color: var(--felt-edge); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+summary:hover .summary-link { text-decoration-thickness: 3px; }
 
 .disc-row { display: flex; flex-wrap: wrap; gap: 8px 24px; }
 .disc-row > details { border: 0; }
@@ -331,7 +540,6 @@ details[open] > summary .chev { transform: rotate(90deg); }
 .panel {
     background: var(--panel);
     border: 1px solid var(--rule);
-    border-radius: 6px;
     padding: 20px 24px;
     display: flex;
     flex-direction: column;
@@ -388,7 +596,7 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
     cursor: pointer;
     background: var(--paper);
 }
-.size:has(input:checked), .size.checked { border-color: var(--accent); background: var(--panel2); }
+.size:has(input:checked), .size.checked { border-color: var(--edge); background: var(--panel2); }
 .size input { width: 28px; height: 28px; margin: 4px 0 0; accent-color: var(--accent); }
 .size .name { font-weight: 700; font-size: 1.25rem; }
 /* The sample is set at the size it is describing, so at extra large a single
@@ -427,62 +635,12 @@ fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
 
 .live { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 
-/* Phone */
-@media (max-width: 640px) {
-    .wrap { padding: 4px 20px 0; gap: 32px; }
-    h1 { font-size: 2.125rem; }
-    .top nav { flex-basis: 100%; column-gap: 20px; font-size: 1.0625rem; }
-    .brand { font-size: 1.375rem; }
-    .toolbar .cluster { flex: 1 1 100%; }
-    .toolbar .pos { order: -1; flex-basis: 100%; text-align: left; padding: 0; }
-    .toolbar .btn { flex: 1 1 auto; }
-    .disc-row { flex-direction: column; gap: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    summary .chev { transition: none; }
-}
-
-@media (forced-colors: active) {
-    .btn, .input, .size, .panel, .callout, .dropzone, .open-card, .example-card { border-color: CanvasText; }
-    .band { forced-color-adjust: none; background: Canvas; color: CanvasText; }
-}
-
-/* Print: the page on paper, no controls */
-@media print {
-    /* Overrides the dark and contrast palettes whichever way they were chosen: the toggle, the export attribute or the system setting. */
-    html, html[data-theme] {
-        --paper: #ffffff !important;
-        --ink: #000000 !important;
-        --muted: #333333 !important;
-        --rule: #999999 !important;
-        --panel: #eeeeee !important;
-        --panel2: #eeeeee !important;
-        --accent: #000000 !important;
-        --edge: #000000 !important;
-        --signal: #ffffff !important;
-        --link: #000000 !important;
-        --note: 20pt;
-        color-scheme: light !important;
-    }
-    html, body { background: #ffffff; color: #000000; }
-    body { font-size: 14pt; line-height: 1.45; }
-    .wrap { max-width: none; padding: 0; gap: 20px; }
-    .skip, .top nav, .toolbar, .disc-row, .noscript, .live, .footer > a { display: none !important; }
-    h1 { font-size: 28pt; }
-    .meta { font-size: 14pt; }
-    a { color: #000; text-decoration: none; }
-}
-
 /* The pages either side of the reading page: opening a score, setting it up,
    waiting for it and being told when it could not be read. */
 
-body:not(.reader) main { display: flex; flex-direction: column; gap: 32px; }
+body:not(.reader) main { display: flex; flex-direction: column; gap: 32px; padding-top: 56px; }
 
-.lead { font-size: 1.4375rem; line-height: 1.45; margin-top: 16px; max-width: 62ch; }
-
-.btn.primary { min-height: 56px; padding: 0 36px; font-size: 1.25rem; }
+.lead { font-size: 1.375rem; line-height: 1.55; margin-top: 24px; max-width: 34em; }
 
 .form { display: flex; flex-direction: column; gap: 24px; }
 .form > .btn { align-self: flex-start; }
@@ -492,7 +650,7 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: 32px; }
 
 /* The whole link stays visible where there is room, and wraps under its button on a phone. */
 .share .input { flex: 1 1 18rem; min-width: 0; }
-.goto.wide input[type="range"] { width: 16rem; max-width: 100%; min-height: 44px; accent-color: var(--accent); }
+.goto.wide input[type="range"] { width: 16rem; max-width: 100%; min-height: 44px; accent-color: var(--felt); }
 
 .callout p { margin: 0 0 8px; }
 .callout p:last-child { margin-bottom: 0; }
@@ -500,21 +658,6 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: 32px; }
 .errors { margin: 0; padding-left: 20px; }
 .errors li + li { margin-top: 8px; }
 
-input[type="file"] { font: inherit; font-size: 1.125rem; color: inherit; max-width: 100%; }
-input[type="file"]::file-selector-button {
-    min-height: 48px;
-    padding: 0 16px;
-    margin-right: 12px;
-    border-radius: 6px;
-    border: 2px solid var(--edge);
-    background: var(--paper);
-    color: var(--ink);
-    font: inherit;
-    font-size: 1.125rem;
-    font-weight: 700;
-    cursor: pointer;
-}
-input[type="file"]::file-selector-button:hover { background: var(--panel); }
 input[type="url"].input, input[type="search"].input { width: 100%; max-width: 520px; }
 
 /* Reading styles, each shown with the same bar written its way. */
@@ -528,7 +671,7 @@ input[type="url"].input, input[type="search"].input { width: 100%; max-width: 52
     padding: 16px 20px;
     background: var(--paper);
 }
-.card:has(input:checked) { border-color: var(--accent); background: var(--panel); }
+.card:has(input:checked) { border-color: var(--edge); background: var(--panel); }
 .card input { width: 28px; height: 28px; margin: 4px 0 0; accent-color: var(--accent); }
 /* The sample sits outside the label, so the name and the line describing the
    style are the whole click target and the whole spoken name of the choice. */
@@ -585,134 +728,12 @@ input[type="url"].input, input[type="search"].input { width: 100%; max-width: 52
 .entry:last-child { border-bottom: 0; padding-bottom: 0; }
 .entry h2 { font-size: 1.25rem; color: var(--muted); }
 
-input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid var(--edge); border-radius: 6px; background: var(--paper); }
-
-/* The homepage: one card to open a score, then the engine's own words for the
-   opening of a real score, then more examples and three closed references. */
-
-.home { display: flex; flex-direction: column; gap: 56px; padding: 32px 0 24px; }
-.home h1 { font-size: 3rem; }
-
-.open-card { border: 2px solid var(--edge); border-radius: 6px; background: var(--paper); }
-.band {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 18px 36px;
-    border-bottom: 2px solid var(--edge);
-    border-radius: 4px 4px 0 0;
-    background: var(--signal);
-    color: var(--signal-ink);
-}
-.band svg { width: 22px; height: 34px; flex: none; }
-.open-body { display: flex; flex-direction: column; gap: 24px; padding: 32px 36px 36px; }
-.open-body label { font-weight: 700; font-size: 1.25rem; }
-.open-body .field { gap: 10px; }
-.open-body .hint { margin-top: -4px; }
-
-/* The ring goes round the whole drop zone, not the file button inside it. */
-.dropzone input[type="file"]:focus-visible { outline: none; box-shadow: none; }
-.dropzone:focus-within {
-    outline: 3px solid var(--focus);
-    outline-offset: 0;
-    box-shadow: 0 0 0 5px var(--focus-ring);
-}
-.dropzone {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 16px;
-    padding: 16px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    background: var(--panel);
-}
-.drop-hint { margin-left: auto; }
-/* While a dragged file is over the field the border turns dashed as well as the
-   fill turning yellow, so the change still reads under a colour filter. */
-.field.drag-over .dropzone { border-style: dashed; background: var(--signal); color: var(--signal-ink); }
-.field.drag-over .drop-hint { color: inherit; }
-.field.invalid .dropzone { border: 4px solid var(--error); padding: 14px; }
-.field.invalid .input { border: 4px solid var(--error); padding: 0 12px; }
-/* A field in error keeps its red border on focus, ringed in ink with a gap, so red and yellow never meet. */
-.field.invalid .dropzone:focus-within,
-.field.invalid .input:focus-visible,
-.error-callout:focus-visible {
-    outline: 3px solid var(--ink);
-    outline-offset: 3px;
-    box-shadow: none;
-}
-.open-body .error-callout { padding: 16px 20px; }
-.open-body .error-title { font-size: 1.25rem; }
-.error-list li + li { margin-top: 6px; }
-.error-list a { color: var(--error); text-decoration-thickness: 2px; }
-.error-list a:hover { color: var(--error); text-decoration-thickness: 4px; }
-.field-status { font-weight: 700; display: flex; gap: 8px; align-items: flex-start; }
-.field-status.error::before {
-    content: "";
-    flex: none;
-    width: 1.5rem;
-    height: 1.5rem;
-    background: currentColor;
-    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v6M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
-}
-.open-body details > .field { padding: 8px 0 4px; }
-.submit-row { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; }
-
-.section-head { display: flex; flex-direction: column; gap: 6px; }
-.example { display: flex; flex-direction: column; gap: 20px; }
-.example-card {
-    display: flex;
-    flex-direction: column;
-    gap: 24px;
-    padding: 28px 32px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-}
-.tempo { font-style: italic; }
-.example-part { display: flex; flex-direction: column; gap: 10px; }
-/* Bar labels hold a column of their own so the eye runs down them to find a bar. */
-.example-bar { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: 2px 20px; align-items: baseline; }
-.example-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
-.example-actions a { min-height: 44px; display: inline-flex; align-items: center; }
-
-/* The cells spell "music" in braille: drawn, not read, so screen readers skip it. */
-.braille-rule { display: flex; align-items: center; gap: 20px; color: var(--ink); }
-.braille-rule::before, .braille-rule::after { content: ""; flex: 1; border-top: 1px solid var(--rule); }
-.braille-rule svg { width: 150px; height: 34px; flex: none; }
-
-.more { display: flex; flex-direction: column; gap: 8px; }
-.link-list li { border-bottom: 1px solid var(--rule); }
-.link-list li:last-child { border-bottom: 0; }
-.link-list a { min-height: 48px; display: inline-flex; align-items: center; padding: 2px 0; }
-.link-list .strong { font-weight: 700; }
-
-.reference { border-bottom: 1px solid var(--rule); }
-.reference + .reference { border-top: 0; }
-.reference > summary { min-height: 60px; }
-.reference h2 { font-size: 1.3125rem; }
-.reference > p { padding: 0 0 20px 32px; max-width: 62ch; }
-
-@media (max-width: 640px) {
-    .home { gap: 40px; padding-top: 16px; }
-    .home h1 { font-size: 2.25rem; }
-    .band { padding: 14px 20px; }
-    .open-body { padding: 20px; }
-    .submit-row .btn.primary { align-self: stretch; }
-    .drop-hint { display: none; }
-    .example-card { padding: 20px; }
-    .example-bar { grid-template-columns: minmax(0, 1fr); }
-    .reference > p { padding-left: 0; }
-}
-
-/* Set while a score is opening; the button keeps focus, so it is dimmed rather than disabled. */
-.btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
-#open-status:empty { display: none; }
+input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid var(--edge); border-radius: 0; background: var(--card); }
 
 /* Options, Find a score and Change log: layout for the settings form, the result rows and the dated entries. */
 
 /* The chosen style card keeps the same outer size: the thicker border takes its extra pixel from the padding. */
-.card:has(input:checked) { border-width: 3px; border-color: var(--accent); background: var(--panel2); padding: 15px 19px; }
+.card:has(input:checked) { border-width: 3px; border-color: var(--edge); background: var(--panel2); padding: 15px 19px; }
 /* Drawn radios: the browser's own are grey on a dark page. A ring in the ink colour, filled with a dot when chosen. */
 .form.options input[type="radio"] {
     appearance: none;
@@ -742,10 +763,6 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
     .section > summary .current { margin-left: 0; }
 }
 
-@media (forced-colors: active) {
-    .form.options input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
-    .form.options input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 52%, Canvas 58%); }
-}
 
 /* Find a score: each result is a title with its details right under it, and one rule between results. */
 .results { display: flex; flex-direction: column; gap: 8px; }
@@ -771,4 +788,339 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 
 @media (max-width: 640px) {
     .handles-body, .year > .changelog { padding-left: 0; }
+}
+/* Choice cards and size choices are pressed to choose, so they are key-shaped.
+   Chosen: a felt top edge, the lit fill and a filled radio, so the choice never
+   rests on colour alone. */
+.card, .size, .natural { border-radius: 0 0 10px 10px; background: var(--card); }
+.card:has(input:checked), .size:has(input:checked), .size.checked {
+    background: var(--lit);
+    border-color: var(--edge);
+    box-shadow: inset 0 4px 0 var(--felt-edge);
+}
+.tab[aria-selected="true"] { border-bottom-color: var(--felt-edge); }
+
+/* The homepage: the form to make a talking score, the engine's own words for the
+   opening of a real score drawn over its beats and keys, then more examples and
+   three closed references. */
+
+.home { display: flex; flex-direction: column; gap: 0; }
+body:not(.reader) main:has(.home) { padding-top: 40px; }
+
+.home-intro h1 { font-size: clamp(3.25rem, 1.4rem + 5.6vw, 5.75rem); }
+.home-intro .lead { max-width: 672px; }
+
+.hint { color: var(--muted); font-size: 1.0625rem; }
+
+/* The form: a square card under a heavy ink rule, its heading in the octave rail. */
+.open-card {
+    margin-top: 32px;
+    display: grid;
+    grid-template-columns: 144px minmax(0, 1fr);
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-top: 3px solid var(--ink);
+    padding: 36px 48px 40px 24px;
+}
+.open-card > h2 { padding-right: 20px; font-size: 1.625rem; line-height: 1.15; }
+.open-body { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+.open-body .field { gap: 4px; }
+.open-body .field > label { font-size: 1.1875rem; }
+.open-body .error-callout { padding: 16px 20px; }
+.open-body .error-title { font-size: 1.25rem; }
+.open-body details > .field { padding: 8px 0 4px 32px; }
+.open-body details > .field .input { max-width: 100%; }
+.open-body .plain > summary { display: inline-flex; min-height: 44px; }
+
+/* The ring goes round the whole drop zone, not the file key inside it. */
+.dropzone input[type="file"]:focus-visible { outline: none; }
+.dropzone:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
+.dropzone {
+    margin-top: 8px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 16px 18px 12px;
+    border: 2px dashed var(--rule);
+    background: var(--panel);
+}
+.drop-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; padding-bottom: 6px; }
+.icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+/* While a dragged file is over the field the border turns solid felt as well as
+   the fill turning lit, so the change still reads under a colour filter. */
+.field.drag-over .dropzone { border-style: solid; border-color: var(--felt-edge); background: var(--lit); }
+.field.invalid .dropzone { border: 3px solid var(--error); padding: 15px 17px 11px; }
+.field.invalid .input { border: 3px solid var(--error); padding: 0 13px; }
+/* A field in error keeps its red border on focus, ringed in ink with a gap. */
+.field.invalid .dropzone:focus-within,
+.field.invalid .input:focus-visible,
+.error-callout:focus-visible {
+    outline: 3px solid var(--ink);
+    outline-offset: 3px;
+}
+.error-list li + li { margin-top: 6px; }
+.error-list a { color: var(--error); text-decoration-color: currentColor; }
+.error-list a:hover { color: var(--error); text-decoration-thickness: 3px; }
+.field-status { font-weight: 700; display: flex; gap: 8px; align-items: flex-start; }
+.field-status.error::before {
+    content: "";
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25'%3E%3Ccircle cx='12' cy='12' r='9.5'/%3E%3Cpath d='M12 7v6M12 16.5v.5'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.submit-row { display: flex; flex-direction: column; align-items: stretch; gap: 10px; }
+.submit-row .btn.primary { width: 100%; }
+.submit-row .hint { margin: 0; }
+
+/* The example: each part in the octave rail, each bar between barlines. */
+.example { margin-top: 112px; display: flex; flex-direction: column; }
+.section-head { display: flex; flex-direction: column; gap: 10px; }
+.example h2 { font-size: 2rem; line-height: 1.15; letter-spacing: -0.015em; }
+.section-head .hint { max-width: 672px; font-size: 1.125rem; }
+.example-parts { margin-top: 36px; }
+.example-part { display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+.example-part > h3 { text-align: right; padding: 18px 22px 0 0; font-size: 1.25rem; }
+.example-bars { border-left: 2px solid var(--ink); padding-bottom: 28px; }
+.example-part + .example-part .example-bars { padding-top: 16px; }
+.example-part:last-child .example-bars { padding-bottom: 0; }
+.example-bar { padding-top: 14px; }
+.example-bar + .example-bar { border-top: 1px solid var(--hairline); }
+.example-bar h4 { padding: 0 14px; display: flex; align-items: baseline; gap: 8px; font-size: 1rem; }
+.bar-word { font-weight: 400; color: var(--muted); }
+.bar-number { font-size: 1.875rem; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums lining-nums; }
+.beat-strip, .bar-words { border-right: 2px solid var(--ink); }
+/* One sentence, whole, so a screen reader or braille display reads it in one go. */
+.bar-words b { font-weight: 700; }
+.bar-words { padding: 10px 14px 20px; font-size: 1.1875rem; line-height: 1.6; max-width: none; }
+
+/* The beat strip: drawn, not read. One cell a beat, and a line for each note as
+   long as the note is. */
+.beat-strip { position: relative; height: 44px; margin-top: 6px; }
+.beat-cell { position: absolute; top: 0; bottom: 0; }
+.beat-cell + .beat-cell { border-left: 1px dotted var(--rule); }
+.beat-cell::after { content: ""; position: absolute; left: -1px; bottom: 0; width: 1px; height: 12px; background: var(--rule); }
+.beat-cell:first-child::after { display: none; }
+/* The sounding beat: lit fill, a felt top line and a small "now" pointer, so it
+   is marked by shape as well as tint. */
+.beat-cell.lit { background: var(--lit); box-shadow: inset 0 3px 0 var(--felt-edge); }
+.beat-cell.lit::before {
+    content: "";
+    position: absolute;
+    left: 12px;
+    top: 3px;
+    width: 12px;
+    height: 8px;
+    background: var(--felt-edge);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.dur { position: absolute; bottom: 12px; height: 14px; }
+.dur::before, .dur-fill { position: absolute; left: 5px; right: 3px; bottom: 0; height: 5px; }
+.dur::before { content: ""; background: var(--ink); }
+.dur::after { content: ""; position: absolute; left: 5px; bottom: 0; width: 3px; height: 14px; background: var(--ink); }
+.dur-fill { background: var(--felt); transform: scaleX(0); transform-origin: left; }
+.dur.rest::before { background: none; border: 1.5px dashed var(--muted); height: 5px; }
+.dur.rest::after, .dur.rest .dur-fill { display: none; }
+.slur { position: absolute; top: 4px; height: 12px; margin-left: 5px; overflow: visible; }
+.slur path { fill: none; stroke: var(--ink); stroke-width: 1.75; }
+
+/* The keyboard under the example: C3 to B5, the low, mid and high the words name. */
+.mini-keys { position: relative; margin: 40px 0 0 var(--rail); max-width: 504px; padding-top: 30px; }
+.middle-c-label { position: absolute; top: 0; margin-left: 5px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; color: var(--muted); white-space: nowrap; }
+.ring, .mk.middle-c::after { width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; flex: none; }
+.mini-keybed { position: relative; height: 112px; background: var(--bed); border-top: 3px solid var(--felt); }
+.mk { position: absolute; top: 0; }
+.mk.white {
+    bottom: 0;
+    border-left: 1px solid var(--bed);
+    background: var(--natural) padding-box;
+    border-radius: 0 0 4px 4px;
+    box-shadow: inset 0 -6px 0 var(--key-side);
+}
+.mk.white:first-child { border-left: 0; }
+.mk.black {
+    height: 60%;
+    z-index: 2;
+    background: var(--sharp);
+    border-radius: 0 0 3px 3px;
+    box-shadow: inset 0 -5px 0 var(--sharp-lip);
+}
+.mk.middle-c::after { content: ""; position: absolute; left: 50%; bottom: 16px; margin-left: -5px; box-sizing: border-box; }
+/* A key goes down: shadow at the back, the lip shrinks, felt marks the front edge. */
+.mk { transition: box-shadow 60ms ease-out, background-color 60ms ease-out; }
+.mk.white.down {
+    background-color: var(--natural-down);
+    box-shadow: inset 0 10px 10px -8px rgba(0, 0, 0, 0.45), inset 0 -2px 0 var(--key-side), inset 0 -10px 0 -2px var(--felt-edge);
+    transition-duration: 25ms;
+}
+.mk.black.down {
+    background-color: var(--sharp-down);
+    box-shadow: inset 0 8px 8px -6px rgba(0, 0, 0, 0.6), inset 0 -8px 0 -2px var(--felt-edge);
+    transition-duration: 25ms;
+}
+.octave-names { position: relative; height: 36px; margin-top: 10px; }
+.octave-names span { position: absolute; top: 0; width: calc(33.333% - 4px); border-top: 2px solid var(--ink); padding-top: 4px; font-weight: 700; font-size: 1rem; }
+.octave-names .octave-low { border-top-color: var(--rule); color: var(--muted); }
+
+.example-actions { margin: 28px 0 0 var(--rail); display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
+.example-actions a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+.example-actions .btn { min-height: 56px; padding-left: 18px; }
+
+/* More examples: rows in the content column, the heading in the rail. */
+.more { margin-top: 112px; display: grid; grid-template-columns: var(--rail) minmax(0, 1fr); }
+.more h2 { font-size: 1.75rem; line-height: 1.1; padding: 12px 24px 0 0; }
+.link-list { border-bottom: 1px solid var(--hairline); }
+.link-list li { border-top: 1px solid var(--hairline); }
+.link-list a {
+    min-height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 12px;
+    border-radius: 0 0 10px 10px;
+    text-decoration: none;
+}
+.link-list a span { text-decoration: underline; text-decoration-color: var(--felt-edge); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.link-list a:hover { background: var(--key-hover); }
+.link-list a:hover span { text-decoration-thickness: 3px; }
+.link-list .icon { color: var(--muted); stroke-width: 1.75; width: 22px; height: 22px; }
+.link-list .strong { font-weight: 700; }
+.link-list .icon.go { color: var(--felt-edge); stroke-width: 2; }
+
+.references { margin: 88px 0 0 var(--rail); border-top: 2px solid var(--ink); }
+.reference { border-top: 0; border-bottom: 1px solid var(--hairline); }
+.reference > summary { min-height: 64px; padding: 0 12px; border-radius: 0 0 10px 10px; }
+.reference > summary:hover { background: var(--key-hover); }
+.reference h2 { font-size: 1.1875rem; line-height: 1.3; }
+.reference > p { padding: 4px 12px 24px 44px; max-width: 62ch; }
+
+/* Set while a score is opening; the button keeps focus, so it is dimmed rather than disabled. */
+.btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+#open-status:empty { display: none; }
+
+/* Phone */
+@media (max-width: 640px) {
+    :root { --gutter: 20px; }
+    .wrap { gap: 32px; }
+    h1 { font-size: 3rem; }
+    .fallboard-inner { padding-top: 8px; padding-bottom: 6px; }
+    .fallboard nav { flex-basis: 100%; column-gap: 24px; font-size: 1.0625rem; }
+    .brand { font-size: 1.3125rem; }
+    .toolbar .cluster { flex: 1 1 100%; }
+    .toolbar .pos { order: -1; flex-basis: 100%; text-align: left; padding: 0; }
+    .toolbar .btn { flex: 1 1 auto; }
+    .disc-row { flex-direction: column; gap: 0; }
+    body:not(.reader) main { gap: 20px; padding-top: 36px; }
+    body:not(.reader) main:has(.home) { padding-top: 40px; }
+    .lead { font-size: 1.25rem; margin-top: 20px; }
+    .form > .btn.primary { align-self: stretch; }
+    .card { grid-template-columns: 28px minmax(0, 1fr); padding: 14px 16px; }
+    .section-body { padding-left: 0; }
+    .section > summary .current { margin-left: calc(1em + 12px); flex-basis: 100%; }
+    .site-foot { margin-top: 88px; }
+    .site-foot-inner { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 24px; }
+
+    .home-intro h1 { font-size: 3.5rem; }
+    .open-card { grid-template-columns: minmax(0, 1fr); padding: 24px 20px 28px; margin-top: 32px; }
+    .open-card > h2 { padding: 0 0 16px; font-size: 1.5rem; }
+    .open-body details > .field { padding-left: 0; }
+    .drop-hint { display: none; }
+    .dropzone { padding: 14px 14px 10px; }
+
+    .example { margin-top: 72px; }
+    .example h2 { font-size: 1.625rem; }
+    .example-parts { margin-top: 28px; }
+    .example-part { display: block; }
+    .example-part + .example-part { margin-top: 32px; }
+    .example-part > h3 { text-align: left; padding: 0 0 8px; }
+    .example-part + .example-part .example-bars { padding-top: 0; }
+    .example-bars { padding-bottom: 0; }
+    /* Lines and ticks only: no cell borders and no closing barline. */
+    .beat-cell + .beat-cell { border-left: 0; }
+    .beat-strip, .bar-words { border-right: 0; }
+    .beat-strip { margin-right: 4px; }
+    .mini-keys, .example-actions, .references { margin-left: 0; }
+    .example-actions { flex-direction: column; align-items: stretch; gap: 16px; }
+    .example-actions a { align-self: flex-start; }
+    .mini-keybed { height: 96px; }
+
+    .more { margin-top: 72px; display: block; }
+    .more h2 { padding: 0 0 12px; }
+    .references { margin-top: 56px; }
+    .reference > summary { padding: 0 4px; }
+    .reference > p { padding-left: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    summary .chev, .btn, input[type="file"]::file-selector-button, .mk { transition: none; }
+    .btn:active, .btn.sounding, .btn.primary:active, input[type="file"]::file-selector-button:active { transform: none; }
+    /* Keys are marked a beat at a time and the note's line is filled whole while it sounds. */
+    .dur.now .dur-fill { transform: scaleX(1); }
+}
+
+@media (forced-colors: active) {
+    .btn, .input, .size, .card, .panel, .callout, .dropzone, .open-card, input[type="file"]::file-selector-button { border-color: CanvasText; }
+    .btn, input[type="file"]::file-selector-button { border-top: 2px solid CanvasText; }
+    .btn.primary { border: 2px solid ButtonText; }
+    .btn.primary::after { background: ButtonText; }
+    .open-card { border-top-color: CanvasText; }
+    :focus-visible, .dropzone:focus-within { outline-color: Highlight; }
+    .keystrip, .mini-keys, .beat-strip, .brand-mark { forced-color-adjust: none; }
+    .keystrip { background: Canvas; border-color: CanvasText; }
+    .keystrip .ks-natural { fill: Canvas; }
+    .keystrip .ks-line, .keystrip .ks-sharp, .keystrip .ks-mark { fill: CanvasText; }
+    .brand-mark .mark-natural { fill: CanvasText; }
+    .brand-mark .mark-sharp { fill: Canvas; }
+    .brand-mark .mark-felt { fill: Highlight; }
+    .mini-keybed { background: CanvasText; border-top-color: CanvasText; }
+    .mk.white { background: Canvas; border-color: CanvasText; box-shadow: none; }
+    .mk.black { background: CanvasText; box-shadow: none; }
+    .mk.down { background: Highlight; box-shadow: none; }
+    .ring, .mk.middle-c::after { border-color: CanvasText; }
+    .middle-c-label, .octave-names span { color: CanvasText; border-color: CanvasText; }
+    .dur::before, .dur::after { background: CanvasText; }
+    .dur.rest::before { background: none; border-color: CanvasText; }
+    .dur-fill { background: Highlight; }
+    .slur path { stroke: CanvasText; }
+    .beat-cell + .beat-cell, .beat-cell::after { border-color: CanvasText; background: CanvasText; }
+    .beat-cell + .beat-cell { background: none; }
+    .beat-cell.lit { background: Highlight; box-shadow: inset 0 3px 0 CanvasText; }
+    .beat-cell.lit::before { background: CanvasText; }
+    .example-bars, .beat-strip, .bar-words { border-color: CanvasText; }
+    .form.options input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
+    .form.options input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 52%, Canvas 58%); }
+}
+
+/* Print: the page on paper, no controls */
+@media print {
+    /* Overrides the dark and contrast palettes whichever way they were chosen: the toggle, the export attribute or the system setting. */
+    html, html[data-theme] {
+        --paper: #ffffff !important;
+        --card: #ffffff !important;
+        --ink: #000000 !important;
+        --muted: #333333 !important;
+        --rule: #999999 !important;
+        --hairline: #cccccc !important;
+        --panel: #eeeeee !important;
+        --panel2: #eeeeee !important;
+        --accent: #000000 !important;
+        --edge: #000000 !important;
+        --felt-edge: #000000 !important;
+        --signal: #ffffff !important;
+        --link: #000000 !important;
+        --note: 20pt;
+        color-scheme: light !important;
+    }
+    html, body { background: #ffffff; color: #000000; }
+    body { font-size: 14pt; line-height: 1.45; }
+    .wrap { max-width: none; padding: 0; gap: 20px; }
+    .skip, .top nav, .toolbar, .disc-row, .noscript, .live, .footer > a, .keystrip, .fallboard nav, .site-foot, .example-actions, .mini-keys, .beat-strip { display: none !important; }
+    .fallboard { background: none; color: #000000; }
+    .fallboard .brand { color: #000000; }
+    h1 { font-size: 28pt; }
+    .meta { font-size: 14pt; }
+    a { color: #000; text-decoration: none; }
 }

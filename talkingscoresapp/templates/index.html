@@ -8,14 +8,14 @@
 
 {% block content %}
 <div class="home">
-    <div>
-        <h1>Talking scores for blind and partially sighted musicians</h1>
-        <p class="lead">Open a MusicXML file and each bar is written out as text. You can play any bar to hear it.</p>
+    <div class="home-intro">
+        <h1>Talking Scores</h1>
+        <p class="lead">Talking Scores turns a MusicXML file into a talking score: the music written out bar by bar, with audio. It is for blind and partially sighted musicians who read with a screen reader, braille display or magnifier.</p>
     </div>
 
     <form id="open" class="open-card" action="{% url 'index' %}" method="post" enctype="multipart/form-data" aria-labelledby="open-title">
         {% csrf_token %}
-        <div class="band"><svg viewBox="0 0 22 34" aria-hidden="true"><circle cx="5" cy="5" r="4.25" fill="currentColor"/><circle cx="5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="29" r="4.25" fill="currentColor"/><circle cx="17" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="17" r="4.25" fill="currentColor"/><circle cx="17" cy="29" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><h2 id="open-title">Open a score</h2></div>
+        <h2 id="open-title">Make a talking score</h2>
         <div class="open-body">
             {% if upload_errors %}
             <div class="callout error-callout" id="upload-problem" tabindex="-1">
@@ -56,12 +56,12 @@
                 {% if upload_errors.filename %}<p class="field-status error" id="file-error"><span class="visually-hidden">Error: </span>{{ upload_errors.filename }}</p>{% endif %}
                 <div class="dropzone">
                     <input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>
-                    <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true">or drop it here</span>
+                    <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
                 </div>
                 <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
             </div>
             <details class="plain"{% if upload_errors.url %} open{% endif %}>
-                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Or paste a link</summary>
+                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><span class="summary-link">Use a link instead</span></summary>
                 <div class="field{% if upload_errors.url %} invalid{% endif %}">
                     <label for="id_url">Link to a MusicXML file</label>
                     <p class="hint" id="url-help">A link straight to the file, or to its page on GitHub</p>
@@ -70,39 +70,55 @@
                 </div>
             </details>
             <div class="submit-row">
-                <p class="hint">You choose the wording on the next page</p>
-                <button class="btn primary" type="submit" id="open-submit">Open score</button>
+                <p class="hint">On the next page you choose how the notes are described</p>
+                <button class="btn primary" type="submit" id="open-submit">Make talking score</button>
                 <p class="hint" id="open-status" aria-live="polite"></p>
             </div>
         </div>
     </form>
 
     {% if example %}
-    <section class="example" aria-labelledby="example-title">
+    <section class="example" id="example" aria-labelledby="example-title" data-bpm="{{ example.tempo_bpm }}">
         <div class="section-head">
             <h2 id="example-title">Example: {{ example.title }}</h2>
-            <p class="hint">{{ example.bars }}. Mid is the octave from middle C up, and high is the octave above.</p>
+            <p class="hint">The first two bars. Mid means the octave starting at middle C, and high the octave above.</p>
         </div>
-        <div class="example-card">
-            {% if example.tempo %}<p class="tempo">{{ example.tempo }}</p>{% endif %}
+        <div class="example-parts">
             {% for part in example.parts %}
             <div class="example-part">
                 <h3>{{ part.name }}</h3>
-                {% for bar in part.bars %}
-                <div class="example-bar">
-                    <h4>{{ bar.label }}</h4>
-                    <p>{{ bar.text }}</p>
+                <div class="example-bars">
+                    {% for bar in part.bars %}
+                    <div class="example-bar">
+                        <h4><span class="bar-word">{{ bar.label_parts.word }}</span> <span class="bar-number">{{ bar.label_parts.number }}</span></h4>
+                        <div class="beat-strip" aria-hidden="true">
+                            {% for beat in bar.strip.beats %}<span class="beat-cell" data-beat="{{ beat.beat }}" style="left:{{ beat.left }}%;width:{{ bar.strip.beat_width }}%"></span>{% endfor %}
+                            {% for line in bar.strip.lines %}<span class="dur{% if line.rest %} rest{% endif %}" data-onset="{{ line.onset }}" data-duration="{{ line.duration }}"{% if line.midi %} data-midi="{{ line.midi }}"{% endif %} style="left:{{ line.left }}%;width:{{ line.width }}%"><span class="dur-fill"></span></span>{% endfor %}
+                            {% for slur in bar.strip.slurs %}<svg class="slur" viewBox="0 0 100 12" preserveAspectRatio="none" focusable="false" style="left:{{ slur.left }}%;width:{{ slur.width }}%"><path d="M1 11Q50 -3 99 11" vector-effect="non-scaling-stroke"></path></svg>{% endfor %}
+                        </div>
+                        <p class="bar-words">{% for run in bar.runs %}{% if run.beat %}<b>{{ run.text }}</b>{% else %}{{ run.text }}{% endif %}{% endfor %}</p>
+                    </div>
+                    {% endfor %}
                 </div>
-                {% endfor %}
             </div>
             {% endfor %}
         </div>
+        <div class="mini-keys" aria-hidden="true">
+            <p class="middle-c-label" style="left:{{ example.keyboard.middle_c_left }}%"><span class="ring"></span>middle C</p>
+            <div class="mini-keybed">
+                {% for key in example.keyboard.whites %}<span class="mk white{% if key.middle_c %} middle-c{% endif %}" data-midi="{{ key.midi }}" style="left:{{ key.left }}%;width:{{ example.keyboard.white_width }}%"></span>{% endfor %}
+                {% for key in example.keyboard.blacks %}<span class="mk black" data-midi="{{ key.midi }}" style="left:{{ key.left }}%;width:{{ example.keyboard.black_width }}%"></span>{% endfor %}
+            </div>
+            <div class="octave-names">
+                {% for octave in example.keyboard.octaves %}<span class="octave-{{ octave.name }}" style="left:{{ octave.left }}%">{{ octave.name }}</span>{% endfor %}
+            </div>
+        </div>
         <div class="example-actions">
             {% if example.audio %}
-            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play {{ example.bars|lower }}</span></button>
-            <a id="example-download" href="{% static example.audio %}" download>Download {{ example.bars|lower }} as audio</a>
+            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
+            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as audio</a>
             {% endif %}
-            <a href="{% url 'library-score' example.entry_id %}">Open the whole score</a>
+            <a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a>
         </div>
         {% if example.audio %}
         <script>
@@ -110,7 +126,12 @@
             // policy allows a fetch from this site but no audio element. Nothing is
             // fetched until the first press. Where Web Audio is missing, or the clip
             // cannot be fetched or decoded, the download link stays in its place.
+            //
+            // While the clip plays, the keys and beat cells follow the note data
+            // written into the page, timed against the audio clock: the clip's first
+            // note is at 0 seconds and the tempo is the score's own.
             (function () {
+                var section = document.getElementById("example");
                 var button = document.getElementById("example-play");
                 var link = document.getElementById("example-download");
                 var AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -123,10 +144,89 @@
                 var clip = null;
                 var source = null;
                 var playing = false;
+                var startedAt = 0;
+                var frame = 0;
+                var secondsPerBeat = 60 / (parseFloat(section.getAttribute("data-bpm")) || 120);
+                var stillMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+                // A key is held for this share of its note, so repeated notes part.
+                var HELD = 0.86;
+
+                var lines = Array.prototype.map.call(section.querySelectorAll(".dur"), function (element) {
+                    return {
+                        element: element,
+                        fill: element.querySelector(".dur-fill"),
+                        onset: parseFloat(element.getAttribute("data-onset")),
+                        duration: parseFloat(element.getAttribute("data-duration")),
+                        midi: element.getAttribute("data-midi")
+                    };
+                });
+                var cells = Array.prototype.map.call(section.querySelectorAll(".beat-cell"), function (element) {
+                    return { element: element, beat: parseFloat(element.getAttribute("data-beat")) };
+                });
+                var keys = {};
+                Array.prototype.forEach.call(section.querySelectorAll(".mk"), function (element) {
+                    keys[element.getAttribute("data-midi")] = element;
+                });
+                var lastBeat = lines.reduce(function (end, line) {
+                    return Math.max(end, line.onset + line.duration);
+                }, 0);
+
+                function draw(position) {
+                    var still = stillMotion.matches;
+                    var beat = Math.floor(position);
+                    var down = {};
+                    lines.forEach(function (line) {
+                        var sounding;
+                        if (still) {
+                            sounding = line.onset < beat + 1 && line.onset + line.duration > beat;
+                            line.fill.style.transform = "";
+                        } else {
+                            sounding = position >= line.onset && position < line.onset + line.duration * HELD;
+                            var share = Math.min(1, Math.max(0, (position - line.onset) / line.duration));
+                            line.fill.style.transform = "scaleX(" + share + ")";
+                        }
+                        line.element.classList.toggle("now", sounding);
+                        if (sounding && line.midi) {
+                            down[line.midi] = true;
+                        }
+                    });
+                    Object.keys(keys).forEach(function (midi) {
+                        keys[midi].classList.toggle("down", !!down[midi]);
+                    });
+                    cells.forEach(function (cell) {
+                        cell.element.classList.toggle("lit", cell.beat === beat);
+                    });
+                }
+
+                function clear() {
+                    lines.forEach(function (line) {
+                        line.element.classList.remove("now");
+                        line.fill.style.transform = "";
+                    });
+                    Object.keys(keys).forEach(function (midi) {
+                        keys[midi].classList.remove("down");
+                    });
+                    cells.forEach(function (cell) {
+                        cell.element.classList.remove("lit");
+                    });
+                }
+
+                function tick() {
+                    var position = (context.currentTime - startedAt) / secondsPerBeat;
+                    if (position < lastBeat) {
+                        draw(position);
+                        frame = window.requestAnimationFrame(tick);
+                    } else {
+                        clear();
+                    }
+                }
 
                 function settle() {
                     playing = false;
                     source = null;
+                    window.cancelAnimationFrame(frame);
+                    clear();
+                    section.classList.remove("sounding");
                     button.classList.remove("sounding");
                     label.textContent = playLabel;
                 }
@@ -165,6 +265,7 @@
                     context = context || new AudioContextClass();
                     context.resume();
                     playing = true;
+                    section.classList.add("sounding");
                     button.classList.add("sounding");
                     label.textContent = "Stop playback";
                     load().then(function (decoded) {
@@ -175,7 +276,10 @@
                         source.buffer = decoded;
                         source.connect(context.destination);
                         source.onended = settle;
-                        source.start();
+                        // A short lead lets the first frame be drawn as the first note sounds.
+                        startedAt = context.currentTime + 0.05;
+                        source.start(startedAt);
+                        frame = window.requestAnimationFrame(tick);
                     }).catch(function () {
                         settle();
                         button.hidden = true;
@@ -190,35 +294,33 @@
         </script>
         {% endif %}
     </section>
-
-    <div class="braille-rule" aria-hidden="true"><svg viewBox="0 0 150 34" aria-hidden="true" focusable="false"><circle cx="5" cy="5" r="4.5" fill="currentColor"/><circle cx="5" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="29" r="4.5" fill="currentColor"/><circle cx="17" cy="5" r="4.5" fill="currentColor"/><circle cx="17" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="37" cy="5" r="4.5" fill="currentColor"/><circle cx="37" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="37" cy="29" r="4.5" fill="currentColor"/><circle cx="49" cy="5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="49" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="49" cy="29" r="4.5" fill="currentColor"/><circle cx="69" cy="5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="69" cy="17" r="4.5" fill="currentColor"/><circle cx="69" cy="29" r="4.5" fill="currentColor"/><circle cx="81" cy="5" r="4.5" fill="currentColor"/><circle cx="81" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="81" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="101" cy="5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="101" cy="17" r="4.5" fill="currentColor"/><circle cx="101" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="113" cy="5" r="4.5" fill="currentColor"/><circle cx="113" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="113" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="133" cy="5" r="4.5" fill="currentColor"/><circle cx="133" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="133" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="145" cy="5" r="4.5" fill="currentColor"/><circle cx="145" cy="17" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="145" cy="29" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></div>
     {% endif %}
 
     <section class="more" aria-labelledby="more-title">
-        <h2 id="more-title">More examples</h2>
+        <h2 id="more-title">Example scores</h2>
         <ul class="link-list">
             {% for entry in examples %}{% if entry.id != example.entry_id %}
-            <li><a href="{% url 'library-score' entry.id %}">{% if entry.composer %}{{ entry.composer.split|last }}, {% endif %}{{ entry.title }}</a></li>
+            <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{% if entry.composer %}{{ entry.composer.split|last }}, {% endif %}{{ entry.title }}</span></a></li>
             {% endif %}{% endfor %}
-            <li><a class="strong" href="{% url 'find-a-score' %}">Browse over 2,000 free scores</a></li>
+            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: over 2,000 free scores</span></a></li>
         </ul>
     </section>
 
-    <div>
+    <div class="references">
         <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What a talking score includes</h2></summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>What a talking score includes</h2></summary>
             <p>Notes, rests, rhythm, dynamics and repeats for every bar. You can download it as a web page, a text file or braille.</p>
         </details>
         <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Where to find a MusicXML file</h2></summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>Getting a MusicXML file</h2></summary>
             <p>Download one from <a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> or <a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a>, or open one from <a href="{% url 'find-a-score' %}">Find a score</a>. MuseScore, Sibelius and Dorico export it from File, Export.</p>
         </details>
         <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What it cannot read</h2></summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>Limits</h2></summary>
             {% if reads_images %}
-            <p>Handwritten music. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
+            <p>Handwritten music cannot be read. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
             {% else %}
-            <p>PDFs and scans, unless they are converted to MusicXML first. Lyrics and chord symbols appear only when the file includes them.</p>
+            <p>PDFs and scans have to be converted to MusicXML first. Lyrics and chord symbols appear only when the file includes them.</p>
             {% endif %}
         </details>
     </div>

@@ -1,0 +1,160 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T12:45:00Z"
+ },
+ "title": "Talking Scores \u2013 visual worlds",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "K-desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 3288,
+   "title": "Keys and beats, desktop"
+  },
+  "K-phone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 4204,
+   "title": "Keys and beats, phone"
+  },
+  "K-dark.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 1280,
+   "h": 2438,
+   "title": "Keys and beats, dark"
+  },
+  "K-playing.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 1280,
+   "h": 1452,
+   "title": "Keys and beats, playing"
+  },
+  "K-system.dc.html": {
+   "x": 4550,
+   "y": 0,
+   "w": 1280,
+   "h": 4452,
+   "title": "Keys and beats, system"
+  },
+  "R-desktop.dc.html": {
+   "x": 0,
+   "y": 4972,
+   "w": 1280,
+   "h": 2545,
+   "title": "On air, desktop"
+  },
+  "R-phone.dc.html": {
+   "x": 1360,
+   "y": 4972,
+   "w": 390,
+   "h": 3159,
+   "title": "On air, phone"
+  },
+  "R-dark.dc.html": {
+   "x": 1830,
+   "y": 4972,
+   "w": 1280,
+   "h": 2023,
+   "title": "On air, dark"
+  },
+  "R-playing.dc.html": {
+   "x": 3190,
+   "y": 4972,
+   "w": 1280,
+   "h": 1218,
+   "title": "On air, playing"
+  },
+  "R-system.dc.html": {
+   "x": 4550,
+   "y": 4972,
+   "w": 1280,
+   "h": 5209,
+   "title": "On air, system"
+  },
+  "T-desktop.dc.html": {
+   "x": 0,
+   "y": 10701,
+   "w": 1280,
+   "h": 2551,
+   "title": "Talking book, desktop"
+  },
+  "T-phone.dc.html": {
+   "x": 1360,
+   "y": 10701,
+   "w": 390,
+   "h": 3386,
+   "title": "Talking book, phone"
+  },
+  "T-dark.dc.html": {
+   "x": 1830,
+   "y": 10701,
+   "w": 1280,
+   "h": 1794,
+   "title": "Talking book, dark"
+  },
+  "T-playing.dc.html": {
+   "x": 3190,
+   "y": 10701,
+   "w": 1280,
+   "h": 844,
+   "title": "Talking book, playing"
+  },
+  "T-system.dc.html": {
+   "x": 4550,
+   "y": 10701,
+   "w": 1280,
+   "h": 5914,
+   "title": "Talking book, system"
+  }
+ },
+ "order": [
+  "K-desktop.dc.html",
+  "K-phone.dc.html",
+  "K-dark.dc.html",
+  "K-playing.dc.html",
+  "K-system.dc.html",
+  "R-desktop.dc.html",
+  "R-phone.dc.html",
+  "R-dark.dc.html",
+  "R-playing.dc.html",
+  "R-system.dc.html",
+  "T-desktop.dc.html",
+  "T-phone.dc.html",
+  "T-dark.dc.html",
+  "T-playing.dc.html",
+  "T-system.dc.html"
+ ],
+ "notes": {
+  "K": {
+   "x": 0,
+   "y": -320,
+   "text": "Keys and beats",
+   "kind": "title1",
+   "maxW": 5910
+  },
+  "R": {
+   "x": 0,
+   "y": 4652,
+   "text": "On air",
+   "kind": "title1",
+   "maxW": 5910
+  },
+  "T": {
+   "x": 0,
+   "y": 10381,
+   "text": "Talking book",
+   "kind": "title1",
+   "maxW": 5910
+  }
+ },
+ "designSystems": []
+}
