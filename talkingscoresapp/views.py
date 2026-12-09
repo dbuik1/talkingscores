@@ -249,7 +249,7 @@ SCORE_MISSING_MESSAGE = "This score is no longer stored here. Open the file agai
 PRIVATE_ADDRESS_MESSAGE = "The link points at a private or local network address. Enter a link to a file on a public website."
 HOST_NOT_FOUND_MESSAGE = "That web address could not be found. Check the link and try again."
 DOWNLOAD_FAILED_MESSAGE = "The file could not be downloaded from that link. Check the link and try again."
-UNREADABLE_SCORE_MESSAGE = "The file could not be read as MusicXML. Check that it is a .musicxml, .xml or .mxl file saved from a music program such as MuseScore."
+UNREADABLE_SCORE_MESSAGE = "This file could not be read as MusicXML. Export it again from your music program as .musicxml or .mxl, then open it here."
 
 ACCESSIBLE_PALETTE = [
     '#E6194B',  # Red
@@ -445,8 +445,8 @@ class TalkingScoreGenerationOptionsForm(forms.Form):
         choices=(('1', 1), ('2', 2), ('4', 4), ('8', 8)), initial=4,
         label="Bars at a time",
         error_messages={
-            "required": "Choose how many bars to read at a time.",
-            "invalid_choice": "Choose how many bars to read at a time: 1, 2, 4 or 8.",
+            "required": "Choose how many bars go in each group.",
+            "invalid_choice": "Choose how many bars go in each group: 1, 2, 4 or 8.",
         })
 
     beat_division = forms.CharField(widget=forms.Select, required=False)

@@ -5,9 +5,10 @@
 
 {% block content %}
 <div>
-    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %} · <a href="{% url 'index' %}">Open a different score</a></p>
+    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</p>
+    <p class="meta"><a href="{% url 'index' %}">Open a different score</a></p>
     <h1 style="margin-top: 8px;">Options</h1>
-    {% if current %}<p class="hint">These are the options this talking score was made with</p>{% endif %}
+    {% if current %}<p class="hint">This talking score was made with the options below</p>{% endif %}
 </div>
 
 {% if form.errors %}
@@ -33,7 +34,7 @@
 
     <fieldset class="option-section">
         <legend class="section-title">How bars are written</legend>
-        <p class="hint" id="styles-hint">Each example is the same bar written in that style</p>
+        <p class="hint" id="styles-hint">Each example shows the same bar in that style</p>
         <div class="cards">
             {% for choice in style_choices %}
             <div class="card">
@@ -52,7 +53,7 @@
 
     <section class="option-section" aria-labelledby="text-title">
         <h2 class="section-title" id="text-title">Text size and colours</h2>
-        <p class="hint">Applies to every score on this device, and to this page as you choose</p>
+        <p class="hint">Changes every score on this device, starting with this page</p>
         <fieldset class="field">
             <legend>Text size</legend>
             <div class="row">
@@ -68,7 +69,7 @@
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
-        <p class="hint">A change to the wording makes it your own, starting from the style chosen above</p>
+        <p class="hint">Any change here turns the style above into your own</p>
 
         <div class="sections">
         <details class="section" name="option-details">
@@ -201,7 +202,7 @@
                         <option value="suggested">Printed, plus suggestions</option>
                         <option value="none">Never</option>
                     </select></span>
-                <p class="hint" id="fingering-help">Suggestions fill in the notes the score leaves unfingered on piano, guitar, violin and trumpet, and are read as suggested fingering</p>
+                <p class="hint" id="fingering-help">Suggested fingering is added to notes the score leaves unmarked, for piano, guitar, violin and trumpet</p>
                 <span class="setting"><label for="fingering_instrument">Fingering for</label>
                     <select class="input" name="fingering_instrument" id="fingering_instrument" aria-describedby="fingering-instrument-help" data-any-style>
                         <option value="score" selected>The instrument each part is written for</option>
@@ -210,7 +211,7 @@
                         <option value="violin">Violin, first position</option>
                         <option value="trumpet">Trumpet in B flat</option>
                     </select></span>
-                <p class="hint" id="fingering-instrument-help">Another instrument gives every part suggested fingering for that instrument in place of the printed fingers</p>
+                <p class="hint" id="fingering-instrument-help">Choose another instrument to replace the printed fingering in every part with suggestions for it</p>
             </div>
         </details>
 
@@ -227,8 +228,8 @@
                     </div>
                 </fieldset>
                 <fieldset class="field" aria-describedby="playback-help">
-                    <legend>Choices under Parts to play</legend>
-                    <p class="hint" id="playback-help">Each one ticked is a choice in the score page’s playback settings</p>
+                    <legend>Offer in playback</legend>
+                    <p class="hint" id="playback-help">Each ticked choice appears under Parts to play on the talking score</p>
                     <div class="checks">
                         <label class="check"><input type="checkbox" name="chk_playAll" value="checked" data-any-style checked>Every part together</label>
                         <label class="check"><input type="checkbox" name="chk_playSelected" value="checked" data-any-style checked>The parts written out</label>

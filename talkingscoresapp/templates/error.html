@@ -6,12 +6,12 @@
 {% block content %}
 <div>
     <h1>The talking score could not be created</h1>
-    <p class="lead">Talking Scores opened <b>{{ filename }}</b> but could not finish writing out the bars.</p>
+    <p class="lead"><b>{{ filename }}</b> opened, but something in it stopped the bars being written out.</p>
 </div>
 
 <div class="actions">
     <a class="btn primary" href="{% url 'index' %}">Open a different score</a>
 </div>
 
-<p class="small muted">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
+<p class="small muted">Send the file through the <a href="{% url 'contact-us' %}">contact page</a> so the problem can be tracked down.</p>
 {% endblock content %}
