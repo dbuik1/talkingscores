@@ -264,7 +264,7 @@
                         return;
                     }
                     if (options && options.failed) {
-                        options.failed("The natural voice stopped working, so the device’s voice reads instead.");
+                        options.failed("Natural voice stopped. Reading with the device voice.");
                     }
                     if (deviceSpeech()) {
                         sayWithDevice(queue, rate, mine, finish);

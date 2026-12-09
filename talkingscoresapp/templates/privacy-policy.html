@@ -7,16 +7,16 @@
 {% block content %}
 <div>
     <h1>Privacy policy</h1>
-    <p class="lead">A file you open here is kept with its talking score so the link keeps working. It is not listed or shared, and nothing tracks your visits.</p>
+    <p class="lead">A file you open here is kept with its talking score so the link keeps working. It is listed in Find a score only if you choose, and nothing tracks your visits.</p>
 </div>
 
 <div>
     <details open>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Score files</h2></summary>
         <div class="panel">
-            <p>When you open a file, it is saved along with its talking score, the text and braille versions, and the playback audio. Only someone with the link can reach them. They are not listed on the site, and search engines are asked not to list them.</p>
-            <p>The link is made from the file itself, so anyone who opens the same file gets the same talking score. Someone who already has your file can therefore reach its talking score.</p>
-            <p>Files stay until they are cleared out by hand. Nothing is deleted on a timer.</p>
+            <p>When you open a file, it is saved along with its talking score, the text and braille versions, and the playback audio. Only someone with the link can reach them. They are not listed in Find a score unless you list them, and search engines are asked not to list them.</p>
+            <p>Each file is stored under a code made from its contents, so anyone who opens the same file gets the same talking score. Anyone with a copy of your file can reach its talking score.</p>
+            <p>A score is deleted 30 days after it was last changed, unless it is listed in Find a score. Listed scores are kept.</p>
             <p>If a score reads wrongly, your file may be opened to find out why. It is not given to anyone else.</p>
         </div>
     </details>
@@ -30,12 +30,13 @@
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Cookies</h2></summary>
         <div class="panel">
-            <p>The site sets two cookies, and needs both to work:</p>
+            <p>The site sets three cookies, and needs all three to work:</p>
             <ul class="bullets">
                 <li><b>csrftoken</b> – checks that a form was sent from this site</li>
                 <li><b>messages</b> – carries a message to the next page, for example why a file was turned down, and is deleted once shown</li>
+                <li><b>talkingscores_owned</b> – records which talking scores this browser made, so it can change who finds them</li>
             </ul>
-            <p>There are no analytics and no scripts from other sites. Nothing counts your visits or tracks you across other sites.</p>
+            <p>There are no analytics and no scripts from other sites. Fonts load from Google Fonts.</p>
         </div>
     </details>
     <details>
@@ -48,9 +49,9 @@
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Security</h2></summary>
         <div class="panel">
-            <p>Pages are sent over HTTPS, and each one tells your browser not to load anything from other sites. Uploads are checked for size and file type before they are read. That lowers the risk without removing it: anything stored online could be reached by someone who should not have it.</p>
-            {% if natural_voices %}<p>Natural voices are the one exception. When you press Download natural voices, the talking score page fetches the voice code from jsDelivr and the voice model from Hugging Face. The words being read stay in your browser.</p>{% endif %}
-            <p>The site's code is open source and you can read it on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>.</p>
+            <p>Pages are sent over HTTPS and load nothing from other sites except fonts. Uploads are checked for size and file type before they are read.</p>
+            {% if natural_voices %}<p>When you press Download natural voices, the talking score page fetches the voice code from jsDelivr and the voice model from Hugging Face. The words being read stay in your browser.</p>{% endif %}
+            <p>The site's code is open source, on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>.</p>
         </div>
     </details>
 </div>

@@ -571,7 +571,7 @@ class Music21TalkingScore(TalkingScoreBase):
                 options.append({'display': display, 'value': value})
                 seen.add(value)
 
-        add_option('Whole bar, no beat numbers', 'bar')
+        add_option('Whole bar without beat numbers', 'bar')
         default_name = self._british_name(ts.beatDuration)
         add_option(f"{ts.beatCount} {default_name} beats (usual for this time signature)",
                    f"{ts.beatCount}/{ts.beatDuration.quarterLength}")

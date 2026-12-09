@@ -848,7 +848,7 @@
             }
             playing = false;
             silence(false);
-            report("Reached the end of " + label(target) + ".");
+            report("Finished playing " + label(target) + ".");
             settle(true);
         }
 
@@ -923,7 +923,7 @@
                 if (done) {
                     done(false);
                 }
-                report(said + "This browser cannot play the audio. The bars are written out below.");
+                report(said + "This browser cannot play audio.");
                 return;
             }
             stop(false);
@@ -962,7 +962,7 @@
                 var fell = "";
                 if (synthFailed && sampledWanted() && !toldFailed) {
                     toldFailed = true;
-                    fell = "The instrument sounds could not be loaded, so the notes sound as simple tones. ";
+                    fell = "Instrument sounds did not load. Playing simple tones instead. ";
                 }
                 start(results[0], fell);
             }, function (error) {

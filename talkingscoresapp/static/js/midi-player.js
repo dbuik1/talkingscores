@@ -151,7 +151,7 @@
         if (playing) {
             sequencer.pause();
             setPlaying(false);
-            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to continue.");
             return;
         }
         ready().then(function () {
@@ -201,7 +201,7 @@
         reader.onload = function () {
             if (!looksLikeMidi(reader.result)) {
                 controls.hidden = !song;
-                fileProblem(file.name + " could not be read as a MIDI file. Choose a different file.");
+                fileProblem(file.name + " is not a MIDI file. Choose a file ending in .mid or .midi.");
                 return;
             }
             fileProblem("");

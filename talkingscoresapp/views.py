@@ -316,16 +316,16 @@ MAX_MIDI_BAR_NUMBER = 100000
 def validate_midi_query_params(query_params):
     for required_param in ("start", "end"):
         if query_params.get(required_param) is None:
-            raise forms.ValidationError(f"Missing MIDI parameter: {required_param}.")
+            raise forms.ValidationError("Add a first and last bar to the link, for example ?start=1&end=4.")
 
     bars = {}
     for param in ("start", "end"):
         try:
             bars[param] = int(query_params[param])
         except (TypeError, ValueError):
-            raise forms.ValidationError(f"The MIDI parameter {param} has to be a whole number.")
+            raise forms.ValidationError("Bar numbers in the link have to be whole numbers, for example 4.")
         if not 0 <= bars[param] <= MAX_MIDI_BAR_NUMBER:
-            raise forms.ValidationError(f"The MIDI parameter {param} has to be between 0 and {MAX_MIDI_BAR_NUMBER}.")
+            raise forms.ValidationError(f"Bar numbers in the link have to be between 0 and {MAX_MIDI_BAR_NUMBER}.")
 
     if bars["start"] > bars["end"]:
         raise forms.ValidationError("The first bar has to come before the last bar.")
@@ -568,7 +568,7 @@ def midi(request, id, filename):
         return HttpResponse("There is nothing to play for that range.", status=404)
     except Exception:
         logger.exception("Unable to generate MIDI: http://%s%s" % (request.get_host(), request.get_full_path()))
-        return HttpResponse("The audio for those bars could not be created.", status=500)
+        return HttpResponse("The audio for those bars could not be created. Try again in a few minutes.", status=500)
     
     if os.path.exists(midi_file_path):
         fr = FileResponse(
@@ -1002,14 +1002,16 @@ def library_score(request, entry_id):
         return redirect('find-a-score')
     try:
         score_obj = store_library_entry(entry)
-    except Exception as ex:
-        messages.error(request, open_failure_message(ex))
+    except Exception:
+        logger.exception(f"Opening library score {entry_id} failed")
+        messages.error(request, LIBRARY_OPEN_FAILED_MESSAGE)
         return redirect('find-a-score')
     return open_with_defaults(score_obj)
 
 
-SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask for the file and open it again."
-SHARED_SCORE_CHANGED_MESSAGE = "The file behind that link has changed since it was shared. Open it again from the library or its web address."
+LIBRARY_OPEN_FAILED_MESSAGE = "This score could not be opened. Try again in a few minutes, or choose another score."
+SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask whoever shared it for the file, then open it here."
+SHARED_SCORE_CHANGED_MESSAGE = "The file at that link has changed since it was shared. Open it again from the library or its web address."
 
 
 def shared_score(request, name):
@@ -1032,7 +1034,8 @@ def shared_score(request, name):
                 messages.error(request, SHARED_SCORE_MISSING_MESSAGE)
                 return redirect('index')
         except Exception as ex:
-            messages.error(request, open_failure_message(ex))
+            library_source = source.get("kind") == "library"
+            messages.error(request, LIBRARY_OPEN_FAILED_MESSAGE if library_source else open_failure_message(ex))
             return redirect('index')
         if restored.id != record["id"]:
             messages.error(request, SHARED_SCORE_CHANGED_MESSAGE)

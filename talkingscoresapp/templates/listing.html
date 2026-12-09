@@ -24,12 +24,13 @@
     {% csrf_token %}
     <fieldset class="field">
         <legend>Who can find it</legend>
-        <label class="check"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}> Private: only people with the link can open it</label>
-        <label class="check"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed: anyone can find it in Find a score</label>
+        <label class="check"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}> Private – only people with the link can open it</label>
+        <label class="check"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed – anyone can find it in Find a score</label>
     </fieldset>
     {% if uploaded %}
     <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
-    <p class="small muted" id="rights-hint">For example, it is out of copyright, or you wrote or arranged it. Others can open the talking score but not your file</p>
+    <p class="small muted" id="rights-hint">For example, it is out of copyright, or you wrote or arranged it</p>
+    <p class="small muted">Listing shares the talking score, not your file.</p>
     {% endif %}
     <button class="btn primary" type="submit">Save and go back</button>
 </form>

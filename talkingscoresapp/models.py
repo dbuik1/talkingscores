@@ -179,7 +179,7 @@ def fetch_remote_score(url):
                 location = response.headers.get("Location")
                 response.close()
                 if not location:
-                    raise RemoteFetchRefused("That link sends you on to another page without saying which one. Paste a link straight to the file.")
+                    raise RemoteFetchRefused("That link does not lead to a file. Paste a link straight to the file.")
                 current_url = urljoin(current_url, location)
                 continue
             response.raise_for_status()
@@ -189,7 +189,7 @@ def fetch_remote_score(url):
             return read_within_deadline(response.raw, deadline), current_url
         finally:
             session.close()
-    raise RemoteFetchRefused("That link sends you on through too many pages. Paste a link straight to the file.")
+    raise RemoteFetchRefused("That link passes through too many pages to reach the file. Paste a link straight to the file.")
 
 
 

@@ -99,7 +99,7 @@
                         <option value="phonetic">Phonetic alphabet (Charlie, Delta, Echo)</option>
                         <option value="none">Leave out the pitch</option>
                     </select></span>
-                <span class="setting"><label for="word_order">Order</label>
+                <span class="setting"><label for="word_order">Word order</label>
                     <select class="input" name="word_order" id="word_order">
                         <option value="rhythm_first" selected>Rhythm, then pitch (crotchet C)</option>
                         <option value="pitch_first">Pitch, then rhythm (C crotchet)</option>
@@ -167,7 +167,7 @@
                 <span class="setting"><label for="rests">Rests</label>
                     <select class="input" name="rests" id="rests">
                         <option value="all" selected>Every rest</option>
-                        <option value="structural">Rests of a beat or more, or that start a bar</option>
+                        <option value="structural">Rests that fill a beat or start a bar</option>
                         <option value="none">Leave out rests</option>
                     </select></span>
                 <span class="setting"><label for="repetition_mode">Repeated bars</label>
@@ -188,7 +188,7 @@
                         <option value="name" selected>Name the chord (C seventh)</option>
                         <option value="notes">Name the chord and its notes (C seventh, notes C, E, G and B flat)</option>
                         <option value="written">As written (C7)</option>
-                        <option value="none">Leave them out</option>
+                        <option value="none">Leave out chord symbols</option>
                     </select></span>
                 <label class="check"><input type="checkbox" name="chk_chord_symbol_line" value="checked" data-any-style checked>Chord symbols on their own line</label>
             </div>
@@ -199,19 +199,19 @@
                 <span class="setting"><label for="fingering">Say fingering</label>
                     <select class="input" name="fingering" id="fingering" aria-describedby="fingering-help" data-any-style>
                         <option value="printed" selected>Only where the music prints it</option>
-                        <option value="suggested">Printed, plus suggestions</option>
-                        <option value="none">Never</option>
+                        <option value="suggested">Printed and suggested</option>
+                        <option value="none">Leave out fingering</option>
                     </select></span>
-                <p class="hint" id="fingering-help">Suggested fingering is added to notes the score leaves unmarked, for piano, guitar, violin and trumpet</p>
+                <p class="hint" id="fingering-help">Suggestions go on notes with no printed fingering</p>
                 <span class="setting"><label for="fingering_instrument">Fingering for</label>
                     <select class="input" name="fingering_instrument" id="fingering_instrument" aria-describedby="fingering-instrument-help" data-any-style>
                         <option value="score" selected>The instrument each part is written for</option>
                         <option value="piano">Piano</option>
                         <option value="guitar">Guitar</option>
-                        <option value="violin">Violin, first position</option>
+                        <option value="violin">Violin in first position</option>
                         <option value="trumpet">Trumpet in B flat</option>
                     </select></span>
-                <p class="hint" id="fingering-instrument-help">Choose another instrument to replace the printed fingering in every part with suggestions for it</p>
+                <p class="hint" id="fingering-instrument-help">Another instrument replaces printed fingering with suggestions for it</p>
             </div>
         </details>
 
@@ -412,10 +412,10 @@
         ownRadio.value = base;
         ownRadio.checked = true;
         ownCard.hidden = false;
-        ownName.textContent = "Your own, starting from " + styleName(base);
+        ownName.textContent = "Your own, based on " + styleName(base);
         ownChanges.textContent = "Changed: " + changes.join(", ").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); });
         if (announceIt) {
-            say("Your own wording, starting from " + styleName(base) + ".");
+            say("Your own wording, based on " + styleName(base));
         }
     }
 
@@ -449,7 +449,7 @@
                 var text = option ? option.textContent.replace(/\s*\(.*\)$/, "") : "";
                 return key === "bars_at_a_time" ? text + (text === "1" ? " bar" : " bars") : text;
             }).filter(Boolean);
-            target.textContent = parts.join(" · ");
+            target.textContent = parts.join(". ");
         });
     }
 

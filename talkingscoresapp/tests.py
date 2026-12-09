@@ -484,7 +484,7 @@ class DownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Missing MIDI parameter", status_code=400)
+        self.assertContains(response, "Add a first and last bar to the link", status_code=400)
         mock_get_midi.assert_not_called()
 
     @patch("talkingscoresapp.views.MidiHandler.get_or_make_midi_file")
