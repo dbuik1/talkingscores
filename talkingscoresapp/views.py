@@ -646,6 +646,22 @@ def download_braille(request, id, filename):
     return _download_export(request, id, filename, braille=True)
 
 
+def download_braille_music(request, id, filename):
+    score_obj = TSScore(id=id, filename=filename)
+    if score_obj.state() not in (TSScoreState.PROCESSED, TSScoreState.AWAITING_OPTIONS):
+        messages.error(request, SCORE_MISSING_MESSAGE)
+        return redirect('index')
+    try:
+        content = score_obj.export_braille_music()
+    except Exception:
+        logger.exception("Unable to generate the braille music download: http://%s%s" % (request.get_host(), request.get_full_path()))
+        return redirect('error', id, filename)
+    response = HttpResponse(content.encode("ascii", "replace"), content_type="application/x-brf")
+    response['Content-Disposition'] = f'attachment; filename="{safe_export_basename(filename)}-braille-music.brf"'
+    response['X-Robots-Tag'] = "noindex"
+    return response
+
+
 def error(request, id, filename):
     template = loader.get_template('error.html')
     context = {'id': id, 'filename': filename}

@@ -33,7 +33,8 @@ from lib import fingering, instrument_fingering
 from lib.events import TSChord, TSChordSymbol, TSDynamic, TSNote, TSPitch, TSRest, TSUnpitched
 from lib.musicAnalyser import MusicAnalyser
 from lib.render_settings import RenderSettings, STYLE_IDS, STYLE_NAMES, STYLE_SUMMARIES
-from lib.vocabulary import AMERICAN_DURATIONS, BRITISH_DURATIONS, DOT_WORDS, Vocabulary
+from lib.vocabulary import (AMERICAN_DURATIONS, BRITISH_DURATIONS, DOT_WORDS, GLYPH_DURATIONS,
+                             MUSIC_FONT_HINTS, Vocabulary)
 
 us = environment.UserSettings()
 us['warnings'] = 0
@@ -180,13 +181,6 @@ def number_bars_in_order(score):
                 labels[assigned] = label
     score.bar_labels_in_order = labels
     return labels
-
-# A metronome mark is often written with a note drawn by a music font, one letter
-# to a note, so the letter alone would be read as a letter.
-GLYPH_DURATIONS = {"w": "whole", "h": "half", "q": "quarter", "e": "eighth", "x": "16th"}
-
-MUSIC_FONT_HINTS = ("opus", "maestro", "petrucci", "sonata", "bravura", "emmentaler", "engraver", "jazz")
-
 
 def clef_name(clef_change):
     """What a clef is called, or its sign and line where it has no common name."""
@@ -1321,6 +1315,10 @@ class HTMLTalkingScoreFormatter:
             'download_html_url': download_html_url,
             'download_text_url': download_text_url,
             'download_braille_url': download_braille_url,
+            # Braille music sits beside the braille text download, at the same score's address.
+            # A score of unpitched percussion alone has nothing to write in braille music.
+            'download_braille_music_url': download_braille_url.replace("/download/braille/", "/download/braille-music/", 1)
+            if self.score.score.recurse().getElementsByClass(['Note', 'Chord']).first() else "",
             'options_url': options_url,
             'share_path': share_path,
             'share_kept': share_kept,

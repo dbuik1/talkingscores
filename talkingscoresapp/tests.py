@@ -2127,8 +2127,11 @@ class ReviewedEngineTests(TestCase):
         from lib.render_settings import RenderSettings
         builder = DescriptionBuilder(RenderSettings.for_style("braille40"))
         c4 = TSPitch("C", 4, 0, 60)
-        self.assertFalse(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))   # a sixth, same octave
-        self.assertFalse(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth
+        self.assertFalse(builder._octave_is_read(TSPitch("E", 4, 0, 64), c4))   # a third
+        self.assertFalse(builder._octave_is_read(TSPitch("G", 4, 0, 67), c4))   # a fifth, same octave
+        self.assertTrue(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth, new octave
+        self.assertFalse(builder._octave_is_read(TSPitch("B", 3, 0, 59), TSPitch("D", 4, 0, 62)))  # a third, new octave
+        self.assertTrue(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))    # a sixth, same octave
         self.assertTrue(builder._octave_is_read(TSPitch("D", 5, 0, 74), c4))    # a ninth
 
     def test_braille_keeps_the_letters_of_accented_names(self):
@@ -4393,3 +4396,91 @@ class ReaderAuditFixTests(TestCase):
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML()
         self.assertNotIn('id="play-range"', html)
+
+
+class BrailleTests(TestCase):
+    """Braille text follows Unified English Braille; braille music follows the Music Braille Code."""
+
+    def test_capitals_numbers_and_quotation_marks_follow_ueb(self):
+        from lib.braille import encode_word
+        self.assertEqual(encode_word("MIDI"), ",,midi")
+        self.assertEqual(encode_word("C-D"), ",c-,d")
+        self.assertEqual(encode_word("1.5"), "#a4e")
+        self.assertEqual(encode_word("1,000"), "#a1jjj")
+        self.assertEqual(encode_word("2ch"), "#b;ch")
+        self.assertEqual(encode_word("3D"), "#c,d")
+        self.assertEqual(encode_word("“hi”"), "8hi0")
+        self.assertEqual(encode_word('"hi"'), ",7hi,7")
+
+    def test_braille_display_dots_follow_the_value(self):
+        from lib.render_settings import RenderSettings
+        from lib.vocabulary import Vocabulary
+        vocabulary = Vocabulary(RenderSettings.for_style("braille40"))
+        dotted_semiquaver = Mock(duration_type="16th", dots=1)
+        demisemiquaver = Mock(duration_type="32nd", dots=0)
+        self.assertEqual(vocabulary.duration(dotted_semiquaver), "sqd")
+        self.assertEqual(vocabulary.duration(demisemiquaver), "dsq")
+
+    def _braille_music(self, name):
+        from lib.braille_music import score_to_braille_music
+        from talkingscoreslib import parse_score
+        return score_to_braille_music(parse_score(os.path.join(settings.BASE_DIR, "test_scores", name)),
+                                      title="Title")
+
+    def test_braille_music_keeps_to_40_cells_and_25_lines(self):
+        brf = self._braille_music("macdowell-to-a-wild-rose.xml")
+        for page in brf.split("\f"):
+            lines = page.split("\r\n")[:-1]
+            self.assertLessEqual(len(lines), 25)
+            self.assertTrue(all(len(line) <= 40 for line in lines))
+        self.assertTrue(all(32 <= ord(c) < 96 or c in "\r\n\f" or c.islower() for c in brf))
+
+    def test_braille_music_reads_notes_repeats_and_the_metronome_mark(self):
+        brf = self._braille_music("G1A1-flute-part.xml")
+        lines = brf.split("\r\n")
+        self.assertEqual(lines[0], ",title")
+        # Crotchet = 126 and 3/4 in the heading, as music21 writes a mark at the start.
+        self.assertEqual(lines[2].split(), ["?7#abf", "#c4"])
+        # Bar 1: mf, G5 minim, then E and C quavers slurred; bar 2: F, D, B crotchets slurred.
+        self.assertTrue(lines[3].startswith("#a >allegretto>mf.rfcd ]c:cw"))
+        self.assertIn("<7", brf)    # a forward repeat sign, dots 126 2356
+        self.assertNotIn(">q>", brf)  # the music-font crotchet is not read as the letter q
+
+    def test_braille_music_sets_keyboard_parts_bar_over_bar(self):
+        lines = self._braille_music("macdowell-to-a-wild-rose.xml").split("\r\n")
+        right = [line for line in lines if ".>" in line[:6]]
+        left = [line for line in lines if "_>" in line[:6]]
+        self.assertTrue(right)
+        self.assertEqual(len(right), len(left))
+
+    def test_braille_music_names_a_part_it_cannot_write(self):
+        brf = self._braille_music("Paganini - Le Streghe mvt 2.xml")
+        self.assertIn(",violin", brf)
+        self.assertIn(",piano", brf)
+
+    def test_percussion_alone_has_no_braille_music(self):
+        from lib.braille_music import BrailleMusicError
+        with self.assertRaises(BrailleMusicError):
+            self._braille_music("drum-kit.musicxml")
+
+    def test_braille_music_download_serves_brf(self):
+        with patch.object(TSScore, "state", return_value=score_models.TSScoreState.PROCESSED), \
+                patch.object(TSScore, "export_braille_music", return_value="#a .y\r\n"):
+            response = self.client.get(f"/download/braille-music/{VALID_ID}/score.musicxml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/x-brf")
+        self.assertIn('filename="score-braille-music.brf"', response["Content-Disposition"])
+        self.assertEqual(response.content, b"#a .y\r\n")
+
+    def test_braille_music_is_written_once_per_score_file(self):
+        source = os.path.join(settings.BASE_DIR, "test_scores", "split-bar.musicxml")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_path = os.path.join(temp_dir, "score.musicxml")
+            shutil.copy(source, data_path)
+            score = TSScore(id=VALID_ID, filename="score.musicxml")
+            with patch.object(score, "get_data_file_path", return_value=data_path):
+                first = score.export_braille_music()
+                with patch.object(score_models, "score_to_braille_music") as transcribe:
+                    self.assertEqual(score.export_braille_music(), first)
+                transcribe.assert_not_called()
+        self.assertIn(",split bar", first)

@@ -36,9 +36,9 @@
         Object.keys(table).forEach(function (key) { ABBREVIATIONS[key] = table[key]; });
     });
     var ABBREVIATED = new RegExp("\\b(" + Object.keys(ABBREVIATIONS).join("|") + ")\\b", "g");
-    // A dot is a "d" written before the duration: "dmn" is a dotted minim. "dsq"
-    // stays a demisemiquaver, the reading the table gives it.
-    var DOTTED = new RegExp("\\b(d{1,3})(" + Object.keys(DURATIONS).join("|") + ")\\b", "g");
+    // A dot is a "d" written after the duration: "mnd" is a dotted minim and
+    // "dsq" a demisemiquaver.
+    var DOTTED = new RegExp("\\b(" + Object.keys(DURATIONS).join("|") + ")(d{1,3})\\b", "g");
     // An accidental is written onto the letter: "Fsh", "Bfl".
     var ON_LETTER = new RegExp("\\b([A-G])(" + Object.keys(ACCIDENTALS).join("|") + ")\\b", "g");
     var DOT_COUNT = ["", "dotted", "double dotted", "triple dotted"];
@@ -62,8 +62,8 @@
         spoken = spoken.replace(ON_LETTER, function (whole, letter, accidental) {
             return letter + " " + ACCIDENTALS[accidental];
         });
-        spoken = spoken.replace(DOTTED, function (whole, dots, duration) {
-            return whole in ABBREVIATIONS ? whole : DOT_COUNT[dots.length] + " " + DURATIONS[duration];
+        spoken = spoken.replace(DOTTED, function (whole, duration, dots) {
+            return DOT_COUNT[dots.length] + " " + DURATIONS[duration];
         });
         SHORT_FORMS.forEach(function (pair) {
             spoken = spoken.replace(pair[0], pair[1]);

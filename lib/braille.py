@@ -28,12 +28,12 @@ PUNCTUATION = {
     " ": " ", ".": "4", ",": "1", ";": "2", ":": "3", "!": "6", "?": "8",
     "'": "'", "-": "-", "(": "\"<", ")": "\">", "/": "_/", "[": ".<", "]": ".>",
     "=": "\"7", "+": "\"6", "*": "\"9", "&": "@&", "%": ".0", "#": "_?",
-    "\"": "8", "@": "@a", "~": "@9", "|": "_\\", "_": ".-",
+    "\"": ",7", "“": "8", "”": "0", "@": "@a", "~": "@9", "|": "_\\", "_": ".-",
 }
 
 WORD_SUBSTITUTIONS = {
     "♯": " sharp", "♭": " flat", "♮": " natural", "𝄪": " double sharp",
-    "–": "-", "—": "-", "‘": "'", "’": "'", "“": "\"", "”": "\"", "…": "...",
+    "–": "-", "—": "-", "‘": "'", "’": "'", "…": "...",
 }
 
 
@@ -49,20 +49,33 @@ def encode_word(word):
     """Encode one run of non-space characters."""
     cells = []
     in_number = False
-    for char in word:
+    capitals_word = False
+    for index, char in enumerate(word):
         if char.isdigit():
             if not in_number:
                 cells.append(NUMBER)
                 in_number = True
             cells.append(DIGITS[char])
             continue
+        next_char = word[index + 1] if index + 1 < len(word) else ""
+        if in_number and char in ".," and next_char.isdigit():
+            # A decimal point or thousands comma keeps numeric mode: 1.5 is #a4e.
+            cells.append(PUNCTUATION[char])
+            continue
         if char.isalpha() and char.isascii():
             if in_number:
-                # A letter a to j straight after digits would read as another digit.
-                if char.lower() in DIGITS.values():
+                # A lower-case a to j straight after digits would read as another
+                # digit; a capital indicator already ends numeric mode.
+                if char in DIGITS.values():
                     cells.append(";")
                 in_number = False
-            if char.isupper():
+            if index == 0 or not word[index - 1].isalpha():
+                # Any symbol ends capitals-word mode, so it is set per run of letters.
+                run = re.match(r"[A-Za-z]+", word[index:]).group()
+                capitals_word = len(run) > 1 and run.isupper()
+                if capitals_word:
+                    cells.append(CAPITAL + CAPITAL)
+            if char.isupper() and not capitals_word:
                 cells.append(CAPITAL)
             cells.append(char.lower())
             continue
