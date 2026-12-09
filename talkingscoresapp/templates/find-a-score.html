@@ -1,12 +1,12 @@
 {% extends "base_site.html" %}
 
 {% block title %}Find a score - Talking Scores{% endblock %}
-{% block meta-description %}Search over 2,000 free scores, from piano pieces and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
+{% block meta-description %}Search over 2,000 free scores, from piano music and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
 
 {% block content %}
 <div>
     <h1>Find a score</h1>
-    <p class="lead">{{ library_size }} free scores: piano pieces, songs, choral music, string quartets and Bach chorales. Each one opens as a talking score.</p>
+    <p class="lead">{{ library_size }} free scores: piano music, songs, choral music, string quartets and Bach chorales. Each one opens as a talking score.</p>
 </div>
 
 <form class="form" action="{% url 'find-a-score' %}" method="get">
@@ -26,6 +26,7 @@
     </p>
 </nav>
 
+<div class="results">
 {% if query or collection %}
 <p id="search-status" tabindex="-1">
     {% if total %}
@@ -49,7 +50,7 @@
     <li>
         <div class="result">
             <a href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted">{% if item.composer %}{{ item.composer }} &middot; {% endif %}{% if item.set and item.set != item.title %}{{ item.set }} &middot; {% endif %}{{ item.collection }}{% if item.download %} &middot; <a href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}</span>
+            <span class="small muted result-meta">{% if item.composer %}{{ item.composer }} &middot; {% endif %}{% if item.set and item.set != item.title %}{{ item.set }} &middot; {% endif %}{{ item.collection }}{% if item.download %} &middot; <a href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}</span>
         </div>
     </li>
     {% endfor %}
@@ -61,6 +62,7 @@
 </nav>
 {% endif %}
 {% endif %}
+</div>
 
 {% if collection == shared_collection and not query %}
 <p class="small muted">Readers listed these talking scores themselves. To have one taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>

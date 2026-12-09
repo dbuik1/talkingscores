@@ -807,19 +807,29 @@ def index(request):
                     return response
 
             except Exception as ex:
-                messages.error(request, open_failure_message(ex))
+                failed_field = 'url' if url and not uploaded_file else 'filename'
+                messages.error(request, open_failure_message(ex), extra_tags=failed_field)
                 return redirect('index')
         else:
             for field, error_list in form.errors.items():
+                # An error about the form as a whole asks for a file, so it is shown at the file field.
+                failed_field = 'url' if field == 'url' else 'filename'
                 for error in error_list:
-                    messages.error(request, error)
+                    messages.error(request, error, extra_tags=failed_field)
             return redirect('index')
 
     else:
         form = MusicXMLSubmissionForm()
 
+    # Errors from this form are shown inside it, next to the field that failed.
+    upload_errors = {}
+    for message in messages.get_messages(request):
+        if message.extra_tags in ('filename', 'url'):
+            upload_errors.setdefault(message.extra_tags, str(message))
+
     context = {
         'form': form,
+        'upload_errors': upload_errors,
         'examples': library.examples(),
         'example': homepage_example.example(),
         'reads_images': reading.reader_is_set_up(),

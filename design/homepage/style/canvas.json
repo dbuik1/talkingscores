@@ -135,6 +135,27 @@
    "w": 390,
    "h": 1288,
    "title": "S6 Score sheet, error"
+  },
+  "V1-desktop.dc.html": {
+   "x": 0,
+   "y": 3400,
+   "w": 1280,
+   "h": 2581,
+   "title": "Text V1, like the original site"
+  },
+  "V2-desktop.dc.html": {
+   "x": 1440,
+   "y": 3400,
+   "w": 1280,
+   "h": 2581,
+   "title": "Text V2, short and direct"
+  },
+  "V3-desktop.dc.html": {
+   "x": 2880,
+   "y": 3400,
+   "w": 1280,
+   "h": 2581,
+   "title": "Text V3, musician to musician"
   }
  },
  "order": [
@@ -155,7 +176,10 @@
   "S5-error.dc.html",
   "S6-desktop.dc.html",
   "S6-phone.dc.html",
-  "S6-error.dc.html"
+  "S6-error.dc.html",
+  "V1-desktop.dc.html",
+  "V2-desktop.dc.html",
+  "V3-desktop.dc.html"
  ],
  "notes": {
   "t": {
@@ -170,6 +194,13 @@
    "y": -560,
    "w": 520,
    "text": "Layout A2 is on the layout canvas: https://claude.ai/artifact/6rZeu6pygQnSm79qUqV4wx"
+  },
+  "v": {
+   "x": 0,
+   "y": 3080,
+   "text": "Three versions of the homepage text",
+   "kind": "title1",
+   "maxW": 4200
   }
  },
  "designSystems": []

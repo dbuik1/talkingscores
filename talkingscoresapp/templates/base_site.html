@@ -46,7 +46,7 @@
         </nav>
     </header>
 
-    {% if messages %}
+    {% block site_messages %}{% if messages %}
     <div class="callout error-callout" id="site-message" tabindex="-1">
         <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
         {% for message in messages %}
@@ -59,7 +59,7 @@
         // readers and not others, so focus is moved to the message instead.
         document.getElementById("site-message").focus();
     </script>
-    {% endif %}
+    {% endif %}{% endblock site_messages %}
 
     <main id="main" tabindex="-1">
         {% block content %}{% endblock content %}

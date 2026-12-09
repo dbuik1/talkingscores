@@ -12,7 +12,6 @@
 {{ inline_css|safe }}
     </style>
     {% else %}
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
     <link href="{{ static_icon_url }}" rel="icon" type="image/svg+xml">
     <link href="{{ static_site_css_url }}" rel="stylesheet">
     <link href="{{ static_css_url }}" rel="stylesheet">
@@ -37,9 +36,9 @@
 <div class="wrap">
     <header class="top">
         {% if export_mode %}
-        <span class="brand"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h20M4 13h20M4 18h20M4 23h20"></path><circle cx="17" cy="20.5" r="3" fill="currentColor" stroke="none"></circle><path d="M20 20.5V7l4 2"></path></svg><span>Talking Scores</span></span>
+        <span class="brand"><svg viewBox="0 0 44 34" aria-hidden="true"><circle cx="4.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="4.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="28.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="16.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="39.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Talking Scores</span></span>
         {% else %}
-        <a class="brand" href="/"><svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h20M4 13h20M4 18h20M4 23h20"></path><circle cx="17" cy="20.5" r="3" fill="currentColor" stroke="none"></circle><path d="M20 20.5V7l4 2"></path></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
+        <a class="brand" href="/"><svg viewBox="0 0 44 34" aria-hidden="true"><circle cx="4.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="4.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="28.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="16.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="39.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
         {% if options_url %}<nav aria-label="Talking score"><a href="{{ options_url }}">Change the wording</a></nav>{% endif %}
         {% endif %}
     </header>
@@ -103,9 +102,9 @@
             </div>
         </details>
         <details id="settings" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Settings</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Options</summary>
             <div class="panel settings">
-                <div class="tabs" role="tablist" aria-label="Settings" hidden>
+                <div class="tabs" role="tablist" aria-label="Options" hidden>
                     <button class="tab" type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="true">Text and colours</button>
                     {% if options_url %}<button class="tab" type="button" role="tab" id="tab-wording" aria-controls="panel-wording" aria-selected="false" tabindex="-1">Wording</button>{% endif %}
                     <button class="tab" type="button" role="tab" id="tab-reading" aria-controls="read-aloud-settings" aria-selected="false" tabindex="-1" hidden>Reading aloud</button>
@@ -127,7 +126,7 @@
                     <label class="check"><input type="checkbox" id="setting-stack" aria-describedby="stack-locked">One note per line</label>
                     <p class="hint" id="stack-locked" hidden>Always on at Extra large</p>
                     <label class="goto"><span>Colours</span><select class="input" id="setting-theme"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-                    <p class="hint">Kept on this device{% if options_url %}; the wording is set under <a href="{{ options_url }}">Options</a>{% endif %}</p>
+                    <p class="hint">Kept on this device{% if options_url %}; the Wording tab changes the words{% endif %}</p>
                 </form>
 
                 {% if options_url %}

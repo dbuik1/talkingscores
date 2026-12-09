@@ -60,16 +60,13 @@ html.js .group:not(.current) > .body { display: none; }
 .bar .parts { grid-column: 2; display: flex; flex-direction: column; gap: 22px; }
 .part .label { font-weight: 700; font-size: 1rem; color: var(--muted); margin: 0 0 6px; }
 .part .change { font-style: italic; margin: 4px 0; }
-.part .voice { font-weight: 700; font-size: 0.875rem; margin: 10px 0 2px; }
+.part .voice { font-weight: 700; font-size: 1rem; margin: 10px 0 2px; }
+/* A repeated bar reads as a line of the score, not a control: no box, no fill. */
 .part .same {
-    background: var(--panel);
-    border: 1px solid var(--edge);
-    padding: 8px 14px;
-    border-radius: 4px;
     font-weight: 700;
-    display: inline-block;
     font-size: calc(var(--note) * 0.85);
-    margin-bottom: 8px;
+    line-height: 1.4;
+    margin: 0 0 8px;
 }
 .part details { border: 0; }
 .part details > summary { font-size: 1.125rem; min-height: 48px; }
@@ -90,7 +87,9 @@ html.js .group:not(.current) > .body { display: none; }
 }
 .beats li:last-child { border-bottom: 0; }
 .beats li.unlabelled { grid-template-columns: minmax(0, 1fr); }
-.beats li b { font-weight: 700; font-size: 0.6em; line-height: 1.4; padding-top: 0.55em; color: var(--muted); white-space: nowrap; }
+/* The beat label is at least body size, so it stays legible under a magnifier
+   that scales the note text and the label together. */
+.beats li b { font-weight: 700; font-size: max(1rem, 0.6em); line-height: 1.4; padding-top: 0.55em; color: var(--muted); white-space: nowrap; }
 .beats .notes { overflow-wrap: anywhere; }
 .beats .change { font-style: italic; }
 
@@ -139,14 +138,19 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .bar h3 small { margin: 0; }
     .beats li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
     .beats li b { padding-top: 0; }
+    /* The opening of a folded group takes its own line under the bar range, indented
+       to the range text and clear of the rule that starts the next group. */
+    .group h2 { row-gap: 0; }
+    .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 14px calc(0.8em + 12px); }
+    /* Two buttons to a row, so the first bar is reached in one screen. */
+    .toolbar .cluster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .toolbar .cluster .pos, .toolbar .cluster .listen { grid-column: 1 / -1; }
+    .toolbar .cluster .btn { min-width: 0; padding: 4px 8px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; text-wrap: balance; }
+    .toolbar .cluster .btn .label { min-width: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .group-toggle .chev { transition: none; }
-}
-
-@media (forced-colors: active) {
-    .part .same { border-color: CanvasText; }
 }
 
 /* Print: every group on paper */

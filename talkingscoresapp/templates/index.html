@@ -4,6 +4,8 @@
 {% block title %}Talking Scores: sheet music as text for blind and partially sighted musicians{% endblock %}
 {% block meta-description %}Open a MusicXML file and read each bar as text with a screen reader, a braille display or large text. Play any bar to hear it.{% endblock %}
 
+{% block site_messages %}{% if not upload_errors %}{{ block.super }}{% endif %}{% endblock %}
+
 {% block content %}
 <div class="home">
     <div>
@@ -15,25 +17,56 @@
         {% csrf_token %}
         <div class="band"><svg viewBox="0 0 22 34" aria-hidden="true"><circle cx="5" cy="5" r="4.25" fill="currentColor"/><circle cx="5" cy="17" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="5" cy="29" r="4.25" fill="currentColor"/><circle cx="17" cy="5" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="17" cy="17" r="4.25" fill="currentColor"/><circle cx="17" cy="29" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg><h2 id="open-title">Open a score</h2></div>
         <div class="open-body">
-            <div class="field" id="file-field">
+            {% if upload_errors %}
+            <div class="callout error-callout" id="upload-problem" tabindex="-1">
+                <h3 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h3>
+                <ul class="error-list">
+                    {% for message in messages %}
+                    <li>{% if message.extra_tags == "url" %}<a href="#id_url">{{ message }}</a>{% elif message.extra_tags == "filename" %}<a href="#id_filename">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <script>
+                // Focus moves to the summary so a screen reader reads it first; each
+                // link then moves focus to the field it names.
+                (function () {
+                    var summary = document.getElementById("upload-problem");
+                    summary.addEventListener("click", function (event) {
+                        var link = event.target.closest("a[href^='#id_']");
+                        if (!link) {
+                            return;
+                        }
+                        var target = document.getElementById(link.getAttribute("href").slice(1));
+                        if (target) {
+                            event.preventDefault();
+                            target.focus();
+                        }
+                    });
+                    summary.focus();
+                })();
+            </script>
+            {% endif %}
+            <div class="field{% if upload_errors.filename %} invalid{% endif %}" id="file-field">
                 <label for="id_filename">{% if reads_images %}Score file{% else %}MusicXML file{% endif %}</label>
                 {% if reads_images %}
                 <p class="hint" id="file-rules">.musicxml, .xml, .mxl, .pdf, .png or .jpg, up to 10 MB for MusicXML and 20 MB for a PDF or photo</p>
                 {% else %}
                 <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10 MB</p>
                 {% endif %}
+                {% if upload_errors.filename %}<p class="field-status error" id="file-error"><span class="visually-hidden">Error: </span>{{ upload_errors.filename }}</p>{% endif %}
                 <div class="dropzone">
-                    <input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}" aria-describedby="file-rules">
+                    <input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>
                     <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true">or drop it here</span>
                 </div>
                 <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
             </div>
-            <details class="plain">
+            <details class="plain"{% if upload_errors.url %} open{% endif %}>
                 <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Or paste a link</summary>
-                <div class="field">
+                <div class="field{% if upload_errors.url %} invalid{% endif %}">
                     <label for="id_url">Link to a MusicXML file</label>
                     <p class="hint" id="url-help">A link straight to the file, or to its page on GitHub</p>
-                    <input type="url" class="input" id="id_url" name="url" aria-describedby="url-help">
+                    {% if upload_errors.url %}<p class="field-status error" id="url-error"><span class="visually-hidden">Error: </span>{{ upload_errors.url }}</p>{% endif %}
+                    <input type="url" class="input" id="id_url" name="url"{% if upload_errors.url %} aria-describedby="url-help url-error" aria-invalid="true"{% else %} aria-describedby="url-help"{% endif %}>
                 </div>
             </details>
             <div class="submit-row">
@@ -208,11 +241,26 @@
             return dot === -1 ? "" : name.slice(dot).toLowerCase();
         }
 
+        var serverError = document.getElementById("file-error");
+
+        function markInvalid(isInvalid) {
+            field.classList.toggle("invalid", isInvalid);
+            input.setAttribute("aria-describedby", isInvalid ? "file-rules file-drop-status" : "file-rules");
+            if (isInvalid) {
+                input.setAttribute("aria-invalid", "true");
+            } else {
+                input.removeAttribute("aria-invalid");
+            }
+        }
+
         function showStatus(text, isError) {
+            if (serverError) {
+                serverError.hidden = true;
+            }
             status.textContent = text;
             status.hidden = false;
             status.classList.toggle("error", isError);
-            field.classList.toggle("invalid", isError);
+            markInvalid(isError);
         }
 
         ["dragenter", "dragover"].forEach(function (eventName) {
@@ -230,7 +278,10 @@
 
         input.addEventListener("change", function () {
             status.hidden = true;
-            field.classList.remove("invalid");
+            if (serverError) {
+                serverError.hidden = true;
+            }
+            markInvalid(false);
         });
 
         field.addEventListener("drop", function (event) {
