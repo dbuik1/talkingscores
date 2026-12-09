@@ -357,14 +357,20 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
 .part details > :not(.beats),
 .beats li { padding-right: var(--reach); }
 
-/* The sounding group takes a tint behind its bars, out to the closing barline;
-   the barlines keep their weight, since a thick barline marks the end of a
+/* The sounding group takes a tint behind its bars, out to the closing barline,
+   and each bar's start barline turns 3px slate. The tint alone is under 3:1
+   against the paper; the slate line holds 3:1 or more. The inset gives back the
+   extra 1px, so the words keep their place. A 6px line would mark the end of the
    score. The player sets data-playing from the same state as the key labels. On
    the tint the hairline is ink at 35%, which shows on the dark ground as well as
    the light. */
 body[data-playing] .group.current .bars {
     --hairline: color-mix(in srgb, var(--ink) 35%, transparent);
     background: var(--sounding);
+}
+body[data-playing] .group.current .bar {
+    --inset: calc(var(--bar-pad) - var(--playing-line) + var(--barline));
+    border-left: var(--playing-line) solid var(--accent);
 }
 
 /* A part's name sits above its notes at body size; each voice is a small
@@ -505,7 +511,11 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
         body.reader .disc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 0 8px; }
         body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
+    /* Open all keeps its baseline on the first group heading's, which has 4px
+       less padding here. */
     .score-tools { margin-bottom: -16px; }
+    .score-tools .text-btn { top: 6px; }
+    .score-tools:has(+ .score > .group:first-child.closed) .text-btn { top: 2px; }
     .group h2 { font-size: 1.375rem; padding: 4px 0; }
     .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 8px calc(1.2375rem + 8px); }
     body.reader { --bar-pad: 8px; }
@@ -534,10 +544,11 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
         white-space: nowrap;
     }
 }
-/* Read aloud and Play the whole score keep 12px each side and their drawings;
-   where one row cannot hold both, each takes a row of its own. */
+/* Read aloud and Play the whole score keep 12px each side, their drawings and
+   the key text size of Play this group; where one row cannot hold both, each
+   takes a row of its own. */
 @media (max-width: 400px) {
-    .toolbar .cluster + .cluster .btn:not(.primary) { padding-inline: 12px; font-size: 1rem; }
+    .toolbar .cluster + .cluster .btn:not(.primary) { padding-inline: 12px; }
 }
 
 /* A short window, such as 1280 by 1024 at 400%: the title drops to the group
@@ -553,6 +564,8 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     body.reader .meta { order: 1; }
     body.reader main > :is(.live, .disc-row, .score-tools, .score) { order: 2; }
     body.reader .disc-row { margin-top: 0; }
+    /* The page's 8px gap here, cancelled, keeps Open all on the heading's baseline. */
+    .score-tools { margin-bottom: -8px; }
     body.reader .toolbar { gap: 4px 8px; padding: 4px 0 8px; }
     body.reader .status { line-height: 1.3; }
     .toolbar .cluster:first-of-type .btn, .toolbar .cluster:first-of-type .pos { min-height: 2.75rem; height: 2.75rem; }

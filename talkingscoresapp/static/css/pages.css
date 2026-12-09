@@ -134,9 +134,11 @@
 .wait-elapsed { margin: 0; color: var(--muted); font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .wait-elapsed[hidden] { display: none; }
 /* Four empty bars, a thin start line to the final double barline. One bar at
-   a time is tinted, as a sounding group is, and the tint moves on each second.
-   It shows work is going on, not how much is done. Every barline stays thin:
-   a thick line reads as the end of the score. */
+   a time is tinted, as a sounding group is, with a slate band across its
+   bottom third, and both move on each second. The tint alone is under 3:1
+   against the paper; the band in --accent holds 3:1 or more. It shows work is
+   going on, not how much is done. Every start barline stays thin: a thick line
+   reads as the end of the score. */
 .wait-bars {
     display: flex;
     width: min(16rem, 100%);
@@ -146,10 +148,25 @@
 }
 .wait-bars[hidden] { display: none; }
 .wait-bars > span {
+    position: relative;
     flex: 1 1 0;
     border-left: var(--barline) solid var(--ink);
     animation: wait-bar 4s linear infinite;
 }
+.wait-bars > span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 33.333%;
+    background: var(--accent);
+    opacity: 0;
+    animation: wait-band 4s linear infinite;
+    animation-delay: inherit;
+}
+/* The band stops short of the inner line of the final double barline. */
+.wait-bars > span:nth-child(4)::after { right: calc(3px + var(--barline)); }
 .wait-bars > span:nth-child(2) { animation-delay: 1s; }
 .wait-bars > span:nth-child(3) { animation-delay: 2s; }
 .wait-bars > span:nth-child(4) {
@@ -164,9 +181,14 @@
     0%, 24.9% { background-color: var(--sounding); }
     25%, 100% { background-color: transparent; }
 }
+@keyframes wait-band {
+    0%, 24.9% { opacity: 1; }
+    25%, 100% { opacity: 0; }
+}
 @media (prefers-reduced-motion: reduce) {
-    .wait-bars > span { animation: none; }
+    .wait-bars > span, .wait-bars > span::after { animation: none; }
     .wait-bars > span:first-child { background-color: var(--sounding); }
+    .wait-bars > span:first-child::after { opacity: 1; }
 }
 .wait-info { margin: 0.75rem 0 0; max-width: 56ch; color: var(--ink); text-wrap: pretty; }
 .wait-out { margin: 0.5rem 0 0; font-size: 1.125rem; }
@@ -282,6 +304,7 @@ main > .page-head + .contact { margin-top: calc(var(--space-2) - var(--head-spac
     .choice:has(input:focus-visible) { outline-color: Highlight; }
     #listing-error, .choice-sub.invalid { border-color: CanvasText; }
     .wait-bars > span { border-color: CanvasText; }
+    .wait-bars > span::after { forced-color-adjust: none; background: Highlight; }
 }
 
 @media print {

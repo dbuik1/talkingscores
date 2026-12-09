@@ -80,6 +80,8 @@
     --space-5: 2rem;
     --barline: 2px;
     --final: 6px;
+    /* The start barline of what is playing, drawn in --accent. */
+    --playing-line: 3px;
     --font-body: "Atkinson Hyperlegible Next", "Atkinson Hyperlegible", Verdana, system-ui, sans-serif;
     --ease-key: cubic-bezier(0.16, 1, 0.3, 1);
     --rail: 10.5rem;
@@ -308,8 +310,9 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 .brand:hover { color: var(--ink); }
 .site-head nav, .fallboard nav { display: flex; flex-wrap: wrap; column-gap: var(--space-4); font-size: 1.125rem; }
 .site-head nav a, .fallboard nav a, .top nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
-/* The page the reader is on: bold, its underline thickened to 4px. */
-.site-head nav a[aria-current="page"], .fallboard nav a[aria-current="page"] { font-weight: 700; text-decoration-thickness: 4px; }
+/* The page the reader is on: its underline thickened to 4px. The weight stays,
+   so the links keep their place from page to page. */
+.site-head nav a[aria-current="page"], .fallboard nav a[aria-current="page"] { text-decoration-thickness: 4px; }
 /* Drawings retired with the keyboard header. */
 .keystrip, .brand-mark { display: none; }
 
@@ -846,7 +849,9 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
    .bar-frame.double-end closes a group or an excerpt that stops before the end
    of the score: two thin lines 3px apart. .bar-frame.final closes the last bar
    of a whole score: a thin line 3px clear of a 6px thick one. While a bar
-   sounds it takes the tint and its start barline thickens to 6px, in ink.
+   sounds it takes the tint and its start barline turns 3px slate, which holds
+   3:1 or more against the paper where the tint does not; the words keep their
+   place. A 6px line would read as the end of the score.
 
    Markup: <div class="bar-frame">…</div> for each bar, adding double-end or
    final to the last one. */
@@ -868,8 +873,8 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 }
 .sounding .bar-frame, .bar-frame.sounding {
     background: var(--sounding);
-    border-left: var(--final) solid var(--ink);
-    padding-left: calc(var(--space-3) - var(--final) + var(--barline));
+    border-left: var(--playing-line) solid var(--accent);
+    padding-left: calc(var(--space-3) - var(--playing-line) + var(--barline));
 }
 
 /* The simile sign: a slash between two dots, before "Same rhythm as bar N".
@@ -1048,12 +1053,13 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 
 .collections { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .collections-title { font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
-/* Plain links in a row that wraps, 0.25rem apart down and 1rem across; the
-   padding takes each target to 44px tall. The one shown is bold, its underline 4px. */
-.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
+/* Plain links in a row that wraps, 1rem across and touching down, so the rows
+   are 44px apart: each target is 44px tall by its min-height. The one shown is
+   bold, its underline 4px. */
+.collections ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-3); }
 .collections a, .collections [aria-current] {
     min-height: 2.75rem;
-    padding: var(--space-1) 0;
+    padding: 0;
     display: inline-flex;
     align-items: center;
     font-size: 1.25rem;
@@ -1088,18 +1094,24 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .results .score-list li:first-child { border-top: 0; }
 .results .score-list li:hover { background: var(--key-hover); }
 .score-list .result { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+/* The title at 600 under the 700 count, so the count leads the list. */
+.score-list .result-open strong { font-weight: 600; }
 .score-list .result-open { display: block; width: fit-content; max-width: 100%; min-height: 0; font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; text-decoration-color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .score-list .result-open:focus-visible,
 .results .score-list li:hover .result-open { text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
 /* The title's link covers the whole row; the download link sits above it. */
 .score-list .result-open::after { content: ""; position: absolute; inset: 0; }
-/* The composer on one line, then the collection and the download on the next. */
+/* The composer on one line, then the collection and the download on the next.
+   That line wraps as a row with a column gap, so a download that wraps starts
+   flush with the text above it. */
 .score-list .result-meta { display: block; line-height: 1.35; overflow-wrap: anywhere; }
-.score-list .result-about, .score-list .result-where { display: block; }
+.score-list .result-about { display: block; }
+.score-list .result-where { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: var(--space-2); }
 /* From 600px the composer, the collection and the download share one line. */
 @media (min-width: 37.5rem) {
     .score-list .result-about, .score-list .result-where { display: inline; }
     .score-list .result-about + .visually-hidden + .result-where::before { content: ", " / ""; }
+    .score-list .result-download { margin-left: var(--space-2); }
 }
 /* The download: a muted link at the end of the details line, in the run of the
    text, above the row's own link. Its padding takes the target to 28px or more
@@ -1109,7 +1121,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     z-index: 1;
     display: inline;
     min-height: 0;
-    margin-left: var(--space-2);
     padding: 0.25rem 0;
     white-space: nowrap;
     color: var(--muted);

@@ -244,9 +244,11 @@ class BasicFunctionalityTests(TestCase):
         self.assertTrue(all(not opened for opened, _ in rows[1:]))
         self.assertIn('October 2026', content[content.index('id="changes-2026"'):])
         self.assertLess(content.index('What it handles today'), content.index('November 2026'))
-        # Open all shares the intro line's row and opens every row of the one list.
+        # The intro line sits under the page heading; Open all has the row above
+        # the list to itself and opens every row of the one list.
+        self.assertLess(content.index('class="lead"'), content.index('class="list-head"'))
         head = content[content.index('class="list-head"'):content.index('id="changelog-list"')]
-        self.assertIn('class="lead"', head)
+        self.assertNotIn('class="lead"', head)
         self.assertIn('data-expand-all="#changelog-list" hidden>Open all</button>', head)
         self.assertLess(content.index('id="changelog-list"'), content.index('What it handles today'))
 
