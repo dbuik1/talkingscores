@@ -2697,7 +2697,7 @@ class MidiFileTests(TestCase):
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
                 path = handler.make_midi_file(2, 3)
-                self.assertTrue(path.endswith("score.musicxmlp2b2e3.mid"))
+                self.assertTrue(path.endswith("score.musicxmlp3b2e3.mid"))
                 header, tracks = self._tracks_with_notes(path)
                 self.assertEqual(header, b"MThd")
                 self.assertGreaterEqual(tracks, 2)     # one track per part
@@ -2713,13 +2713,13 @@ class MidiFileTests(TestCase):
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir, {"start": "1", "end": "2"})
                 self.assertEqual(handler.requested_range(), (1, 2))
-                self.assertTrue(handler.get_or_make_midi_file().endswith("p2b1e2.mid"))
+                self.assertTrue(handler.get_or_make_midi_file().endswith("p3b1e2.mid"))
 
     def test_the_whole_score_is_written_when_no_range_is_asked_for(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
-                self.assertTrue(handler.make_midi_file().endswith("p2b1e3.mid"))
+                self.assertTrue(handler.make_midi_file().endswith("p3b1e3.mid"))
 
     def test_a_written_range_is_served_without_reading_the_score_again(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -2727,17 +2727,17 @@ class MidiFileTests(TestCase):
                 self._handler_in(temp_dir).make_midi_file(1, 2)
                 second = self._handler_in(temp_dir)
                 with patch("lib.midiHandler.parse_score") as mock_parse:
-                    self.assertTrue(second.make_midi_file(1, 2).endswith("p2b1e2.mid"))
+                    self.assertTrue(second.make_midi_file(1, 2).endswith("p3b1e2.mid"))
                 mock_parse.assert_not_called()
 
     def test_a_range_past_the_last_bar_writes_the_range_that_fits(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
-                self.assertTrue(handler.make_midi_file(2, 900).endswith("p2b2e3.mid"))
-                self.assertTrue(handler.make_midi_file(900, 950).endswith("p2b3e3.mid"))
+                self.assertTrue(handler.make_midi_file(2, 900).endswith("p3b2e3.mid"))
+                self.assertTrue(handler.make_midi_file(900, 950).endswith("p3b3e3.mid"))
                 written = sorted(os.path.basename(path) for path in glob.glob(os.path.join(temp_dir, VALID_ID, "*.mid")))
-                self.assertEqual(written, ["score.musicxmlp2b2e3.mid", "score.musicxmlp2b3e3.mid"])
+                self.assertEqual(written, ["score.musicxmlp3b2e3.mid", "score.musicxmlp3b3e3.mid"])
 
     def test_a_failed_write_leaves_nothing_behind(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -2763,6 +2763,80 @@ class MidiFileTests(TestCase):
                 self.assertIsInstance(measure.rightBarline, bar.Repeat)
 
 
+class MidiProgramTests(TestCase):
+    """Each part is written with the MIDI program its instrument names."""
+
+    NAMED_PARTS = """<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list>
+    <score-part id="P1"><part-name>Melody</part-name>
+      <score-instrument id="P1-I1"><instrument-name>Melody</instrument-name></score-instrument>
+      <midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>57</midi-program></midi-instrument>
+    </score-part>
+    <score-part id="P2"><part-name>Cello</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1"><attributes><divisions>1</divisions>
+      <time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure>
+  </part>
+  <part id="P2">
+    <measure number="1"><attributes><divisions>1</divisions>
+      <time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>F</sign><line>4</line></clef></attributes>
+      <note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><type>whole</type></note></measure>
+  </part>
+</score-partwise>
+"""
+
+    @staticmethod
+    def _programs(path):
+        """The first program change in each track that has one, in track order."""
+        from music21 import midi
+
+        midi_file = midi.MidiFile()
+        midi_file.open(path)
+        midi_file.read()
+        midi_file.close()
+        programs = []
+        for track in midi_file.tracks:
+            changes = [event.data for event in track.events if event.type == midi.ChannelVoiceMessages.PROGRAM_CHANGE]
+            if changes:
+                programs.append(changes[0])
+        return programs
+
+    def _write(self, temp_dir, source=None, text=None):
+        from lib.midiHandler import MidiHandler
+
+        folder = os.path.join(temp_dir, VALID_ID)
+        os.makedirs(folder, exist_ok=True)
+        target = os.path.join(folder, "score.musicxml")
+        if source:
+            shutil.copy(source, target)
+        else:
+            with open(target, "w", encoding="utf-8") as score_file:
+                score_file.write(text)
+        request = Mock()
+        request.GET = {}
+        return MidiHandler(request, VALID_ID, "score.musicxml").make_midi_file(1, 2)
+
+    def test_a_part_named_by_its_sound_plays_that_instrument(self):
+        fixture = os.path.join(settings.BASE_DIR, "test_scores", "Paganini - Le Streghe mvt 2.xml")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
+                programs = self._programs(self._write(temp_dir, source=fixture))
+        # General MIDI numbers from 0: 40 is the violin, 0 the piano.
+        self.assertEqual(programs[0], 40)
+        self.assertTrue(programs[1:])
+        self.assertEqual(set(programs[1:]), {0})
+
+    def test_a_written_program_is_kept_and_a_part_name_fills_a_missing_one(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
+                programs = self._programs(self._write(temp_dir, text=self.NAMED_PARTS))
+        # midi-program counts from 1, so 57 is the trumpet, 56 from 0; the cello is 42.
+        self.assertEqual(programs, [56, 42])
+
+
 class StaleMidiCleanupTests(TestCase):
     """Files written for the old way of asking for audio are removed; current ones stay."""
 
@@ -2772,8 +2846,9 @@ class StaleMidiCleanupTests(TestCase):
             os.makedirs(folder)
             names = [
                 "score.musicxml",
-                "score.musicxmlp2b1e2.mid",        # a range the page still asks for
-                "score.musicxmlp2rb1e9.mid",       # the whole score with its repeats
+                "score.musicxmlp3b1e2.mid",        # a range the page still asks for
+                "score.musicxmlp3rb1e9.mid",       # the whole score with its repeats
+                "score.musicxmlp2b1e2.mid",        # written before parts named without a MIDI program got one
                 "score.musicxmlb1e2.mid",          # written before grace notes and transposing instruments sounded right
                 "score.musicxmls1e2.mid",          # bars counted the way they were before
                 "score.musicxmls1e2c0t100.mid",    # a speed and a click the browser now applies
@@ -2793,8 +2868,8 @@ class StaleMidiCleanupTests(TestCase):
                 call_command("cleanup_midi", stdout=output)
 
             self.assertEqual(sorted(os.listdir(folder)),
-                             ["score.musicxml", "score.musicxmlp2b1e2.mid", "score.musicxmlp2rb1e9.mid"])
-            self.assertIn("Removed 7 file(s); kept 2.", output.getvalue())
+                             ["score.musicxml", "score.musicxmlp3b1e2.mid", "score.musicxmlp3rb1e9.mid"])
+            self.assertIn("Removed 8 file(s); kept 2.", output.getvalue())
 
     def test_a_write_still_in_progress_is_left_alone(self):
         with tempfile.TemporaryDirectory() as temp_dir:
