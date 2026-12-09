@@ -11,7 +11,8 @@ from talkingscores.settings import MEDIA_ROOT
 from talkingscoresapp import sharing
 from urllib.parse import urlparse, urljoin, quote
 import tempfile
-from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter, ScoreHasNoBars
+from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter, ScoreHasNoBars, parse_score
+from lib.braille_music import score_to_braille_music
 from pathvalidate import sanitize_filename
 import xml.etree.ElementTree as ElementTree
 import zipfile
@@ -196,7 +197,7 @@ def fetch_remote_score(url):
                 location = response.headers.get("Location")
                 response.close()
                 if not location:
-                    raise RemoteFetchRefused("That link sends you on to another page without saying which one. Paste a link straight to the file.")
+                    raise RemoteFetchRefused("That link does not lead to a file. Paste a link straight to the file.")
                 current_url = urljoin(current_url, location)
                 continue
             response.raise_for_status()
@@ -206,7 +207,7 @@ def fetch_remote_score(url):
             return read_within_deadline(response.raw, deadline), current_url
         finally:
             session.close()
-    raise RemoteFetchRefused("That link sends you on through too many pages. Paste a link straight to the file.")
+    raise RemoteFetchRefused("That link passes through too many pages to reach the file. Paste a link straight to the file.")
 
 
 
@@ -532,6 +533,10 @@ class TSScore(object):
             if older.match(entry) and not current.match(entry):
                 remove_file_quietly(os.path.join(folder, entry))
 
+    def get_braille_music_cache_file_path(self):
+        data_path = self.get_data_file_path()
+        return data_path + ".music.brf" if data_path else None
+
     def get_processing_status_file_path(self):
         data_path = self.get_data_file_path()
         return data_path + ".status" if data_path else None
@@ -806,6 +811,29 @@ class TSScore(object):
             self.html(force_refresh=True, raise_errors=True)
         if not cache_path or not os.path.exists(cache_path):
             raise FileNotFoundError(f"The {'braille' if braille else 'text'} export for score {self.id} was not written.")
+        with open(cache_path, "r", encoding="utf-8", newline="") as cache_file:
+            return cache_file.read()
+
+    def export_braille_music(self):
+        """The score in braille music notation, written on first request.
+
+        It depends on the score file alone, not on the reading options, so it
+        is kept until the file changes. Raises BrailleMusicError when no part
+        could be transcribed.
+        """
+        data_path = self.get_data_file_path()
+        cache_path = self.get_braille_music_cache_file_path()
+        if not data_path or not os.path.exists(data_path):
+            raise FileNotFoundError(f"Score {self.id} has no stored file.")
+        if not (os.path.exists(cache_path) and os.path.getmtime(cache_path) >= os.path.getmtime(data_path)):
+            with generation_slots():
+                facts = Music21TalkingScore(data_path)
+                # A fresh copy keeps the bar numbers the file prints; the talking
+                # score renumbers its own copy from the first bar.
+                content = score_to_braille_music(parse_score(data_path), title=facts.get_title(),
+                                                 composer=facts.get_composer())
+            write_text_file_atomic(cache_path, content)
+            return content
         with open(cache_path, "r", encoding="utf-8", newline="") as cache_file:
             return cache_file.read()
 

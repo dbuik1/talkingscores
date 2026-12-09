@@ -488,7 +488,7 @@ class DownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Missing MIDI parameter", status_code=400)
+        self.assertContains(response, "Add a first and last bar to the link", status_code=400)
         mock_get_midi.assert_not_called()
 
     @patch("talkingscoresapp.views.MidiHandler.get_or_make_midi_file")
@@ -932,7 +932,7 @@ class DownloadTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         # The error names the action, and links to the control it is about.
-        self.assertContains(response, "Choose how many bars to read at a time")
+        self.assertContains(response, "Choose how many bars go in each group")
         self.assertContains(response, 'href="#bars_at_a_time"')
         mock_clear.assert_not_called()
 
@@ -2134,8 +2134,11 @@ class EngineRuleTests(TestCase):
         from lib.render_settings import RenderSettings
         builder = DescriptionBuilder(RenderSettings.for_style("braille40"))
         c4 = TSPitch("C", 4, 0, 60)
-        self.assertFalse(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))   # a sixth, same octave
-        self.assertFalse(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth
+        self.assertFalse(builder._octave_is_read(TSPitch("E", 4, 0, 64), c4))   # a third
+        self.assertFalse(builder._octave_is_read(TSPitch("G", 4, 0, 67), c4))   # a fifth, same octave
+        self.assertTrue(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth, new octave
+        self.assertFalse(builder._octave_is_read(TSPitch("B", 3, 0, 59), TSPitch("D", 4, 0, 62)))  # a third, new octave
+        self.assertTrue(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))    # a sixth, same octave
         self.assertTrue(builder._octave_is_read(TSPitch("D", 5, 0, 74), c4))    # a ninth
 
     def test_braille_keeps_the_letters_of_accented_names(self):
@@ -2333,6 +2336,23 @@ class ReaderPageTests(TestCase):
         self.assertEqual((data["firstPrintedBar"], data["lastPrintedBar"]), (1, 24))
         self.assertIn('data-bar="14" data-printed="13, continued"', html)
         self.assertIn("<small>Bar</small> 13, continued</h3>", html)
+
+    def test_a_range_names_a_shared_bar_number_as_a_bar_of_its_own(self):
+        from talkingscoreslib import bar_range_label
+        self.assertEqual(bar_range_label("3", "4"), "Bars 3 to 4")
+        self.assertEqual(bar_range_label("13", "13, continued"), "Bar 13 to bar 13, continued")
+        self.assertEqual(bar_range_label("8, continued", "9"), "Bar 8, continued, to bar 9")
+
+    def test_a_key_signature_is_written_in_words_unless_symbols_are_chosen(self):
+        from music21 import key
+        from talkingscoreslib import Music21TalkingScore
+        from lib.render_settings import RenderSettings
+        score = Music21TalkingScore(self.FIXTURE)
+        self.assertEqual(score.describe_key_signature(key.KeySignature(-2)),
+                         "B flat major (2 flats: B flat, E flat)")
+        score.use_settings(RenderSettings(accidental_style="symbols"))
+        self.assertEqual(score.describe_key_signature(key.KeySignature(3)),
+                         "A major (3 sharps: F♯, C♯, G♯)")
 
     def test_a_pickup_bar_keeps_go_to_bar_on_numbered_bars(self):
         from talkingscoreslib import HTMLTalkingScoreFormatter
@@ -3612,7 +3632,7 @@ class ScoreListingTests(MediaRootMixin, TestCase):
 
         response = other.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertContains(response, "can be changed only in the browser that opened the file")
+        self.assertContains(response, "Only the browser that opened the file can change this")
         self.assertFalse(self.sharing.read_record(self.code).get("listed"))
         self.assertFalse(other.get(reverse("score-listing-status", args=[self.name])).json()["can_change"])
 
@@ -3641,7 +3661,7 @@ class LibraryListingTests(MediaRootMixin, TestCase):
     def test_a_library_score_says_it_is_in_the_library(self):
         response = self.client.post(reverse("score-listing", args=[self.code]), {"listing": "listed"})
 
-        self.assertContains(response, "This score is from the library")
+        self.assertContains(response, "This score is already in the library")
         self.assertTrue(self.client.get(reverse("score-listing-status", args=[self.code])).json()["from_library"])
         self.assertFalse(self.client.get(reverse("score-listing-status", args=[self.code])).json()["can_change"])
 
@@ -4237,7 +4257,7 @@ class ImageReadingTests(TestCase):
         template = env.get_template("talkingscore.html")
         marked = template.render(reader_context(read_from_image=True))
         plain = template.render(reader_context())
-        self.assertIn("Read from an image of the printed music.", marked)
+        self.assertIn("Read from a picture of the printed music.", marked)
         self.assertNotIn("read-from-image", plain)
 
     def test_cleanup_removes_old_uploaded_pages(self):
@@ -4420,3 +4440,91 @@ class TwoHandPianoScoreTests(TestCase):
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML()
         self.assertNotIn('id="play-range"', html)
+
+
+class BrailleTests(TestCase):
+    """Braille text follows Unified English Braille; braille music follows the Music Braille Code."""
+
+    def test_capitals_numbers_and_quotation_marks_follow_ueb(self):
+        from lib.braille import encode_word
+        self.assertEqual(encode_word("MIDI"), ",,midi")
+        self.assertEqual(encode_word("C-D"), ",c-,d")
+        self.assertEqual(encode_word("1.5"), "#a4e")
+        self.assertEqual(encode_word("1,000"), "#a1jjj")
+        self.assertEqual(encode_word("2ch"), "#b;ch")
+        self.assertEqual(encode_word("3D"), "#c,d")
+        self.assertEqual(encode_word("“hi”"), "8hi0")
+        self.assertEqual(encode_word('"hi"'), ",7hi,7")
+
+    def test_braille_display_dots_follow_the_value(self):
+        from lib.render_settings import RenderSettings
+        from lib.vocabulary import Vocabulary
+        vocabulary = Vocabulary(RenderSettings.for_style("braille40"))
+        dotted_semiquaver = Mock(duration_type="16th", dots=1)
+        demisemiquaver = Mock(duration_type="32nd", dots=0)
+        self.assertEqual(vocabulary.duration(dotted_semiquaver), "sqd")
+        self.assertEqual(vocabulary.duration(demisemiquaver), "dsq")
+
+    def _braille_music(self, name):
+        from lib.braille_music import score_to_braille_music
+        from talkingscoreslib import parse_score
+        return score_to_braille_music(parse_score(os.path.join(settings.BASE_DIR, "test_scores", name)),
+                                      title="Title")
+
+    def test_braille_music_keeps_to_40_cells_and_25_lines(self):
+        brf = self._braille_music("macdowell-to-a-wild-rose.xml")
+        for page in brf.split("\f"):
+            lines = page.split("\r\n")[:-1]
+            self.assertLessEqual(len(lines), 25)
+            self.assertTrue(all(len(line) <= 40 for line in lines))
+        self.assertTrue(all(32 <= ord(c) < 96 or c in "\r\n\f" or c.islower() for c in brf))
+
+    def test_braille_music_reads_notes_repeats_and_the_metronome_mark(self):
+        brf = self._braille_music("G1A1-flute-part.xml")
+        lines = brf.split("\r\n")
+        self.assertEqual(lines[0], ",title")
+        # Crotchet = 126 and 3/4 in the heading, as music21 writes a mark at the start.
+        self.assertEqual(lines[2].split(), ["?7#abf", "#c4"])
+        # Bar 1: mf, G5 minim, then E and C quavers slurred; bar 2: F, D, B crotchets slurred.
+        self.assertTrue(lines[3].startswith("#a >allegretto>mf.rfcd ]c:cw"))
+        self.assertIn("<7", brf)    # a forward repeat sign, dots 126 2356
+        self.assertNotIn(">q>", brf)  # the music-font crotchet is not read as the letter q
+
+    def test_braille_music_sets_keyboard_parts_bar_over_bar(self):
+        lines = self._braille_music("macdowell-to-a-wild-rose.xml").split("\r\n")
+        right = [line for line in lines if ".>" in line[:6]]
+        left = [line for line in lines if "_>" in line[:6]]
+        self.assertTrue(right)
+        self.assertEqual(len(right), len(left))
+
+    def test_braille_music_names_a_part_it_cannot_write(self):
+        brf = self._braille_music("Paganini - Le Streghe mvt 2.xml")
+        self.assertIn(",violin", brf)
+        self.assertIn(",piano", brf)
+
+    def test_percussion_alone_has_no_braille_music(self):
+        from lib.braille_music import BrailleMusicError
+        with self.assertRaises(BrailleMusicError):
+            self._braille_music("drum-kit.musicxml")
+
+    def test_braille_music_download_serves_brf(self):
+        with patch.object(TSScore, "state", return_value=score_models.TSScoreState.PROCESSED), \
+                patch.object(TSScore, "export_braille_music", return_value="#a .y\r\n"):
+            response = self.client.get(f"/download/braille-music/{VALID_ID}/score.musicxml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/x-brf")
+        self.assertIn('filename="score-braille-music.brf"', response["Content-Disposition"])
+        self.assertEqual(response.content, b"#a .y\r\n")
+
+    def test_braille_music_is_written_once_per_score_file(self):
+        source = os.path.join(settings.BASE_DIR, "test_scores", "split-bar.musicxml")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_path = os.path.join(temp_dir, "score.musicxml")
+            shutil.copy(source, data_path)
+            score = TSScore(id=VALID_ID, filename="score.musicxml")
+            with patch.object(score, "get_data_file_path", return_value=data_path):
+                first = score.export_braille_music()
+                with patch.object(score_models, "score_to_braille_music") as transcribe:
+                    self.assertEqual(score.export_braille_music(), first)
+                transcribe.assert_not_called()
+        self.assertIn(",split bar", first)

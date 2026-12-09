@@ -375,6 +375,75 @@ test("stopping while the whole score plays names the open group, not the whole s
     assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
 });
 
+// Each request waits until the test answers it, so a late answer can be tried.
+function stubWindowByHand(buffer) {
+    stubWindow(buffer, []);
+    const waiting = [];
+    globalThis.fetch = (url) => new Promise((resolve, reject) => {
+        waiting.push({
+            url,
+            answer: () => resolve({ ok: true, arrayBuffer: () => Promise.resolve(buffer) }),
+            fail: () => reject(new TypeError("network"))
+        });
+    });
+    return waiting;
+}
+
+test("a load answered after another range was chosen does not start the first", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    controls.playAll.fire("click");
+    waiting[1].answer();
+    await settle();
+    assert.equal(controls.status.textContent, "Playing the whole score.");
+    waiting[0].answer();
+    await settle();
+    assert.equal(controls.status.textContent, "Playing the whole score.");
+    assert.deepEqual(controls.announcements, ["Playing the whole score."]);
+});
+
+test("a load that fails after the reader stopped says nothing", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    controls.play.fire("click");
+    assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+    waiting[0].fail();
+    await settle();
+    assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+});
+
+test("a lost load names the button to press again", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.playAll.fire("click");
+    waiting[0].fail();
+    await settle();
+    assert.equal(controls.status.textContent,
+        "The audio for the whole score did not arrive. Check your connection and press Play the whole score again.");
+});
+
+test("a slow load is announced once while the reader waits", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    assert.equal(controls.status.textContent, "Loading bars 1 to 2.");
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepEqual(controls.announcements, ["Loading bars 1 to 2."]);
+    waiting[0].answer();
+    await settle();
+    assert.deepEqual(controls.announcements, ["Loading bars 1 to 2.", "Playing bars 1 to 2."]);
+});
+
 test("a bar's start in crotchets lands on the file's own clock", () => {
     // Four crotchets at 120 a minute, then the speed halves.
     const events = tempo(500000).concat(noteOn(0, 60), noteOff(DIVISION * 4, 60),

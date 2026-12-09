@@ -13,9 +13,17 @@
     var GAP_BEFORE_REPEAT = 0.6;
     var REMEMBERED_RANGES = 4;
     var LATE_TOLERANCE = 0.02;
-    // A file that arrives sooner than this starts playing without "Loading" being
-    // spoken first, so one press is answered with one announcement.
-    var LOADING_SPOKEN_AFTER_MS = 400;
+    // A range that loads within this time starts with one announcement rather
+    // than a loading message followed at once by a playing one.
+    var LOADING_ANNOUNCE_MS = 700;
+    // A browser that holds the audio clock without a press never settles its
+    // resume, so playback stops waiting after this long and says what to press.
+    var RESUME_WAIT_MS = 2500;
+    // A sound bank still arriving after this long is left to finish in the
+    // background while the run plays in simple tones.
+    var SOUNDS_WAIT_MS = 12000;
+    // A request for a range that has not answered by now is reported as lost.
+    var RANGE_WAIT_MS = 30000;
 
     /* Reading a standard MIDI file. */
 
@@ -497,6 +505,9 @@
         var whole = { start: data.firstBar, end: data.lastBar, whole: true };
         var context = null;
         var master = null;
+        // The sampled instruments feed this, and it is never replaced, so a stop
+        // that swaps the master cannot leave them on a node that reaches nothing.
+        var synthOut = null;
         // Every note of a full chord at once adds up past what the speakers can
         // take, so the sum goes through a limiter rather than clipping.
         var limiter = null;
@@ -529,9 +540,16 @@
         // the bar numbers as they arrive.
         var barTimes = [];
         var spokenTimers = [];
-        var loadingTimer = null;
+        var unmuteTimer = 0;
+        var loadingTimer = 0;
+        // Counts every play and stop, so an answer that arrives for a run already
+        // replaced or stopped is dropped rather than starting or reporting it.
+        var run = 0;
 
         function label(item) {
+            if (!item) {
+                return "this group";
+            }
             if (item.whole) {
                 return "the whole score";
             }
@@ -548,11 +566,27 @@
             }
         }
 
+        // The button that plays a range, named as the reader hears it.
+        function buttonFor(item) {
+            if (item && item.whole) {
+                return "Play the whole score";
+            }
+            if (item && item.chosen) {
+                return "Play these bars";
+            }
+            return "Play this group";
+        }
+
+        function show(text) {
+            reflectButtons();
+            status(text);
+        }
+
         // The reading page has one place where messages are spoken, so playback
         // reports through it rather than announcing from the toolbar as well.
         function report(text) {
-            reflectButtons();
-            status(text);
+            window.clearTimeout(loadingTimer);
+            show(text);
             if (controls.announce) {
                 controls.announce(text);
             }
@@ -622,8 +656,44 @@
                 master = context.createGain();
                 master.gain.value = 0.9;
                 master.connect(limiter);
+                synthOut = context.createGain();
+                synthOut.gain.value = 0.9;
+                synthOut.connect(limiter);
+                // A phone call, another app taking the audio or a locked screen
+                // halts the clock, and a run waiting on it would never end.
+                context.onstatechange = function () {
+                    if (playing && context.state !== "running") {
+                        halted();
+                    }
+                };
             }
             return context;
+        }
+
+        // Settles as the promise does, or with the fallback once the wait is over.
+        // The timer goes with whichever comes first, so none outlives its run.
+        function within(promise, ms, fallback) {
+            return new Promise(function (resolve, reject) {
+                var timer = window.setTimeout(function () { fallback(resolve, reject); }, ms);
+                promise.then(function (value) {
+                    window.clearTimeout(timer);
+                    resolve(value);
+                }, function (error) {
+                    window.clearTimeout(timer);
+                    reject(error);
+                });
+            });
+        }
+
+        // Resolves once the clock runs, or after a wait if the browser holds it.
+        function resumed() {
+            var asked;
+            try {
+                asked = Promise.resolve(context.resume()).catch(function () {});
+            } catch (error) {
+                asked = Promise.resolve();
+            }
+            return within(asked, RESUME_WAIT_MS, function (resolve) { resolve(); });
         }
 
         function silence(cut) {
@@ -633,16 +703,14 @@
             }
             spokenTimers.forEach(function (id) { window.clearTimeout(id); });
             spokenTimers = [];
+            // An unmute still waiting would let the notes this stop drops sound.
+            window.clearTimeout(unmuteTimer);
+            unmuteTimer = 0;
             if (master && context) {
-                var old = master;
-                old.disconnect();
+                master.disconnect();
                 master = context.createGain();
                 master.gain.value = 0.9;
                 master.connect(limiter);
-                if (synth) {
-                    synth.disconnect(old);
-                    synth.connect(master);
-                }
             }
             partGains = [];
             // Notes already handed to the sampled instruments for the next second
@@ -684,7 +752,7 @@
                     })
                 ]).then(function (results) {
                     var made = new window.SpessaSynth.WorkletSynthesizer(context);
-                    made.connect(master);
+                    made.connect(synthOut);
                     // Enough voices for a full score at once, well under the library's
                     // default, which is sized for dense MIDI files.
                     made.setSystemParameter("voiceCap", 128);
@@ -738,7 +806,10 @@
             });
             var wait = staleUntil - context.currentTime;
             if (wait > 0) {
-                window.setTimeout(function () { muteSampled(false); }, wait * 1000 + 30);
+                unmuteTimer = window.setTimeout(function () {
+                    unmuteTimer = 0;
+                    muteSampled(false);
+                }, wait * 1000 + 30);
             } else {
                 muteSampled(false);
             }
@@ -852,8 +923,19 @@
             }
             playing = false;
             silence(false);
-            report("Reached the end of " + label(target) + ".");
+            // The read-aloud carries on by itself after a run it asked for.
+            report("Finished playing " + label(target) + "." + (once ? "" : " Press " + buttonFor(target) + " to play it again."));
             settle(true);
+        }
+
+        function halted() {
+            var item = target;
+            run++;
+            playing = false;
+            pending = false;
+            silence(true);
+            settle(false);
+            report("Playback stopped by the device. Press " + buttonFor(item) + " to start again.");
         }
 
         function repeating() {
@@ -901,6 +983,7 @@
 
         function stop(spoken) {
             var wasSounding = playing || pending;
+            run++;
             window.clearTimeout(loadingTimer);
             pending = false;
             playing = false;
@@ -933,75 +1016,73 @@
                 if (done) {
                     done(false);
                 }
-                report(said + "This browser cannot play the audio. The bars are written out below.");
+                report(said + "This browser cannot play audio. Try a current version of Chrome, Edge, Firefox or Safari.");
                 return;
             }
             stop(false);
+            var mine = run;
             once = Boolean(done);
             whenDone = done || null;
-            var wanted = range;
             target = range;
             pending = true;
             var loadingSounds = sampledWanted() && !synth && !synthFailed;
             var loadingText = said + "Loading " + (loadingSounds ? "the instrument sounds and " : "") + label(range) + ".";
-            // The status line shows the loading at once; it is spoken only when the
-            // wait is long enough to need saying, and then the note has been heard.
-            reflectButtons();
-            status(loadingText);
+            show(loadingText);
             loadingTimer = window.setTimeout(function () {
-                if (pending && wanted === target) {
-                    said = "";
-                    if (controls.announce) {
-                        controls.announce(loadingText);
-                    }
+                if (mine === run && pending) {
+                    report(loadingText);
                 }
-            }, LOADING_SPOKEN_AFTER_MS);
-            var loaded = fetchRange(range.start, range.end, followsRepeats(range));
+            }, LOADING_ANNOUNCE_MS);
+            var loaded = within(fetchRange(range.start, range.end, followsRepeats(range)), RANGE_WAIT_MS,
+                function (resolve, reject) { reject(new Error("no answer")); });
+            // A sound bank on a slow connection does not hold up the run: it plays
+            // in simple tones and the instruments join the next run once loaded.
+            var sounds = within(loadSampled(), SOUNDS_WAIT_MS, function (resolve) { resolve(null); });
             // The browser holds the audio clock until a gesture releases it, so
             // playback waits for the resume as well as for the file.
-            Promise.all([loaded, context.resume(), loadSampled()]).then(function (results) {
-                if (!pending || wanted !== target) {
+            Promise.all([loaded, resumed(), sounds]).then(function (results) {
+                if (mine !== run) {
                     return;
                 }
                 window.clearTimeout(loadingTimer);
                 pending = false;
                 if (context.state !== "running") {
                     settle(false);
-                    report("The audio has not started. Press play again.");
+                    report(said + "Playback did not start. Press " + buttonFor(range) + " again.");
                     return;
                 }
                 // A range of rests still has a length, so it plays as silence with the
                 // click and only a range holding nothing at all is refused.
                 if (!results[0].duration && !results[0].parts.some(function (notes) { return notes.length; })) {
                     settle(false);
-                    report("There is nothing to play in " + label(wanted) + ".");
+                    report("There is nothing to play in " + label(range) + ".");
                     return;
                 }
                 if (!results[0].matches) {
                     settle(false);
-                    report("The audio for " + label(wanted) + " does not match the bars on this page. Reload the page and try again.");
+                    report("The audio for " + label(range) + " does not match the bars on this page. Reload the page and try again.");
                     return;
                 }
                 var fell = "";
                 if (synthFailed && sampledWanted() && !toldFailed) {
                     toldFailed = true;
-                    fell = "The instrument sounds could not be loaded, so the notes sound as simple tones. ";
+                    fell = "Instrument sounds did not load. Playing simple tones instead. ";
+                } else if (!synth && !synthFailed && sampledWanted()) {
+                    fell = "Instrument sounds are still loading. Playing simple tones for now. ";
                 }
                 start(results[0], said + fell);
             }, function (error) {
-                if (wanted === target) {
-                    window.clearTimeout(loadingTimer);
+                if (mine !== run) {
+                    return;
                 }
                 pending = false;
-                if (wanted === target) {
-                    settle(false);
-                }
+                settle(false);
                 if (error && error.refused) {
-                    report("The server would not send the audio for " + label(wanted) + ". Reload the page and try again.");
+                    report("The audio for " + label(range) + " did not load. Reload the page and try again.");
                 } else if (error && error.arrived) {
-                    report("The audio for " + label(wanted) + " could not be read. Reload the page and try again.");
+                    report("The audio for " + label(range) + " could not be read. Reload the page and try again.");
                 } else {
-                    report("The audio for " + label(wanted) + " did not arrive. Check your connection and press play again.");
+                    report("The audio for " + label(range) + " did not arrive. Check your connection and press " + buttonFor(range) + " again.");
                 }
             });
         }

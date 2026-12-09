@@ -10,10 +10,10 @@
 </div>
 
 {% if from_library %}
-<p class="callout">This score is from the library, so anyone can find it in <a href="{% url 'find-a-score' %}">Find a score</a>.</p>
+<p class="callout">This score is already in the library, so anyone can find it in <a href="{% url 'find-a-score' %}">Find a score</a>.</p>
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% elif not can_change %}
-<p class="callout">{% if record.listed %}This talking score is listed in Find a score.{% else %}This talking score is private. Only people with its link can open it.{% endif %} The listing can be changed only in the browser that opened the file.</p>
+<p class="callout">{% if record.listed %}This talking score is listed in Find a score.{% else %}This talking score is private. Only people with its link can open it.{% endif %} Only the browser that opened the file can change this.</p>
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% else %}
 {% if error %}
@@ -29,7 +29,8 @@
     </fieldset>
     {% if uploaded %}
     <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
-    <p class="small muted" id="rights-hint">For example, it is out of copyright, or I wrote or arranged it. Needed to list an uploaded file; others can open the talking score, not the file</p>
+    <p class="small muted" id="rights-hint">For example, it is out of copyright, or you wrote or arranged it</p>
+    <p class="small muted">Your file itself is not shared.</p>
     {% endif %}
     {% if uploaded %}
     <fieldset class="field">
@@ -103,5 +104,6 @@
 </script>
 {% endif %}
 <p class="small muted">Saving takes you back to <a href="{{ link }}">the talking score</a>. To have a listed score taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
+<p class="small muted">To have a listed score taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
 {% endif %}
 {% endblock content %}

@@ -146,7 +146,7 @@ name, which can then name a new upload.
 
 ## Listing a talking score
 
-Every opened score starts private: only people with its short link can open
+Every talking score starts private: only people with its short link can open
 it. `/s/<name>/listing` lets the browser that opened the file list it in Find a
 score, under "Shared by readers", or make it private again. That browser is
 known by a signed cookie, `talkingscores_owned`, holding the codes of the last

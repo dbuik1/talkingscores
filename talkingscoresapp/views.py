@@ -307,7 +307,7 @@ SCORE_MISSING_MESSAGE = "This score is no longer stored here. Open the file agai
 PRIVATE_ADDRESS_MESSAGE = "The link points at a private or local network address. Enter a link to a file on a public website."
 HOST_NOT_FOUND_MESSAGE = "That web address could not be found. Check the link and try again."
 DOWNLOAD_FAILED_MESSAGE = "The file could not be downloaded from that link. Check the link and try again."
-UNREADABLE_SCORE_MESSAGE = "The file could not be read as MusicXML. Check that it is a .musicxml, .xml or .mxl file saved from a music program such as MuseScore."
+UNREADABLE_SCORE_MESSAGE = "This file could not be read as MusicXML. Export it again from your music program as .musicxml or .mxl, then open it here."
 
 ACCESSIBLE_PALETTE = [
     '#E6194B',  # Red
@@ -374,16 +374,16 @@ MAX_MIDI_BAR_NUMBER = 100000
 def validate_midi_query_params(query_params):
     for required_param in ("start", "end"):
         if query_params.get(required_param) is None:
-            raise forms.ValidationError(f"Missing MIDI parameter: {required_param}.")
+            raise forms.ValidationError("Add a first and last bar to the link, for example ?start=1&end=4.")
 
     bars = {}
     for param in ("start", "end"):
         try:
             bars[param] = int(query_params[param])
         except (TypeError, ValueError):
-            raise forms.ValidationError(f"The MIDI parameter {param} has to be a whole number.")
+            raise forms.ValidationError("Bar numbers in the link have to be whole numbers, for example 4.")
         if not 0 <= bars[param] <= MAX_MIDI_BAR_NUMBER:
-            raise forms.ValidationError(f"The MIDI parameter {param} has to be between 0 and {MAX_MIDI_BAR_NUMBER}.")
+            raise forms.ValidationError(f"Bar numbers in the link have to be between 0 and {MAX_MIDI_BAR_NUMBER}.")
 
     if bars["start"] > bars["end"]:
         raise forms.ValidationError("The first bar has to come before the last bar.")
@@ -503,8 +503,8 @@ class TalkingScoreGenerationOptionsForm(forms.Form):
         choices=(('1', 1), ('2', 2), ('4', 4), ('8', 8)), initial=4,
         label="Bars at a time",
         error_messages={
-            "required": "Choose how many bars to read at a time.",
-            "invalid_choice": "Choose how many bars to read at a time: 1, 2, 4 or 8.",
+            "required": "Choose how many bars go in each group.",
+            "invalid_choice": "Choose how many bars go in each group: 1, 2, 4 or 8.",
         })
 
     beat_division = forms.CharField(widget=forms.Select, required=False)
@@ -626,7 +626,7 @@ def midi(request, id, filename):
         return HttpResponse("There is nothing to play for that range.", status=404)
     except Exception:
         logger.exception("Unable to generate MIDI: http://%s%s" % (request.get_host(), request.get_full_path()))
-        return HttpResponse("The audio for those bars could not be created.", status=500)
+        return HttpResponse("The audio for those bars could not be created. Try again in a few minutes.", status=500)
     
     if os.path.exists(midi_file_path):
         fr = FileResponse(
@@ -702,6 +702,22 @@ def download_text(request, id, filename):
 
 def download_braille(request, id, filename):
     return _download_export(request, id, filename, braille=True)
+
+
+def download_braille_music(request, id, filename):
+    score_obj = TSScore(id=id, filename=filename)
+    if score_obj.state() not in (TSScoreState.PROCESSED, TSScoreState.AWAITING_OPTIONS):
+        messages.error(request, SCORE_MISSING_MESSAGE)
+        return redirect('index')
+    try:
+        content = score_obj.export_braille_music()
+    except Exception:
+        logger.exception("Unable to generate the braille music download: http://%s%s" % (request.get_host(), request.get_full_path()))
+        return redirect('error', id, filename)
+    response = HttpResponse(content.encode("ascii", "replace"), content_type="application/x-brf")
+    response['Content-Disposition'] = f'attachment; filename="{safe_export_basename(filename)}-braille-music.brf"'
+    response['X-Robots-Tag'] = "noindex"
+    return response
 
 
 def error(request, id, filename):
@@ -1074,8 +1090,9 @@ def library_score(request, entry_id):
         return redirect('find-a-score')
 
 
-SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask for the file and open it again."
-SHARED_SCORE_CHANGED_MESSAGE = "The file behind that link has changed since it was shared. Open it again from the library or its web address."
+LIBRARY_OPEN_FAILED_MESSAGE = "This score could not be opened. Try again in a few minutes, or choose another score."
+SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask whoever shared it for the file, then open it here."
+SHARED_SCORE_CHANGED_MESSAGE = "The file at that link has changed since it was shared. Open it again from the library or its web address."
 
 
 def shared_score(request, name):
@@ -1098,7 +1115,8 @@ def shared_score(request, name):
                 messages.error(request, SHARED_SCORE_MISSING_MESSAGE)
                 return redirect('index')
         except Exception as ex:
-            messages.error(request, open_failure_message(ex))
+            library_source = source.get("kind") == "library"
+            messages.error(request, LIBRARY_OPEN_FAILED_MESSAGE if library_source else open_failure_message(ex))
             return redirect('index')
         if restored.id != record["id"]:
             messages.error(request, SHARED_SCORE_CHANGED_MESSAGE)

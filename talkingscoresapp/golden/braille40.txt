@@ -28,7 +28,7 @@ Bar 7
 rhythm = bar 6
 b1 C 5 cr sl, b2 D end sl, b3 B st
 Bar 8
-b1 C 5 dmn
+b1 C 5 mnd
 Repeat ends
 
 Bars 9 to 12
@@ -78,5 +78,5 @@ rhythm = bar 22
 b1 C 5 cr sl, b2 E end sl, b3 D st
 
 Bar 24
-b1 C 5 dmn
+b1 C 5 mnd
 Repeat ends

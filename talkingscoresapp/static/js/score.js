@@ -219,14 +219,26 @@
             return printedNumbers[counted] || String(counted);
         }
 
+        // A pickup bar has no number to print, and a label such as "13, continued"
+        // already holds a comma, so either end is named as a bar in its own right:
+        // "Pickup bar to bar 4", "Bar 13 to bar 13, continued".
         function rangeLabel(start, end, capital) {
+            var bar = capital ? "Bar " : "bar ";
             if (start === data.pickupBar && end === data.pickupBar) {
                 return capital ? "Pickup bar" : "pickup bar";
             }
             if (start === end) {
-                return (capital ? "Bar " : "bar ") + printedNumber(start);
+                return bar + printedNumber(start);
             }
-            return (capital ? "Bars " : "bars ") + printedNumber(start) + " to " + printedNumber(end);
+            if (start === data.pickupBar) {
+                return (capital ? "Pickup bar" : "pickup bar") + " to bar " + printedNumber(end);
+            }
+            var first = printedNumber(start);
+            var last = printedNumber(end);
+            if (first.indexOf(",") >= 0 || last.indexOf(",") >= 0) {
+                return bar + first + (first.indexOf(",") >= 0 ? "," : "") + " to bar " + last;
+            }
+            return (capital ? "Bars " : "bars ") + first + " to " + last;
         }
 
         // A size of 0 is the whole score: one group, the pickup bar included, so
@@ -337,11 +349,16 @@
             return text.length > 70 ? text.slice(0, 69).replace(/\s\S*$/, "") + "…" : text;
         }
 
+        // Counted against the last number the page prints, the number a reader can
+        // type, so the last group never reads as "Bar 24 of 25".
         function positionText(group) {
             if (group.start === data.pickupBar && group.end === data.pickupBar) {
                 return "Pickup bar.";
             }
-            return rangeLabel(group.start, group.end, true) + " of " + data.totalBars + ".";
+            if (groups.length === 1) {
+                return "The whole score, " + rangeLabel(group.start, group.end, false) + ".";
+            }
+            return rangeLabel(group.start, group.end, true) + " of " + data.lastPrintedBar + ".";
         }
 
         function buildContents() {
@@ -640,8 +657,8 @@
                 status.textContent = "";
                 window.setTimeout(function () {
                     status.textContent = done
-                        ? "Link copied. Paste it into a message or an email."
-                        : "The link could not be copied. Select the link and copy it with your keyboard.";
+                        ? "Link copied"
+                        : "Could not copy the link. Select it and copy it with your keyboard.";
                 }, 50);
             }
 
@@ -883,7 +900,7 @@
                 event.preventDefault();
                 var error = document.getElementById("rewrite-error");
                 if (!wording.querySelector('input[name="style"]:checked')) {
-                    error.textContent = "Choose a style to rewrite the talking score in.";
+                    error.textContent = "Choose a style.";
                     return;
                 }
                 var button = document.getElementById("rewrite-score");
@@ -977,7 +994,7 @@
                 message = "Enter a last bar from " + data.firstPrintedBar + " to " + data.lastPrintedBar + ".";
                 wrong = toInput;
             } else if (to < from) {
-                message = "Enter a last bar no earlier than bar " + fromInput.value + ".";
+                message = "Enter a last bar of " + fromInput.value + " or later.";
                 wrong = toInput;
             }
             [fromInput, toInput].forEach(function (input) {
@@ -1164,10 +1181,10 @@
             if (download && natural) {
                 download.addEventListener("click", function () {
                     download.disabled = true;
-                    naturalText.textContent = "Downloading the natural voices.";
-                    announce("Downloading the natural voices. This can take a few minutes.");
+                    naturalText.textContent = "Downloading natural voices";
+                    announce("Downloading natural voices. This can take a few minutes.");
                     natural.load(function (percent) {
-                        naturalText.textContent = "Downloading the natural voices: " + percent + " %.";
+                        naturalText.textContent = "Downloading natural voices, " + percent + "%";
                     }).then(function () {
                         fill();
                         reflectNatural();
@@ -1177,10 +1194,10 @@
                             rememberVoice();
                             speakingVoice.focus();
                         }
-                        announce("Natural voices are ready. " + (first ? first.label + " is chosen as the speaking voice." : ""));
+                        announce("Natural voices ready. " + (first ? "Speaking voice set to " + first.label + "." : ""));
                     }, function () {
                         download.disabled = false;
-                        naturalText.textContent = "The natural voices did not download. Check your connection and press Download natural voices again.";
+                        naturalText.textContent = "Natural voices did not download. Check your connection and try again.";
                         announce(naturalText.textContent);
                     });
                 });
@@ -1300,7 +1317,17 @@
                 run.bar = number;
                 readingState("Reading " + barName(number) + ".");
                 speech.say(spokenBar(bar), function (heard) {
-                    if (!heard || reading !== run) {
+                    if (reading !== run) {
+                        return;
+                    }
+                    if (!heard) {
+                        // The voice failed rather than being stopped, so the button
+                        // goes back to Read aloud instead of staying on Stop reading.
+                        reading = null;
+                        readingButton(false);
+                        var failed = "Could not read " + barName(number) + " aloud. Choose another speaking voice in Settings.";
+                        readingState(failed);
+                        announce(failed);
                         return;
                     }
                     if (!withPlayback) {
@@ -1318,7 +1345,7 @@
                             // The player has said why the bar did not play.
                             reading = null;
                             readingButton(false);
-                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start again.");
+                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start the group again.");
                         }
                     });
                 });

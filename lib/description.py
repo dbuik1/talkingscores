@@ -775,12 +775,12 @@ class DescriptionBuilder:
         if frequency == "first_note":
             return False
         if frequency == "braille_rules":
-            # Braille music counts letter steps: within a fourth no octave mark; a
-            # fifth to a seventh only when the octave changes; an octave or more always.
+            # Braille music counts letter steps: a second or third takes no octave
+            # mark; a fourth or fifth only when the octave changes; a sixth or more always.
             steps = abs(previous_pitch.diatonic_number - pitch.diatonic_number)
-            if steps <= 3:
+            if steps <= 2:
                 return False
-            if steps <= 6:
+            if steps <= 4:
                 return previous_pitch.octave != pitch.octave
             return True
         return previous_pitch.octave != pitch.octave
