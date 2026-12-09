@@ -3,7 +3,7 @@
 music21 ships a corpus of public-domain scores inside the package, so these
 open without a download. This script lists the MusicXML ones worth reading:
 every Bach chorale, named from music21's own chorale tables, and a hand-picked
-set of piano pieces, songs and chamber music whose stored titles are file
+set of piano music, songs and chamber music whose stored titles are file
 names or scanning errors, so each is named here instead.
 
 Usage:
@@ -93,7 +93,13 @@ def corpus_paths():
     return sorted(paths)
 
 
+# Titles music21's chorale lists misspell, corrected by BWV number.
+CHORALE_TITLE_FIXES = {"2.6": "Ach Gott, vom Himmel sieh’ darein"}
+
+
 def chorale_title(bwv):
+    if bwv in CHORALE_TITLE_FIXES:
+        return CHORALE_TITLE_FIXES[bwv]
     by_rk = chorales.ChoraleListRKBWV().byBWV
     by_number = chorales.ChoraleList().byBWV
     if bwv in by_rk:

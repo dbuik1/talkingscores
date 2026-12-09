@@ -21,7 +21,7 @@ import requests
 from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress
 from talkingscoresapp.models import RemoteAddressNotAllowed, RemoteHostNotFound, RemoteFetchRefused
 from talkingscoresapp.models import remove_file_quietly
-from talkingscoresapp import library, reading, sharing
+from talkingscoresapp import homepage_example, library, openscore, reading, sharing
 from lib.render_settings import DEFAULT_STYLE, STYLE_IDS, STYLE_NAMES, STYLE_SUMMARIES, RenderSettings
 from lib.style_samples import style_samples
 
@@ -71,7 +71,8 @@ CHORD_SYMBOL_READINGS = ("name", "notes", "written", "none")
 # The options page reads this rather than naming the styles itself, so a style
 # added to the engine reaches the page with the words that describe it. The
 # samples are read out of the engine on first use, not at import, so starting
-# the site does not wait on a score being parsed five times.
+# the site does not wait on a score being parsed five times. A summary shows
+# as the hint on its card, so it loses its full stop.
 @lru_cache(maxsize=1)
 def style_choices():
     samples = style_samples()
@@ -79,7 +80,7 @@ def style_choices():
         {
             "id": style_id,
             "name": STYLE_NAMES[style_id],
-            "summary": STYLE_SUMMARIES[style_id],
+            "summary": STYLE_SUMMARIES[style_id].rstrip("."),
             "sample": samples.get(style_id, ""),
             "mono": style_id == "braille40",
         }
@@ -568,7 +569,7 @@ def midi(request, id, filename):
         return HttpResponse("There is nothing to play for that range.", status=404)
     except Exception:
         logger.exception("Unable to generate MIDI: http://%s%s" % (request.get_host(), request.get_full_path()))
-        return HttpResponse("The audio for those bars could not be created.", status=500)
+        return HttpResponse("The playback for those bars could not be made.", status=500)
     
     if os.path.exists(midi_file_path):
         fr = FileResponse(
@@ -807,22 +808,34 @@ def index(request):
                     return response
 
             except Exception as ex:
-                messages.error(request, open_failure_message(ex))
+                failed_field = 'url' if url and not uploaded_file else 'filename'
+                messages.error(request, open_failure_message(ex), extra_tags=failed_field)
                 return redirect('index')
         else:
             for field, error_list in form.errors.items():
+                # An error about the form as a whole asks for a file, so it is shown at the file field.
+                failed_field = 'url' if field == 'url' else 'filename'
                 for error in error_list:
-                    messages.error(request, error)
+                    messages.error(request, error, extra_tags=failed_field)
             return redirect('index')
 
     else:
         form = MusicXMLSubmissionForm()
 
+    # Errors from this form are shown inside it, next to the field that failed.
+    upload_errors = {}
+    for message in messages.get_messages(request):
+        if message.extra_tags in ('filename', 'url'):
+            upload_errors.setdefault(message.extra_tags, str(message))
+
     context = {
         'form': form,
+        'upload_errors': upload_errors,
         'examples': library.examples(),
+        'example': homepage_example.example(),
         'reads_images': reading.reader_is_set_up(),
         'accepted_extensions': ",".join(accepted_upload_extensions()),
+        'library_size': grouped(library.size()),
     }
     return render(request, 'index.html', context)
 
@@ -882,7 +895,21 @@ def reading_status(request, id):
 
 
 SEARCH_PAGE_SIZE = 50
+
+
+def grouped(number):
+    """A count as the page prints it, with a comma between thousands: 2,141."""
+    return f"{number:,}"
 SEARCH_QUERY_MAX_LENGTH = 100
+
+
+def by_composer(entry):
+    """Sort key: composer's last name, then title, case- and accent-insensitively;
+    a score with no composer goes after every named one. The page states this
+    order above the results, so the two change together."""
+    composer = entry.get("composer") or ""
+    surname = composer.split()[-1] if composer else ""
+    return (not composer, openscore._fold(surname), openscore._fold(composer), openscore._fold(entry.get("title") or ""))
 
 
 def find_a_score(request):
@@ -897,13 +924,16 @@ def find_a_score(request):
         matches = library.in_collection(collection)
     else:
         matches = None
+    if matches is not None:
+        matches = sorted(matches, key=by_composer)
 
     try:
         page = max(1, int(request.GET.get('page', '1')))
     except ValueError:
         page = 1
-    context = {'shared_collection': library.SHARED_COLLECTION, 'query': query, 'collection': collection, 'collections': collections,
-               'library_size': library.size()}
+    context = {'shared_collection': library.SHARED_COLLECTION, 'query': query, 'collection': collection,
+               'collections': [(name, grouped(count)) for name, count in collections],
+               'library_size': grouped(library.size())}
     if matches is None:
         context.update(results=library.suggestions(), total=None)
     else:
@@ -911,10 +941,14 @@ def find_a_score(request):
         page = min(page, last_page)
         first = (page - 1) * SEARCH_PAGE_SIZE
         context.update(
-            results=matches[first:first + SEARCH_PAGE_SIZE], total=len(matches),
-            first=first + 1, last=min(first + SEARCH_PAGE_SIZE, len(matches)),
+            results=matches[first:first + SEARCH_PAGE_SIZE], total=len(matches), total_text=grouped(len(matches)),
+            first=grouped(first + 1), last=grouped(min(first + SEARCH_PAGE_SIZE, len(matches))),
             next_page=page + 1 if page < last_page else None,
             previous_page=page - 1 if page > 1 else None,
+            next_first=grouped(first + SEARCH_PAGE_SIZE + 1),
+            next_last=grouped(min(first + 2 * SEARCH_PAGE_SIZE, len(matches))),
+            previous_first=grouped(max(1, first - SEARCH_PAGE_SIZE + 1)),
+            previous_last=grouped(first),
         )
     return render(request, 'find-a-score.html', context)
 
@@ -1107,7 +1141,7 @@ def score_listing_status(request, name):
     })
 
 
-LISTING_RIGHTS_ERROR = "Tick the box to confirm you can share this score."
+LISTING_RIGHTS_ERROR = "Tick the box to list this score."
 
 
 def score_listing(request, name):

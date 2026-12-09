@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>S6 error</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=Spectral:ital,wght@0,500;0,600;1,500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#0b6e63; text-underline-offset:3px; text-decoration-thickness:1px}a:hover{color:#08564d; text-decoration-thickness:2px}
+</style>
+</helmet>
+<div style="width: 390px; box-sizing: border-box; font-family:'Atkinson Hyperlegible Next', 'Atkinson Hyperlegible', sans-serif; background:#ffffff; color:#1a1f1e; font-size:18px; line-height:1.55">
+  <header style="border-bottom:1px solid #1a1f1e; background:#ffffff; padding:0 20px">
+    <div style="max-width:100%; margin:0 auto; padding:12px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 24px">
+      <a href="#" style="font-size:22px; text-decoration:none; color:#1a1f1e; min-height:44px; display:flex; align-items:center; gap:10px; font-family:'Spectral', Georgia, serif; font-weight:600; letter-spacing:-0.01em"><svg aria-hidden="true" width="34" height="28" viewBox="0 0 34 28" fill="none" stroke="#1a1f1e" stroke-width="1.4"><path d="M1 6h32M1 11h32M1 16h32M1 21h32M1 26h32" stroke="#9aa6a2"></path><path d="M1 6v20M33 6v20"></path><ellipse cx="14" cy="18.5" rx="4" ry="3" transform="rotate(-20 14 18.5)" fill="#0b6e63" stroke="none"></ellipse><path d="M17.6 17.4V3" stroke="#0b6e63" stroke-width="1.8"></path></svg>Talking Scores</a>
+      <nav aria-label="Site" style="display:flex; flex-wrap:wrap; column-gap:20px; flex-basis:100%; font-size:17px"><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Find a score</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">MIDI player</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Change log</a></nav>
+    </div>
+  </header>
+  <main style="max-width:100%; margin:0 auto; padding:32px 20px 64px; box-sizing:border-box; display:flex; flex-direction:column; gap:40px">
+    <div style="display:flex; flex-direction:column; gap:16px">
+      <h1 style="font-size:36px; line-height:1.08; margin:0; font-family:'Spectral', Georgia, serif; font-weight:600; letter-spacing:-0.01em">Talking scores for blind and partially sighted musicians</h1>
+      <p style="margin:0; font-size:19px; max-width:40em; color:#1a1f1e">Open a MusicXML file and each bar is written out as text. You can play any bar to hear it.</p>
+    </div>
+    <div role="alert" tabindex="-1" style="border:3px solid #b0261c; border-radius:4px; background:#ffffff; padding:20px; display:flex; flex-direction:column; gap:8px">
+      <h2 style="margin:0; font-size:22px; display:flex; align-items:center; gap:10px; font-family:'Spectral', Georgia, serif; font-weight:600; letter-spacing:-0.01em"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#b0261c" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
+      <a href="#f" style="color:#b0261c; font-weight:600; text-underline-offset:3px">Choose a MusicXML file. The name has to end in .musicxml, .xml or .mxl.</a>
+    </div>
+    <form style="display:flex; flex-direction:column; gap:18px; background:#ffffff; border:1px solid #1a1f1e; border-radius:4px; padding:20px">
+      <h2 style="margin:0; font-size:26px; line-height:1.2; font-family:'Spectral', Georgia, serif; font-weight:600; letter-spacing:-0.01em">Open a score</h2>
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <label for="f" style="font-weight:700">MusicXML file</label>
+        <p id="fe" style="margin:0; color:#b0261c; font-weight:600">Choose a MusicXML file. The name has to end in .musicxml, .xml or .mxl.</p>
+        <div style="border:3px solid #b0261c; border-radius:4px; padding:16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; background:#ffffff">
+          <button type="button" id="f" style="font:inherit; font-weight:600; min-height:48px; padding:0 20px; background:#ffffff; color:#1a1f1e; border:2px solid #1a1f1e; border-radius:4px">Choose file</button>
+          <span style="color:#1a1f1e; font-weight:600">concerto.pdf</span>
+          
+        </div>
+        <p style="margin:0; font-size:16px; color:#4d5754">.musicxml, .xml or .mxl, up to 10 MB</p>
+      </div>
+      <details>
+        <summary style="min-height:44px; display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0b6e63" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Or paste a link</summary>
+      </details>
+      <div style="display:flex; flex-direction:column; align-items:flex-start; gap:8px">
+        <p style="margin:0; color:#4d5754; font-size:16px">You choose the wording on the next page</p>
+        <button type="submit" style="font:inherit; font-weight:700; font-size:20px; min-height:56px; padding:0 40px; background:#0b6e63; color:#ffffff; border:2px solid #0b6e63; border-radius:4px; width:100%">Open score</button>
+      </div>
+    </form>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1288}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

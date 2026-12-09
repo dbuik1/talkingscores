@@ -82,6 +82,7 @@
         var perGroup = document.getElementById("bars-per-group");
         var contents = document.getElementById("contents-list");
         var live = document.getElementById("reader-live");
+        var openAll = document.getElementById("open-all-groups");
         var clearLive = 0;
         var groups = [];
         var current = 0;
@@ -195,22 +196,17 @@
                 section.id = "group-" + start;
                 var heading = document.createElement("h2");
                 heading.tabIndex = -1;
-                // The open group's heading is plain text: only one group is open at
-                // a time, so its own button would have nothing to do.
-                var here = document.createElement("span");
-                here.className = "here";
-                here.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
-                here.appendChild(document.createTextNode(rangeLabel(start, end, true)));
-                heading.appendChild(here);
                 var toggle = document.createElement("button");
                 toggle.type = "button";
                 toggle.className = "group-toggle";
                 toggle.setAttribute("aria-expanded", "false");
                 toggle.setAttribute("aria-controls", section.id + "-body");
-                toggle.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+                toggle.innerHTML = '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
                 toggle.appendChild(document.createTextNode(rangeLabel(start, end, true)));
                 toggle.addEventListener("click", function () {
-                    if (index === current) {
+                    if (groups[index].open) {
+                        setOpen(groups[index], false);
+                        updateOpenAll();
                         return;
                     }
                     show(index, true);
@@ -219,15 +215,23 @@
                 var preview = document.createElement("span");
                 preview.className = "prev";
                 preview.setAttribute("aria-hidden", "true");
-                preview.textContent = previewText(members[0]);
+                fillPreview(preview, members[0]);
                 heading.appendChild(preview);
                 section.appendChild(heading);
                 var body = document.createElement("div");
                 body.className = "body";
                 body.id = section.id + "-body";
-                members.forEach(function (bar) { body.appendChild(bar); });
+                // The bars share one wrapper, which draws the closing barline
+                // down the full height of the group.
+                var barRun = document.createElement("div");
+                barRun.className = "bars";
+                members.forEach(function (bar) { barRun.appendChild(bar); });
+                body.appendChild(barRun);
+                // Find in page opens a closed group at the match and makes it the
+                // current one; a browser without hidden="until-found" hides it fully.
+                body.addEventListener("beforematch", function () { show(index, false); });
                 section.appendChild(body);
-                return {section: section, heading: heading, body: body, toggle: toggle, preview: preview, start: start, end: end, members: members};
+                return {section: section, heading: heading, body: body, toggle: toggle, preview: preview, start: start, end: end, members: members, open: true};
             });
             groups.forEach(function (group, index) {
                 var endline = document.createElement("div");
@@ -236,42 +240,88 @@
                 var next = groups[index + 1];
                 text.textContent = positionText(group) + (next ? " Next: " + rangeLabel(next.start, next.end, false) + "." : " This is the last group.");
                 endline.appendChild(text);
+                // The end of a group holds one key, Next group; Read next group
+                // follows it as a line, drawn without a key face.
+                if (next) {
+                    var button = document.createElement("button");
+                    button.type = "button";
+                    button.className = "btn";
+                    button.innerHTML = 'Next group<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+                    button.addEventListener("click", function () { show(index + 1, true); });
+                    endline.appendChild(button);
+                }
                 if (next && speechReady()) {
                     var readNext = document.createElement("button");
                     readNext.type = "button";
-                    readNext.className = "btn";
-                    readNext.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
+                    readNext.className = "line-key";
+                    readNext.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
                     readNext.addEventListener("click", function () {
                         show(index + 1, true);
                         readAloud();
                     });
                     endline.appendChild(readNext);
                 }
-                if (next) {
-                    var button = document.createElement("button");
-                    button.type = "button";
-                    button.className = "btn";
-                    button.innerHTML = 'Next group<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
-                    button.addEventListener("click", function () { show(index + 1, true); });
-                    endline.appendChild(button);
-                }
                 group.body.appendChild(endline);
                 main.appendChild(group.section);
             });
+            // Every group starts closed; show() opens the one the reader is on.
+            groups.forEach(function (group) { setOpen(group, false); });
             buildContents();
+            sizePosition();
+            if (openAll) {
+                openAll.hidden = groups.length < 2;
+            }
         }
 
-        function previewText(bar) {
+        function setOpen(group, open) {
+            group.open = open;
+            group.section.classList.toggle("closed", !open);
+            group.toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            if (open) {
+                group.body.removeAttribute("hidden");
+            } else {
+                group.body.setAttribute("hidden", "until-found");
+            }
+        }
+
+        function openCount() {
+            return groups.filter(function (group) { return group.open; }).length;
+        }
+
+        // The key reads "Close all" once every group is open, and aria-expanded
+        // follows the same state.
+        function updateOpenAll() {
+            if (!openAll) {
+                return;
+            }
+            var allOpen = groups.length > 1 && openCount() === groups.length;
+            openAll.textContent = allOpen ? "Close all" : "Open all";
+            openAll.setAttribute("aria-expanded", allOpen ? "true" : "false");
+        }
+
+        // The opening of a closed group's first bar. A line that repeats an
+        // earlier bar keeps its simile sign, and the no-break space before a
+        // bar number survives the whitespace clean-up.
+        function fillPreview(preview, bar) {
+            preview.textContent = "";
             var first = bar.querySelector(".same, .beats li");
             if (!first) {
-                return "";
+                return;
             }
-            var text = readableText(first).replace(/\s+/g, " ").trim();
+            var text = readableText(first).replace(/[^\S\u00a0]+/g, " ").trim();
             var label = bar.querySelector(".part .label");
-            if (label) {
-                text = label.textContent.trim() + ": " + text;
+            var lead = label ? label.textContent.trim() + ": " : "";
+            var room = 70 - lead.length;
+            if (text.length > room) {
+                text = text.slice(0, room - 1).replace(/\s\S*$/, "") + "…";
             }
-            return text.length > 70 ? text.slice(0, 69).replace(/\s\S*$/, "") + "…" : text;
+            preview.appendChild(document.createTextNode(lead));
+            var words = document.createElement("span");
+            if (first.classList.contains("simile")) {
+                words.className = "simile";
+            }
+            words.textContent = text;
+            preview.appendChild(words);
         }
 
         function positionText(group) {
@@ -279,6 +329,32 @@
                 return "Pickup bar.";
             }
             return rangeLabel(group.start, group.end, true) + " of " + data.totalBars + ".";
+        }
+
+        // The position label is held at the width of the longest position in the
+        // score, in em so it grows with larger buttons, and the keys either side of
+        // it stay put from group to group. Only the longest few labels are laid out.
+        function sizePosition() {
+            var label = position && position.querySelector(".pos-text");
+            if (!label || !toolbar || toolbar.hidden || !groups.length) {
+                return;
+            }
+            var texts = groups.map(function (group) { return positionText(group).replace(/\.$/, ""); });
+            var longest = Math.max.apply(null, texts.map(function (text) { return text.length; }));
+            var shown = label.textContent;
+            var widest = 0;
+            label.style.minWidth = "";
+            texts.filter(function (text, i) {
+                return text.length >= longest - 1 && texts.indexOf(text) === i;
+            }).slice(0, 6).forEach(function (text) {
+                label.textContent = text;
+                widest = Math.max(widest, label.getBoundingClientRect().width);
+            });
+            label.textContent = shown;
+            var size = parseFloat(window.getComputedStyle(label).fontSize) || 16;
+            if (widest) {
+                label.style.minWidth = (Math.ceil(widest) / size).toFixed(3) + "em";
+            }
         }
 
         function buildContents() {
@@ -300,29 +376,52 @@
                 var preview = document.createElement("span");
                 preview.className = "prev";
                 preview.setAttribute("aria-hidden", "true");
-                preview.textContent = group.preview.textContent;
+                preview.innerHTML = group.preview.innerHTML;
                 item.appendChild(preview);
                 contents.appendChild(item);
             });
         }
 
+        function setEnd(id, atEnd) {
+            var button = document.getElementById(id);
+            if (!button) {
+                return;
+            }
+            if (atEnd) {
+                button.setAttribute("aria-disabled", "true");
+            } else {
+                button.removeAttribute("aria-disabled");
+            }
+        }
+
         function show(index, focus, keepTyped, bar) {
             current = Math.max(0, Math.min(groups.length - 1, index));
+            // With one group open, moving replaces it; with several open, the
+            // reader opened them, so they stay open and the new one joins them.
+            var single = openCount() <= 1;
             groups.forEach(function (group, i) {
-                var open = i === current;
-                group.section.classList.toggle("current", open);
+                var here = i === current;
+                group.section.classList.toggle("current", here);
                 // A long score has one toggle per group, and tabbing back through
                 // all of them to reach the toolbar costs more than it saves: the
-                // contents list, Previous, Next and the bar box all reach a group.
+                // contents list, Previous, Next, Open all and the bar box all reach a group.
                 group.toggle.tabIndex = -1;
-                group.toggle.hidden = open;
+                if (here || single) {
+                    setOpen(group, here || (group.open && !single));
+                }
             });
+            updateOpenAll();
             var group = groups[current];
+            // Previous and Next stay focusable at the ends, so a press still says
+            // "This is the first group" rather than doing nothing.
+            setEnd("previous-group", current === 0);
+            setEnd("next-group", current === groups.length - 1);
             if (reading && reading.group !== group) {
                 stopReading(true);
             }
             if (position) {
-                position.textContent = positionText(group).replace(/\.$/, "");
+                var positionLabel = position.querySelector(".pos-text") || position;
+                positionLabel.textContent = positionText(group).replace(/\.$/, "");
                 position.href = "#" + group.section.id;
             }
             if (gotoInput && !keepTyped) {
@@ -490,6 +589,10 @@
                 position.addEventListener("click", function (event) {
                     event.preventDefault();
                     var group = groups[current];
+                    if (!group.open) {
+                        setOpen(group, true);
+                        updateOpenAll();
+                    }
                     // A group runs to hundreds of characters, and a live region reads
                     // them out in one piece that cannot be paused or skipped. The
                     // link puts the reader at the top of the group's text instead,
@@ -497,6 +600,13 @@
                     group.body.setAttribute("tabindex", "-1");
                     group.body.focus({preventScroll: true});
                     group.section.scrollIntoView({block: "start", behavior: reducedMotion() ? "auto" : "smooth"});
+                });
+            }
+            if (openAll) {
+                openAll.addEventListener("click", function () {
+                    var close = openCount() === groups.length;
+                    groups.forEach(function (group) { setOpen(group, !close); });
+                    updateOpenAll();
                 });
             }
             wireShortcuts();
@@ -511,7 +621,110 @@
             }
             new window.ResizeObserver(function () {
                 root.style.setProperty("--toolbar-height", toolbar.offsetHeight + "px");
+                setPinnedHeight();
             }).observe(toolbar);
+            watchPinned();
+        }
+
+        // The query matches the CSS that makes the row sticky: a window under 641px
+        // wide or 600px tall never pins it.
+        function roomyForPin() {
+            return !window.matchMedia || window.matchMedia("(min-width: 641px) and (min-height: 600px)").matches;
+        }
+
+        // The status line's height and the gap under it: the room the toolbar
+        // gives up when it pins.
+        function statusRoom() {
+            var status = document.getElementById("status-text");
+            return status && status.offsetHeight ?
+                status.offsetHeight + (parseFloat(window.getComputedStyle(toolbar).rowGap) || 0) : 0;
+        }
+
+        // --pinned-height is the band a pinned toolbar covers at the top of the
+        // window: the toolbar without its status line, plus the 0.5rem paper strip
+        // drawn under its rule. The page's scroll padding takes it, so a heading or bar
+        // scrolled to stops below the band. Where the toolbar never pins it is 0.
+        function setPinnedHeight() {
+            if (!toolbar || !roomyForPin() || !root.classList.contains("pin-controls")) {
+                root.style.setProperty("--pinned-height", "0px");
+                return;
+            }
+            var height = toolbar.offsetHeight - (toolbar.classList.contains("pinned") ? 0 : statusRoom());
+            var strip = (parseFloat(window.getComputedStyle(root).fontSize) || 16) * 0.5;
+            root.style.setProperty("--pinned-height", Math.max(0, Math.round(height + strip)) + "px");
+        }
+
+        // While the toolbar is pinned to the top of the window, CSS takes the status
+        // line off the screen. The height it gave up becomes a bottom margin, so the
+        // bars below stay where they were.
+        function watchPinned() {
+            if (!window.IntersectionObserver) {
+                return;
+            }
+            var roomy = window.matchMedia ? window.matchMedia("(min-width: 641px) and (min-height: 600px)") : null;
+            function setPinned(pinned) {
+                if (pinned === toolbar.classList.contains("pinned")) {
+                    return;
+                }
+                if (pinned) {
+                    toolbar.style.setProperty("--status-room", statusRoom() + "px");
+                    toolbar.classList.add("pinned");
+                } else {
+                    toolbar.classList.remove("pinned");
+                    toolbar.style.removeProperty("--status-room");
+                }
+                setPinnedHeight();
+            }
+            new window.IntersectionObserver(function (entries) {
+                var entry = entries[entries.length - 1];
+                setPinned(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1 &&
+                    roomyForPin() && window.getComputedStyle(toolbar).position === "sticky");
+            }, {rootMargin: "-1px 0px 0px 0px", threshold: [0, 1]}).observe(toolbar);
+            // A window made smaller while the row is pinned leaves it in place at once.
+            if (roomy && roomy.addEventListener) {
+                roomy.addEventListener("change", function () {
+                    if (!roomy.matches) {
+                        setPinned(false);
+                    }
+                    setPinnedHeight();
+                });
+            }
+            setPinnedHeight();
+        }
+
+        // While music plays and the toolbar is off the screen, a one-line bar
+        // pinned to the foot of the window holds Stop playback. It presses
+        // whichever play key is sounding, so the player keeps one stop path.
+        function watchStopBar() {
+            var bar = document.getElementById("stop-bar");
+            var key = document.getElementById("stop-bar-key");
+            if (!bar || !key || !toolbar || !window.IntersectionObserver) {
+                return null;
+            }
+            var toolbarShown = true;
+            var playing = false;
+            function update() {
+                var show = playing && !toolbarShown;
+                if (bar.hidden === !show) {
+                    return;
+                }
+                bar.hidden = !show;
+                root.classList.toggle("stop-bar-shown", show);
+            }
+            key.addEventListener("click", function () {
+                var sounding = document.querySelector("#play-group.sounding, #play-whole-score.sounding, #play-range.sounding");
+                if (sounding) {
+                    sounding.click();
+                }
+            });
+            new window.IntersectionObserver(function (entries) {
+                toolbarShown = entries[entries.length - 1].isIntersecting;
+                update();
+            }).observe(toolbar);
+            return function (isPlaying) {
+                playing = isPlaying;
+                update();
+            };
         }
 
         function openGoTo() {
@@ -577,8 +790,8 @@
                 status.textContent = "";
                 window.setTimeout(function () {
                     status.textContent = done
-                        ? "Link copied. Paste it into a message or an email."
-                        : "The link could not be copied. Select the link and copy it with your keyboard.";
+                        ? "Link copied."
+                        : "The link could not be copied. Select it and copy it.";
                 }, 50);
             }
 
@@ -699,6 +912,7 @@
                 pin.addEventListener("change", function () {
                     prefs.pin = pin.checked ? undefined : false;
                     applyAppearance(prefs);
+                    setPinnedHeight();
                     savePrefs();
                 });
             }
@@ -890,6 +1104,7 @@
         var playButton = document.getElementById("play-group");
         var playAllButton = document.getElementById("play-whole-score");
         var statusLine = document.getElementById("status-text");
+        var stopBar = watchStopBar();
         if (data.midi && window.TalkingScoresPlayer) {
             var playbackControls = {
                 status: statusLine,
@@ -903,6 +1118,18 @@
                 repeat: document.getElementById("setting-repeat"),
                 sampled: document.getElementById("setting-sampled"),
                 rangeLabel: rangeLabel,
+                // The open group is marked as playing while it, or the whole score
+                // around it, sounds; a chosen range may lie elsewhere, so it marks nothing.
+                playback: function (what) {
+                    if (what === "group" || what === "whole") {
+                        document.body.setAttribute("data-playing", what);
+                    } else {
+                        document.body.removeAttribute("data-playing");
+                    }
+                    if (stopBar) {
+                        stopBar(Boolean(what));
+                    }
+                },
                 playRange: document.getElementById("play-range"),
                 chosenRange: chosenRange,
                 remember: rememberPlayback
@@ -1196,7 +1423,7 @@
                             // The player has said why the bar did not play.
                             reading = null;
                             readingButton(false);
-                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start again.");
+                            readingState("Stopped at " + barName(number) + ".");
                         }
                     });
                 });
@@ -1213,7 +1440,7 @@
                 player.stop();
             }
             var said = run && run.bar !== null
-                ? "Stopped reading at " + barName(run.bar) + ". Press Read aloud to start the group again."
+                ? "Stopped reading at " + barName(run.bar) + "."
                 : "Nothing is being read.";
             readingState(said);
             if (spoken) {
@@ -1243,6 +1470,9 @@
             announce(said);
         }
         buildGroups(barsPerGroup);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(sizePosition);
+        }
 
         function barFromHash() {
             var match = /^#(?:group|bar)-(\d+)$/.exec(window.location.hash);

@@ -1,8 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" role="img" aria-label="Talking Scores">
-    <rect width="28" height="28" fill="#1e6a73"/>
-    <g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round">
-        <path d="M4 8h20M4 13h20M4 18h20M4 23h20"/>
-        <path d="M20 20.5V7l4 2"/>
-    </g>
-    <circle cx="17" cy="20.5" r="3" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Talking Scores">
+    <rect width="32" height="32" fill="#17130F"/>
+    <rect y="0" width="32" height="2.5" fill="#A8192E"/>
+    <path d="M2 2.5h8.6v21.5q0 3-3 3H5q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M11.7 2.5h8.6v21.5q0 3-3 3h-2.6q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M21.4 2.5H30v21.5q0 3-3 3h-2.6q-3 0-3-3z" fill="#FAFAF8"/>
+    <path d="M3.3 21.5h6v2.5q0 1.8-1.8 1.8H5.1q-1.8 0-1.8-1.8z" fill="#A8192E"/>
+    <path d="M7.6 2.5h5.6v12.5q0 1.8-1.8 1.8H9.4q-1.8 0-1.8-1.8z" fill="#17130F"/>
+    <path d="M17.3 2.5h5.6v12.5q0 1.8-1.8 1.8h-2q-1.8 0-1.8-1.8z" fill="#17130F"/>
 </svg>

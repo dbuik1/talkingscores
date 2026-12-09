@@ -1,66 +1,71 @@
 {% extends "base_site.html" %}
 
 {% block title %}Find a score - Talking Scores{% endblock %}
-{% block meta-description %}Search over 2,000 free scores, from piano pieces and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
+{% block meta-description %}Search {{ library_size }} free scores, from piano music and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head">
     <h1>Find a score</h1>
-    <p class="lead">{{ library_size }} free scores: piano pieces, songs, choral music, string quartets and Bach chorales. Each one opens as a talking score.</p>
+    <p class="lead">{{ library_size }} free scores: piano music, songs, choral music, string quartets and Bach chorales.</p>
 </div>
 
-<form class="form" action="{% url 'find-a-score' %}" method="get">
+<form class="form search-card" action="{% url 'find-a-score' %}" method="get" role="search">
     <div class="field">
         <label for="id_q">Composer or title</label>
-        <input type="search" class="input" id="id_q" name="q" value="{{ query }}" aria-describedby="q-help">
-        <p class="small muted" id="q-help">For example, Schubert or Winterreise</p>
+        <p class="hint" id="q-help">For example, Schubert or Winterreise</p>
+        <div class="search-row">
+            <input type="search" class="input" id="id_q" name="q" value="{{ query }}" aria-describedby="q-help">
+            <button class="btn primary" type="submit">Search scores</button>
+        </div>
     </div>
-    <button class="btn primary" type="submit">Search scores</button>
 </form>
 
-<nav aria-label="Collections">
-    <p class="small"><b>Browse</b>
+<nav aria-label="Collections" class="collections">
+    <h2 class="collections-title">Browse</h2>
+    <ul>
     {% for name, count in collections %}
-        {% if name == collection and not query %}<span aria-current="page">{{ name }} ({{ count }})</span>{% else %}<a href="{% url 'find-a-score' %}?collection={{ name|urlencode }}">{{ name }} ({{ count }})</a>{% endif %}{% if not forloop.last %} &middot;{% endif %}
+        <li>{% if name == collection and not query %}<span aria-current="page">{{ name }} ({{ count }})</span>{% else %}<a href="{% url 'find-a-score' %}?collection={{ name|urlencode }}">{{ name }} ({{ count }})</a>{% endif %}</li>
     {% endfor %}
-    </p>
+    </ul>
 </nav>
 
+<div class="results">
 {% if query or collection %}
+<div class="results-head">
+<div class="results-title">
 <p id="search-status" tabindex="-1">
     {% if total %}
-        {% if query %}{{ total }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total }} score{{ total|pluralize }}.{% endif %}
-        {% if total > results|length %} Showing {{ first }} to {{ last }}.{% endif %}
+        {% if query %}{{ total_text }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total_text }} score{{ total|pluralize }}.{% endif %}
     {% else %}
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
     {% endif %}
 </p>
+{% if results and total > results|length %}<p class="pager-count">Scores {{ first }} to {{ last }} of {{ total_text }}. Sorted by composer's last name, then title</p>{% elif results and total %}<p class="pager-count">Sorted by composer's last name, then title</p>{% endif %}
+</div>
+{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" keys_only=True %}{% endif %}
+</div>
 <script>
-    document.getElementById("search-status").focus();
+    // The count is read first; the page stays at its top, so the search label shows.
+    document.getElementById("search-status").focus({ preventScroll: true });
 </script>
 {% else %}
 <h2 id="search-status">Scores to try</h2>
 {% endif %}
 
 {% if results %}
-<p class="small muted">A score opens as a talking score straight away. Change its wording under Options on its page.</p>
-<ol class="contents">
+<ol class="contents score-list">
     {% for item in results %}
     <li>
         <div class="result">
-            <a href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted">{% if item.composer %}{{ item.composer }} &middot; {% endif %}{% if item.set and item.set != item.title %}{{ item.set }} &middot; {% endif %}{{ item.collection }}{% if item.download %} &middot; <a href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}</span>
+            <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
+            <span class="small muted result-meta">{% if item.composer %}<span class="result-about">{{ item.composer }}</span><span class="visually-hidden">, </span>{% endif %}<span class="result-where">{% if item.set and item.set != item.title and item.set|lower not in item.collection|lower %}{{ item.set }}, {% endif %}{{ item.collection }}{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span></span>
         </div>
     </li>
     {% endfor %}
 </ol>
-{% if next_page or previous_page %}
-<nav aria-label="More results" class="row">
-    {% if previous_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ previous_page }}">Previous scores</a>{% endif %}
-    {% if next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next scores</a>{% endif %}
-</nav>
+{% if total and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages below the list" %}{% endif %}
 {% endif %}
-{% endif %}
+</div>
 
 {% if collection == shared_collection and not query %}
 <p class="small muted">Readers listed these talking scores themselves. To have one taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>

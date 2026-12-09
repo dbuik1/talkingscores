@@ -1,58 +1,66 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Privacy policy - Talking Scores{% endblock %}
 {% block meta-description %}What happens to a score file opened on this site, what is stored in the browser, and which cookies are set.{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head wide-lead">
     <h1>Privacy policy</h1>
-    <p class="lead">A score file you open here is kept on this site with its talking score, so the link keeps working. Nothing is listed publicly and nothing is shared.</p>
+    <p class="lead">A score file opened here is kept with its talking score until it is deleted by hand. To have a file deleted, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link. A talking score appears in Find a score only when its owner lists it.</p>
 </div>
 
-<div>
-    <details open>
+<div class="list-block">
+<div class="list-head"><button class="text-btn" type="button" data-expand-all="#privacy-sections" hidden>Open all</button></div>
+<div class="disclosures" id="privacy-sections">
+    <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Score files</h2></summary>
-        <div class="panel">
-            <p>A file you open here is saved with its talking score, its text and braille versions, and its playback audio. They are saved under a name made from the file itself. Only someone with the link can reach them. They are not listed on the site, and search engines are told not to list them.</p>
-            <p>Because the name comes from the file, anyone who opens the same file gets the same talking score. So someone who already has your file can reach its talking score.</p>
-            <p>Files are kept until someone deletes them by hand. Nothing is deleted automatically, so a link keeps working until old scores are cleared out.</p>
-            <p>Your file may be opened to find out why a score did not read correctly. It is not given to anyone else.</p>
+        <div class="disclosure-body prose">
+            <p>A file opened here is saved with its talking score, its text and braille versions, and its playback audio, under a name made from the file itself. Search engines are told not to list them.</p>
+            <p>Only someone with the link can reach a talking score, unless it is listed from the talking score page. A listed talking score appears in Find a score; its file does not.</p>
+            <p>Anyone who opens the same file gets the same talking score, so someone who already has the file can reach it.</p>
+            <p>A file may be opened to find out why its talking score did not read correctly. It is not given to anyone else.</p>
         </div>
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What the browser stores</h2></summary>
-        <div class="panel">
-            <p>Your text size, colours, playback settings and place in each score are saved in your browser, not on this site. They carry over from one score to the next on this device.</p>
-            <p>Your choices on the Options page are saved there too, so the next score starts with the same choices.</p>
+        <div class="disclosure-body prose">
+            <p>Text size, colours, playback settings and the place in each score are saved in the browser, not on this site. They carry over from one score to the next on this device.</p>
+            <p>Choices on the Options page are saved there too.</p>
             <p>Clearing the browser's site data removes them.</p>
         </div>
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Cookies</h2></summary>
-        <div class="panel">
+        <div class="disclosure-body prose">
             <p>Two cookies are set, both needed for the site to work:</p>
             <ul class="bullets">
-                <li><b>csrftoken</b> - checks that a form was sent from this site.</li>
-                <li><b>messages</b> - carries a message to the next page, such as why a file was not accepted. It is deleted once shown.</li>
+                <li><b>csrftoken</b>: checks that a form was sent from this site.</li>
+                <li><b>messages</b>: carries a message to the next page, such as why a file was not accepted. It is deleted once shown.</li>
             </ul>
-            <p>This site has no analytics and loads no scripts from other sites. Nothing here counts your visits or tracks you across sites.</p>
+            <p>This site has no analytics and loads no scripts from other sites.</p>
         </div>
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Email</h2></summary>
-        <div class="panel">
+        <div class="disclosure-body prose">
             <p>An email address sent to <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> is used to reply and for nothing else. An enquiry may be discussed with other people or published as an example, with nothing identifying who sent it.</p>
             <p><a href="{% url 'contact-us' %}">Contact</a></p>
         </div>
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Security</h2></summary>
-        <div class="panel">
-            {% if natural_voices %}<p>The natural voices for reading aloud are the one exception to what follows: when you press Download natural voices, the talking score page fetches the voice code from jsDelivr and the voice model from Hugging Face. The words being read stay in your browser.</p>{% endif %}
-            <p>Pages are sent over HTTPS. Each page tells your browser not to load anything from other sites. Uploads are checked for size and file type before they are read. This lowers the risk but cannot remove it: any file sent over the internet and stored online could be reached by someone who should not have it.</p>
+        <div class="disclosure-body prose">
+            {% if natural_voices %}<p>The natural voices for reading aloud are the one exception to what follows: after Download natural voices is pressed, the talking score page fetches the voice code from jsDelivr and the voice model from Hugging Face. The words being read stay in the browser.</p>{% endif %}
+            <p>Pages are sent over HTTPS. Each page tells the browser not to load anything from other sites. Uploads are checked for size and file type before they are read. Any file stored online can still be reached by someone who should not have it.</p>
             <p>The code this site runs is open source and can be read on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>.</p>
         </div>
     </details>
 </div>
+</div>
 {% endblock content %}
+
+{% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
+{% endblock %}

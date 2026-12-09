@@ -186,12 +186,12 @@ class AnalysePart:
         1.0: 'crotchets',
         0.75: 'dotted quavers',
         0.5: 'quavers',
-        0.375: 'dotted semi-quavers',
-        0.25: 'semi-quavers',
-        0.1875: 'dotted demi-semi-quavers',
-        0.125: 'demi-semi-quavers',
-        0.09375: 'dotted hemi-demi-semi-quavers',
-        0.0625: 'hemi-demi-semi-quavers',
+        0.375: 'dotted semiquavers',
+        0.25: 'semiquavers',
+        0.1875: 'dotted demisemiquavers',
+        0.125: 'demisemiquavers',
+        0.09375: 'dotted hemidemisemiquavers',
+        0.0625: 'hemidemisemiquavers',
         0.0: 'grace notes',
     }
 

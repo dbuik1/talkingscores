@@ -1,12 +1,12 @@
 {% extends "base_site.html" %}
 
-{% block title %}Library listing - Talking Scores{% endblock %}
+{% block title %}Who can find this score - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <h1>Library listing</h1>
-    <p class="lead">Choose who can find this talking score.</p>
+<div class="page-head">
+    <h1>Who can find this score</h1>
+    <p class="meta score-name"><b>{% if record.title %}{{ record.title }}{% else %}{% with filename=record.filename|default:"" %}{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}{% endwith %}{% endif %}</b>{% if record.composer %}, {{ record.composer }}{% endif %}</p>
 </div>
 
 {% if from_library %}
@@ -17,22 +17,49 @@
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% else %}
 {% if error %}
-<div class="callout error-callout" id="listing-error" tabindex="-1"><p><a href="#rights">{{ error }}</a></p></div>
-<script>document.getElementById("listing-error").focus();</script>
+<div class="callout error-callout" id="listing-error" tabindex="-1">
+    <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
+    <p><a href="#rights">{{ error }}</a></p>
+</div>
+<script>
+    (function () {
+        var summary = document.getElementById("listing-error");
+        summary.focus();
+        // A fragment link scrolls to the box without focusing it, so Space would not tick it.
+        summary.querySelector("a").addEventListener("click", function (event) {
+            var box = document.getElementById("rights");
+            if (!box) {
+                return;
+            }
+            event.preventDefault();
+            box.closest(".choice-sub").scrollIntoView({ block: "center" });
+            box.focus({ preventScroll: true });
+        });
+    })();
+</script>
 {% endif %}
-<form class="form" method="post">
+<form class="page-body form listing-form" method="post">
     {% csrf_token %}
-    <fieldset class="field">
-        <legend>Who can find it</legend>
-        <label class="check"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}> Private: only people with the link can open it</label>
-        <label class="check"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed: anyone can find it in Find a score</label>
+    <fieldset class="choices">
+        <legend>Listing</legend>
+        <label class="choice"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}><span class="choice-text"><span class="choice-name">Private</span><span class="hint">Only people with the link can open it</span></span></label>
+        <label class="choice"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}><span class="choice-text"><span class="choice-name">Listed</span><span class="hint">Anyone can find it in Find a score</span></span></label>
     </fieldset>
     {% if uploaded %}
-    <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
-    <p class="small muted" id="rights-hint">For example, it is out of copyright, or I wrote or arranged it. Needed to list an uploaded file; others can open the talking score, not the file</p>
+    <div class="choice-sub{% if error %} invalid{% endif %}">
+        {% if error %}<p class="error" id="rights-error">{{ error }}</p>{% endif %}
+        <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="{% if error %}rights-error {% endif %}rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
+        <p class="hint" id="rights-hint">Out of copyright, or written or arranged by me</p>
+    </div>
     {% endif %}
-    <button class="btn primary" type="submit">Save and go back</button>
+    <div class="submit-row">
+        <p class="hint" id="save-hint">Saving returns to the talking score</p>
+        <button class="btn primary" type="submit" aria-describedby="save-hint">Save and go back</button>
+    </div>
 </form>
-<p class="small muted">Saving takes you back to <a href="{{ link }}">the talking score</a>. To have a listed score taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
+<div class="page-note listing-note">
+    <p><a href="{{ link }}">Back to the talking score without saving</a></p>
+    <p>To have a listed score taken down, email its link to <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a></p>
+</div>
 {% endif %}
 {% endblock content %}

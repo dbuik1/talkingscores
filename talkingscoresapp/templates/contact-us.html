@@ -4,31 +4,23 @@
 {% block meta-description %}How to report a score that does not read correctly, or ask a question about Talking Scores.{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head">
     <h1>Contact</h1>
-    <p class="lead">Send questions, problems and ideas to one email address.</p>
 </div>
 
-<p class="callout"><a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a></p>
-
-<div>
-    <details>
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Reporting a score</h2></summary>
-        <div class="panel">
-            <p>To report a score that reads wrongly, include:</p>
-            <ul class="bullets">
-                <li>The MusicXML file itself, attached.</li>
-                <li>The bar number, and what the talking score says about it.</li>
-                <li>What the bar actually contains.</li>
-                <li>The program that made the file, such as MuseScore.</li>
-            </ul>
-        </div>
-    </details>
-    <details>
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Your email</h2></summary>
-        <div class="panel">
-            <p>Your email address is used only to reply to your message. It is not shared or added to a mailing list.</p>
-        </div>
-    </details>
+<div class="page-body contact">
+    <div class="contact-key">
+        <p class="hint" id="contact-hint">Opens an email to <span class="contact-address">contact@davidbuik.com</span>, and the sender's address is used only to reply</p>
+        <a class="btn primary" href="mailto:contact@davidbuik.com" aria-describedby="contact-hint"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 6h17v12h-17zM3.5 6.5l8.5 7 8.5-7"></path></svg>Email Talking Scores</a>
+    </div>
+    <div class="contact-report prose">
+        <h2 id="reporting-a-score">When reporting a score, include</h2>
+        <ul class="bullets">
+            <li>The MusicXML file, attached</li>
+            <li>The bar number, and what the talking score says about it</li>
+            <li>What the bar contains</li>
+            <li>The program that made the file, such as MuseScore</li>
+        </ul>
+    </div>
 </div>
 {% endblock content %}

@@ -1,17 +1,25 @@
 {% extends "base_site.html" %}
 
-{% block title %}The talking score could not be created - Talking Scores{% endblock %}
+{% block title %}The talking score could not be made - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <h1>The talking score could not be created</h1>
-    <p class="lead">Talking Scores opened <b>{{ filename }}</b> but could not finish writing out the bars.</p>
+<div class="page-head">
+    <h1>The talking score could not be made</h1>
+    <p class="lead">Talking Scores opened <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b> but could not finish writing out the bars.</p>
 </div>
 
-<div class="actions">
-    <a class="btn primary" href="{% url 'index' %}">Open a different score</a>
+<div class="page-body next">
+    <div class="next-head">
+        <h2 class="next-step">Export the score again as uncompressed MusicXML</h2>
+        <ul class="bullets next-how">
+            <li>In MuseScore, choose File, Export, then MusicXML, uncompressed (.musicxml)</li>
+            <li>In Sibelius or Dorico, export as MusicXML and choose uncompressed</li>
+        </ul>
+    </div>
+    <a class="btn primary" href="{% url 'index' %}">Open the new file</a>
+    <p class="hint">To report this problem, email the file to {% with subject="Talking score could not be made from "|add:filename %}<a href="mailto:contact@davidbuik.com?subject={{ subject|urlencode:"" }}">contact@davidbuik.com</a>{% endwith %}</p>
 </div>
 
-<p class="small muted">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
+<p class="page-note">Or <a href="{% url 'find-a-score' %}">find a score in the library</a></p>
 {% endblock content %}

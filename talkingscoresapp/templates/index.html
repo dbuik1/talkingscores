@@ -1,74 +1,244 @@
 {% extends "base_site.html" %}
+{% load static %}
 
-{% block title %}Talking Scores - sheet music in words, bar by bar{% endblock %}
-{% block meta-description %}Sheet music written out in words for blind and partially sighted musicians. Read each bar with a screen reader, a braille display or large text, and play any bar to hear it.{% endblock %}
+{% block title %}Talking Scores: sheet music as text, with playback{% endblock %}
+{% block meta-description %}Turn a MusicXML file into text, bar by bar, and play any bar to hear it.{% endblock %}
+
+{% block site_messages %}{% if not upload_errors %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block content %}
-<div>
-    <h1>Sheet music in words, bar by bar</h1>
-    <p class="lead">Talking Scores writes out sheet music in words, for blind and partially sighted musicians. Read each bar with a screen reader, a braille display or large text, and play any bar to hear it.</p>
-</div>
-
-{% if reads_images %}
-<p class="callout" id="file-rules">Open a <strong>MusicXML file</strong> (.musicxml, .xml or .mxl) up to 10 MB, or <strong>a PDF or photo of printed music</strong> (.pdf, .png or .jpg) up to 20 MB. Your file stays on this site and is not shared.</p>
-{% else %}
-<p class="callout" id="file-rules">Open a <strong>MusicXML file</strong>: a file ending in .musicxml, .xml or .mxl, up to 10 MB. Your file stays on this site and is not shared.</p>
-{% endif %}
-
-<form id="open" class="form" action="{% url 'index' %}" method="post" enctype="multipart/form-data">
-    {% csrf_token %}
-    <div class="field" id="file-field">
-        <label for="id_filename">Score file</label>
-        <input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}" aria-describedby="file-rules">
-        <p class="small muted" id="file-drop-hint" aria-hidden="true">Or drag the file here</p>
-        <p class="small" id="file-drop-status" aria-live="polite" hidden></p>
+<div class="home">
+    <div class="home-intro">
+        <h1 id="open-title">Make a talking score</h1>
+        <p class="lead">Turn a MusicXML file into a talking score: the music written out bar by bar, with playback.</p>
     </div>
-    <details class="plain">
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Or paste a link</h2></summary>
-        <div class="field" style="padding: 12px 0 8px;">
-            <label for="id_url">Link to a MusicXML file</label>
-            <input type="url" class="input" id="id_url" name="url" aria-describedby="url-help">
-            <p class="small muted" id="url-help">A link straight to the file, or to its page on GitHub</p>
-        </div>
-    </details>
-    <button class="btn primary" type="submit" id="open-submit">Open score</button>
-</form>
 
-<p class="small muted">No file yet? <a href="{% url 'find-a-score' %}">Find a free score</a>, or open an example: {% for example in examples %}<a href="{% url 'library-score' example.id %}">{{ example.label }}</a>{% if forloop.revcounter > 2 %}, {% elif forloop.revcounter == 2 %} or {% endif %}{% endfor %}.</p>
+    <form id="open" class="open-card" action="{% url 'index' %}" method="post" enctype="multipart/form-data" aria-labelledby="open-title">
+        {% csrf_token %}
+        <div class="open-body">
+            {% if upload_errors %}
+            <div class="callout error-callout" id="upload-problem" tabindex="-1">
+                <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
+                <ul class="error-list">
+                    {% for message in messages %}
+                    <li>{% if message.extra_tags == "url" %}<a href="#id_url">{{ message }}</a>{% elif message.extra_tags == "filename" %}<a href="#id_filename">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+            <script>
+                // Focus moves to the summary so a screen reader reads it first; each
+                // link then moves focus to the field it names.
+                (function () {
+                    var summary = document.getElementById("upload-problem");
+                    summary.addEventListener("click", function (event) {
+                        var link = event.target.closest("a[href^='#id_']");
+                        if (!link) {
+                            return;
+                        }
+                        var target = document.getElementById(link.getAttribute("href").slice(1));
+                        if (target) {
+                            event.preventDefault();
+                            target.focus();
+                        }
+                    });
+                    summary.focus();
+                })();
+            </script>
+            {% endif %}
+            <div class="field{% if upload_errors.filename %} invalid{% endif %}" id="file-field">
+                <label for="id_filename">{% if reads_images %}Score file{% else %}MusicXML file{% endif %}</label>
+                {% if upload_errors.filename %}<p class="field-status error" id="file-error"><span class="visually-hidden">Error: </span>{{ upload_errors.filename }}</p>{% endif %}
+                <div class="dropzone">
+                    <label class="file-key"><input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>Choose a file</label>
+                    <div class="drop-text">
+                        <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
+                        {% if reads_images %}
+                        <p class="hint" id="file-rules">MusicXML up to 10&nbsp;MB, or a PDF or photo of printed music up to 20&nbsp;MB</p>
+                        {% else %}
+                        <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10&nbsp;MB</p>
+                        {% endif %}
+                    </div>
+                    <span class="file-name" id="file-name" aria-hidden="true"></span>
+                </div>
+                <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
+            </div>
+            <details class="plain"{% if upload_errors.url %} open{% endif %}>
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><span class="summary-link">Use a link instead</span></summary>
+                <div class="field{% if upload_errors.url %} invalid{% endif %}">
+                    <label for="id_url">Link to a MusicXML file</label>
+                    <p class="hint" id="url-help">A link straight to the file, or to its page on GitHub</p>
+                    {% if upload_errors.url %}<p class="field-status error" id="url-error"><span class="visually-hidden">Error: </span>{{ upload_errors.url }}</p>{% endif %}
+                    <input type="url" class="input" id="id_url" name="url"{% if upload_errors.url %} aria-describedby="url-help url-error" aria-invalid="true"{% else %} aria-describedby="url-help"{% endif %}>
+                </div>
+            </details>
+            <div class="submit-row">
+                <button class="btn primary" type="submit" id="open-submit">Make talking score</button>
+                <p class="hint" id="open-status" aria-live="polite"></p>
+            </div>
+        </div>
+    </form>
 
-<div>
-    <details>
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Where to find a MusicXML file</h2></summary>
-        <div class="panel">
-            <p>Many score websites let you download a score as a MusicXML file.</p>
-            <ul class="bullets">
-                <li><a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> has the most scores. Open a score, choose Download, then MusicXML. A free account is needed, and some scores need a paid plan.</li>
-                <li><a href="{% url 'find-a-score' %}">Find a score</a> on this site has over 2,000 free scores that open here directly: piano pieces, songs, string quartets and Bach chorales.</li>
-                <li><a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a> has choral music. Look for MusicXML in the list of files for each edition.</li>
-            </ul>
-            <p>If you write music in a program such as MuseScore, Sibelius or Dorico, choose File, then Export, then MusicXML.</p>
-            {% if reads_images %}
-            <p class="small muted">A PDF or photo of printed music opens here too. It is read by a scanning program, which can misread some notes, so the talking score may not match the printed page.</p>
-            {% else %}
-            <p class="small muted">A free program such as <a href="https://audiveris.github.io/audiveris/" rel="noopener noreferrer">Audiveris</a> can turn a PDF into MusicXML. It can misread some notes, so the talking score may not match the printed page.</p>
-            {% endif %}
+    {% if example %}
+    <section class="example" id="example" aria-labelledby="example-title" data-bpm="{{ example.tempo_bpm }}">
+        <div class="section-head">
+            <h2 id="example-title">Example: {{ example.title }}</h2>
+            <p class="hint">The first two bars; mid is the octave from middle C, high the octave above</p>
         </div>
-    </details>
-    <details>
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What a talking score includes</h2></summary>
-        <div class="panel">
-            <p>Each bar is written out in words: its notes, rests, rhythms, dynamics and repeats. You choose how it is worded. You can play any bars or the whole score, and download the talking score as a web page, plain text or braille.</p>
-            {% if reads_images %}
-            <p>A PDF or photo of printed music is read into MusicXML first, and the talking score says so at the top. It cannot read handwritten music. Lyrics, chord symbols and figured bass are included only when the file has them.</p>
-            {% else %}
-            <p>It cannot open a PDF, a photo or a scan. Lyrics, chord symbols and figured bass are included only when the file has them.</p>
-            {% endif %}
+        {% if example.audio %}
+        <div class="example-actions">
+            <p class="status" id="example-status" aria-live="polite"></p>
+            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
+            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
         </div>
-    </details>
+        {% endif %}
+        <div class="example-parts">
+            {% for part in example.parts %}
+            <div class="example-part">
+                <h3>{{ part.name }}</h3>
+                <div class="example-bars">
+                    {% for bar in part.bars %}
+                    <div class="example-bar bar-frame{% if forloop.last %} double-end{% endif %}">
+                        <h4><span class="bar-word">{{ bar.label_parts.word }}</span> <span class="bar-number">{{ bar.label_parts.number }}</span></h4>
+                        <p class="bar-words{% if "Same rhythm as" in bar.text %} simile{% endif %}">{% for run in bar.runs %}{% if run.beat %}<b>{{ run.text }}</b>{% else %}{{ run.text }}{% endif %}{% endfor %}</p>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <p class="example-next"><a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a></p>
+        {% if example.audio %}
+        <script>
+            // The clip is fetched and decoded with Web Audio: the content security
+            // policy allows a fetch from this site but no audio element. Nothing is
+            // fetched until the first press. Where Web Audio is missing, or the clip
+            // cannot be fetched or decoded, the download link stays in its place.
+            // While the clip plays, the bars carry the sounding mark.
+            (function () {
+                var section = document.getElementById("example");
+                var button = document.getElementById("example-play");
+                var link = document.getElementById("example-download");
+                var status = document.getElementById("example-status");
+                var AudioContextClass = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContextClass || !window.fetch || !window.Promise) {
+                    return;
+                }
+                var label = button.querySelector(".label");
+                var playLabel = label.textContent;
+                var context = null;
+                var clip = null;
+                var source = null;
+                var playing = false;
+
+                function settle(said) {
+                    status.textContent = (typeof said === "string" ? said : "Playback finished. ") + "Bars 1 and 2 ready to play.";
+                    playing = false;
+                    source = null;
+                    section.classList.remove("sounding");
+                    button.classList.remove("sounding");
+                    label.textContent = playLabel;
+                }
+
+                function load() {
+                    if (clip) {
+                        return Promise.resolve(clip);
+                    }
+                    return fetch(button.getAttribute("data-src"))
+                        .then(function (response) {
+                            if (!response.ok) {
+                                throw new Error("HTTP " + response.status);
+                            }
+                            return response.arrayBuffer();
+                        })
+                        .then(function (data) {
+                            return new Promise(function (resolve, reject) {
+                                context.decodeAudioData(data, resolve, reject);
+                            });
+                        })
+                        .then(function (decoded) {
+                            clip = decoded;
+                            return clip;
+                        });
+                }
+
+                button.addEventListener("click", function () {
+                    if (playing) {
+                        if (source) {
+                            source.onended = null;
+                            source.stop();
+                        }
+                        settle("Playback stopped. ");
+                        return;
+                    }
+                    context = context || new AudioContextClass();
+                    context.resume();
+                    playing = true;
+                    section.classList.add("sounding");
+                    button.classList.add("sounding");
+                    label.textContent = "Stop playback";
+                    status.textContent = "Playing bars 1 and 2.";
+                    load().then(function (decoded) {
+                        if (!playing) {
+                            return;
+                        }
+                        source = context.createBufferSource();
+                        source.buffer = decoded;
+                        source.connect(context.destination);
+                        source.onended = settle;
+                        source.start();
+                    }).catch(function () {
+                        settle();
+                        status.textContent = "This browser cannot play the clip. Download it to hear it.";
+                        button.hidden = true;
+                        link.hidden = false;
+                        link.focus();
+                    });
+                });
+
+                button.hidden = false;
+                link.hidden = true;
+                status.textContent = "Bars 1 and 2 ready to play.";
+            })();
+        </script>
+        {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="more" aria-labelledby="more-title">
+        <div class="list-head">
+            <h2 id="more-title">More scores and help</h2>
+            <button class="text-btn" type="button" data-expand-all="#home-references" hidden>Open all</button>
+        </div>
+        <div class="references disclosures" id="home-references">
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>What a talking score includes</h3></summary>
+                <p>Notes, rests, rhythm, dynamics and repeats for every bar. It downloads as a web page, a text file or braille.</p>
+            </details>
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Getting a MusicXML file</h3></summary>
+                <p>Download one from <a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> or <a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a>, or open one from <a href="{% url 'find-a-score' %}">Find a score</a>. MuseScore, Sibelius and Dorico export it from File, Export.</p>
+            </details>
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Limits</h3></summary>
+                {% if reads_images %}
+                <p>Handwritten music cannot be read. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
+                {% else %}
+                <p>PDFs and scans have to be converted to MusicXML first. Lyrics and chord symbols appear only when the file includes them.</p>
+                {% endif %}
+            </details>
+        </div>
+        <ul class="link-list">
+            {% for entry in examples %}{% if entry.id != example.entry_id %}
+            <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{{ entry.title }}</span>{% if entry.composer %}<span class="link-composer"><span class="visually-hidden">, </span>{{ entry.composer.split|last }}</span>{% endif %}</a></li>
+            {% endif %}{% endfor %}
+            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: {{ library_size }} free scores</span></a></li>
+        </ul>
+    </section>
 </div>
 {% endblock content %}
 
 {% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
 <script>
     // Progressive enhancement: the file input above works with a click and a
     // keyboard with no script at all. This only adds a second way to fill it.
@@ -84,10 +254,33 @@
             return dot === -1 ? "" : name.slice(dot).toLowerCase();
         }
 
+        var serverError = document.getElementById("file-error");
+        var fileName = document.getElementById("file-name");
+
+        function showName() {
+            fileName.textContent = input.files && input.files.length ? input.files[0].name : "";
+        }
+
+        function markInvalid(isInvalid) {
+            field.classList.toggle("invalid", isInvalid);
+            input.setAttribute("aria-describedby", isInvalid ? "file-rules file-drop-status" : "file-rules");
+            if (isInvalid) {
+                input.setAttribute("aria-invalid", "true");
+            } else {
+                input.removeAttribute("aria-invalid");
+            }
+        }
+
         function showStatus(text, isError) {
+            if (serverError) {
+                serverError.hidden = true;
+            }
             status.textContent = text;
             status.hidden = false;
             status.classList.toggle("error", isError);
+            // A chosen file's name already shows beside the key, so only a screen reader hears it again.
+            status.classList.toggle("visually-hidden", !isError);
+            markInvalid(isError);
         }
 
         ["dragenter", "dragover"].forEach(function (eventName) {
@@ -104,7 +297,12 @@
         });
 
         input.addEventListener("change", function () {
+            showName();
             status.hidden = true;
+            if (serverError) {
+                serverError.hidden = true;
+            }
+            markInvalid(false);
         });
 
         field.addEventListener("drop", function (event) {
@@ -129,8 +327,28 @@
                 // leaves the field empty; the file is then chosen the usual way.
                 return;
             }
+            showName();
             showStatus(file.name + " chosen", false);
             submit.focus();
+        });
+
+        // A linked file is fetched before the next page loads, which can take some
+        // seconds, so a second press is ignored and the wait is announced.
+        var form = document.getElementById("open");
+        var openStatus = document.getElementById("open-status");
+        form.addEventListener("submit", function (event) {
+            if (submit.getAttribute("aria-disabled") === "true") {
+                event.preventDefault();
+                return;
+            }
+            submit.setAttribute("aria-disabled", "true");
+            openStatus.textContent = "Opening the score";
+        });
+        // A page restored from the back button keeps its last state, so it is reset.
+        window.addEventListener("pageshow", function () {
+            showName();
+            submit.removeAttribute("aria-disabled");
+            openStatus.textContent = "";
         });
     })();
 </script>

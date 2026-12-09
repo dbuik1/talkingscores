@@ -11,7 +11,7 @@ from talkingscoresapp import models as score_models
 from talkingscoresapp import views as views_module
 import requests
 from talkingscoresapp.management.commands import cleanup_media
-from jinja2 import Environment, FileSystemLoader
+from lib.talkingscoreslib import reader_environment
 from unittest.mock import patch, Mock
 from io import StringIO
 import tempfile
@@ -128,6 +128,12 @@ class BasicFunctionalityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Talking Scores')
 
+    def test_the_home_page_heading_names_the_task_and_labels_the_form(self):
+        content = self.client.get(reverse('index')).content.decode("utf-8")
+        self.assertIn('<h1 id="open-title">Make a talking score</h1>', content)
+        self.assertIn('aria-labelledby="open-title"', content)
+        self.assertEqual(content.count("Make a talking score</h"), 1)
+
     def test_railway_hosts_are_allowed(self):
         self.assertIn(".up.railway.app", score_settings.ALLOWED_HOSTS)
         self.assertIn(".railway.app", score_settings.ALLOWED_HOSTS)
@@ -180,15 +186,16 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse("index"))
         content = response.content.decode("utf-8")
 
-        # The file rules sit above the control they govern, not under it.
-        self.assertLess(content.index("up to 10 MB"), content.index('type="file"'))
+        # The file rules sit inside the drop zone, under the line beside the key.
+        zone = content[content.index('class="dropzone"'):content.index('id="file-drop-status"')]
+        self.assertLess(zone.index('id="file-drop-hint"'), zone.index("up to 10&nbsp;MB"))
         # The rules are attached to the control, so they are read out with it.
         self.assertIn('aria-describedby="file-rules"', content)
         # Dragging a file needs a mouse, so its hint is kept from screen readers.
         self.assertIn('id="file-drop-hint" aria-hidden="true"', content)
         self.assertIn('id="file-rules"', content)
         self.assertIn('accept=".xml,.musicxml,.mxl"', content)
-        self.assertIn("Open score", content)
+        self.assertIn("Make talking score", content)
 
     def test_site_shell_reads_the_stored_colours_before_the_page_paints(self):
         response = self.client.get(reverse("index"))
@@ -216,19 +223,58 @@ class BasicFunctionalityTests(TestCase):
     def test_home_page_leads_with_where_to_find_a_musicxml_file(self):
         response = self.client.get(reverse('index'))
 
-        self.assertContains(response, 'Where to find a MusicXML file')
-        self.assertContains(response, 'Find a free score')
-        self.assertNotContains(response, 'Example scores')
+        self.assertContains(response, 'Getting a MusicXML file')
+        # The homepage and Find a score print the same count, grouped by thousands.
+        from talkingscoresapp import library
+        size = f"{library.size():,}"
+        self.assertContains(response, f'Find a score: {size} free scores')
+        self.assertContains(self.client.get(reverse('find-a-score')), f'{size} free scores')
+
+    def test_header_marks_the_page_the_reader_is_on(self):
+        content = self.client.get(reverse('change-log')).content.decode("utf-8")
+        self.assertIn('href="/change-log" aria-current="page"', content)
+        self.assertNotIn('href="/find-a-score" aria-current', content)
+        self.assertNotIn('aria-current', self.client.get(reverse('index')).content.decode("utf-8"))
+
+    def test_change_log_opens_on_the_newest_month_only(self):
+        content = self.client.get(reverse('change-log')).content.decode("utf-8")
+        import re
+        rows = re.findall(r'<details class="year[^"]*" id="[^"]+"( open)?>\s*<summary>.*?<h2>([^<]+)</h2>', content)
+        self.assertEqual(rows[0], (' open', 'November 2026'))
+        self.assertTrue(all(not opened for opened, _ in rows[1:]))
+        self.assertIn('October 2026', content[content.index('id="changes-2026"'):])
+        self.assertLess(content.index('What it handles today'), content.index('November 2026'))
+        # The intro line sits under the page heading; Open all has the row above
+        # the list to itself and opens every row of the one list.
+        self.assertLess(content.index('class="lead"'), content.index('class="list-head"'))
+        head = content[content.index('class="list-head"'):content.index('id="changelog-list"')]
+        self.assertNotIn('class="lead"', head)
+        self.assertIn('data-expand-all="#changelog-list" hidden>Open all</button>', head)
+        self.assertLess(content.index('id="changelog-list"'), content.index('What it handles today'))
 
     def test_change_log_loads(self):
         response = self.client.get(reverse('change-log'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Change log')
 
+    def test_midi_play_key_draws_the_score_page_glyphs_and_keeps_its_words_in_a_label(self):
+        content = self.client.get("/midi-player").content.decode("utf-8")
+        key = content[content.index('id="midi-play"'):]
+        key = key[:key.index("</button>")]
+        self.assertIn('<svg class="when-idle"', key)
+        self.assertIn('<svg class="when-sounding"', key)
+        self.assertEqual(key.count('aria-hidden="true"'), 2)
+        self.assertIn('<span class="label">Play</span>', key)
+
     def test_contact_us_loads(self):
         response = self.client.get(reverse('contact-us'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'contact@davidbuik.com')
+
+    def test_contact_hint_sits_above_the_key_it_describes(self):
+        content = self.client.get(reverse('contact-us')).content.decode("utf-8")
+
+        self.assertLess(content.index('id="contact-hint"'), content.index('aria-describedby="contact-hint"'))
 
     def test_privacy_page_describes_what_the_site_actually_stores(self):
         """The page names the cookies that are set, so it has to track the code."""
@@ -240,6 +286,10 @@ class BasicFunctionalityTests(TestCase):
         for cookie in ("csrftoken", "messages"):
             self.assertIn(cookie, content)
         self.assertNotIn("Google Analytics", content)
+        # Five sections fold away, so one key opens or closes them all.
+        self.assertIn('data-expand-all="#privacy-sections"', content)
+        self.assertIn('id="privacy-sections"', content)
+        self.assertIn("js/expand-all.js", content)
 
     def test_no_page_claims_an_analytics_cookie_that_is_never_set(self):
         """Nothing on the site loads analytics, so no cookie of that name exists."""
@@ -308,8 +358,25 @@ class ErrorPageTests(TestCase):
         response = Client().get(reverse("error", kwargs={"id": VALID_ID, "filename": "score.musicxml"}))
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Open a different score")
+        self.assertContains(response, "Open the new file")
         self.assertNotContains(response, "<form")
+
+
+class WaitingPageTests(TestCase):
+    """The waiting pages draw moving bars that screen readers skip and the script reveals."""
+
+    def test_each_waiting_page_has_a_hidden_activity_figure(self):
+        from django.template.loader import render_to_string
+        pages = (
+            ("processing.html", {"id": VALID_ID, "filename": "score.musicxml"}, "processing"),
+            ("reading.html", {"id": VALID_ID, "name": "page.png"}, "reading"),
+        )
+        for template, context, prefix in pages:
+            html = render_to_string(template, context)
+            self.assertIn(f'<div class="wait-bars" id="{prefix}-bars" aria-hidden="true" hidden>', html)
+            self.assertEqual(html.count("<span></span>"), 4)
+            self.assertIn(f"getElementById('{prefix}-bars').hidden = false", html)
+            self.assertIn(f"getElementById('{prefix}-bars').hidden = true", html)
 
 
 class SubmissionFormTests(TestCase):
@@ -571,7 +638,7 @@ class DownloadTests(TestCase):
         self.assertIn("score-bars-1-to-1000.mid", response["Content-Disposition"])
 
     def test_export_template_omits_download_and_midi_controls(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -593,7 +660,7 @@ class DownloadTests(TestCase):
         self.assertIn("/* reader */", html)
         self.assertIn("Print every bar", html)
     def test_export_template_can_inline_css(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -603,7 +670,7 @@ class DownloadTests(TestCase):
         self.assertIn("body { color: red; }", html)
         self.assertNotIn("static/css/score.css", html)
     def test_live_template_uses_static_css_path(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context())
@@ -1039,7 +1106,7 @@ class CacheAndMaintenanceTests(TestCase):
                         with self.assertRaises(ValueError):
                             score.html(force_refresh=True, raise_errors=True)
 
-                        self.assertIn("The talking score could not be created", score.html(force_refresh=True))
+                        self.assertIn("The talking score could not be made", score.html(force_refresh=True))
 
     @patch("talkingscoresapp.models.socket.getaddrinfo", return_value=PUBLIC_ADDRINFO)
     @patch("talkingscoresapp.models.Music21TalkingScore")
@@ -1737,7 +1804,7 @@ class ReviewedEngineTests(TestCase):
         # The style choice is the page; the wording details are folded away after it.
         first_disclosure = content.index("<details")
         self.assertLess(content.index('name="style"'), first_disclosure)
-        self.assertIn("Create talking score", content)
+        self.assertIn("Make talking score", content)
 
         # Before the details the options form posts only the style and whether it
         # was customised; the text size controls belong to a form of their own.
@@ -2120,6 +2187,20 @@ class ReviewedEngineTests(TestCase):
         marked = self._score_of_bars([[tempo.MetronomeMark(number=96)] + [note.Note("C4") for _ in range(4)]])
         score = Music21TalkingScore(self._score_path(marked), settings=RenderSettings.for_style("plain"))
         self.assertEqual(score.get_initial_tempo(), "96 crotchet beats a minute")
+        playback_only = tempo.MetronomeMark(numberSounding=72)
+        self.assertEqual(score.describe_tempo(playback_only), "72 crotchet beats a minute")
+
+    def test_a_bar_lists_one_tempo_and_prefers_the_written_mark(self):
+        from music21 import note, tempo
+        score = self._score_of_bars([[note.Note("C4") for _ in range(4)] for _ in range(2)])
+        bar_two = score.parts[0].getElementsByClass("Measure")[1]
+        bar_two.insert(0, tempo.MetronomeMark(numberSounding=66))
+        bar_two.insert(2, tempo.MetronomeMark(text="Lento", number=40))
+        bar_two.insert(3, tempo.MetronomeMark(numberSounding=30))
+        text = self._text(score, {"style": "standard"})
+        changes = [line for line in text.splitlines() if line.startswith("Tempo") and "from bar" in line]
+        self.assertEqual(changes, ["Tempo 40 crotchet beats a minute from bar 2"])
+        self.assertIn("Time signature: 4/4", text)
 
     def test_braille_octave_marks_count_letter_steps(self):
         from lib.description import DescriptionBuilder
@@ -2209,7 +2290,7 @@ class ReaderPageTests(TestCase):
                             web_path="/midis/x/y.musicxml", options_url="/score_options/x/y.musicxml")
         toolbar = html[html.index('id="toolbar"'):html.index('id="reader-live"')]
         self.assertEqual(re.findall(r'<button[^>]*id="([^"]+)"', toolbar),
-                         ["previous-group", "next-group", "read-aloud", "play-group", "play-whole-score"])
+                         ["previous-group", "next-group", "play-group", "read-aloud", "play-whole-score"])
         self.assertNotIn("<select", toolbar)
         self.assertNotIn("<input", toolbar)
         # The bar box, the group size and the speed sit behind the folded panels.
@@ -2219,6 +2300,32 @@ class ReaderPageTests(TestCase):
         self.assertEqual(re.findall(r'<details id="([^"]+)" name="reader-panels"', html),
                          ["go-to", "settings", "about", "download"])
         self.assertNotRegex(html, r"<summary>[^<]*(<svg.*?</svg>)?\s*<h2")
+
+    def test_stop_playback_has_a_foot_bar_after_the_score_only_where_music_plays(self):
+        html = self._render(self._formatter({"style": "standard"}), web_path="/midis/x/y.musicxml")
+        self.assertIn('<div class="stop-bar" id="stop-bar" hidden><button class="btn primary" type="button" id="stop-bar-key">', html)
+        self.assertGreater(html.index('id="stop-bar"'), html.index("</main>"))
+        self.assertIn("Stop playback</button>", html)
+
+        env = reader_environment(autoescape=False)
+        silent = env.get_template("talkingscore.html").render(reader_context(
+            score_data={"key": "Score", "firstBar": 1, "firstNumberedBar": 1, "lastBar": 8, "totalBars": 8,
+                        "pickupBar": None, "barsPerGroup": 2, "groupSizes": [1, 2, 4, 8], "midi": None}))
+        self.assertNotIn('id="stop-bar"', silent)
+
+    def test_the_facts_line_has_no_break_between_items(self):
+        html = self._render(self._formatter({"style": "standard"}), web_path="/midis/x/y.musicxml")
+        meta = html[html.index('<ul class="meta">'):]
+        meta = meta[:meta.index("</ul>")]
+        self.assertGreaterEqual(meta.count("<li"), 2)
+        self.assertNotRegex(meta, r"</li>\s+<li")
+
+    def test_a_bar_or_catalogue_number_stays_on_the_line_of_its_word(self):
+        from lib.talkingscoreslib import keep_number
+        self.assertEqual(keep_number("Same rhythm as bar 12"), "Same rhythm as bar 12")
+        self.assertEqual(keep_number("Prelude in C major, BWV 846"), "Prelude in C major, BWV 846")
+        self.assertEqual(keep_number("Sonata, Op. 27 No. 2"), "Sonata, Op. 27 No. 2")
+        self.assertEqual(keep_number("barcarolle 3"), "barcarolle 3")
 
     @override_settings(NATURAL_VOICES=False)
     def test_the_natural_voices_are_offered_only_when_the_site_turns_them_on(self):
@@ -2258,6 +2365,14 @@ class ReaderPageTests(TestCase):
         self.assertIn('<div class="bar" id="bar-1" data-bar="1"', html)
         self.assertIn("<small>Bar</small> 1</h3>", html)
         self.assertNotIn("group-toggle", html)           # the script builds the group buttons
+        # Open all sits above the groups, hidden until the script wires it.
+        self.assertIn('id="open-all-groups" aria-controls="score" aria-expanded="false" hidden>Open all</button>', html)
+        self.assertLess(html.index('id="open-all-groups"'), html.index('id="score"'))
+        # Play this group is the one primary key; no keyboard drawing is left in the header.
+        self.assertIn('class="btn primary" type="button" id="play-group"', html)
+        self.assertIn('class="btn" type="button" id="read-aloud"', html)
+        self.assertNotIn("keystrip", html)
+        self.assertNotIn("brand-mark", html)
         self.assertIn('href="/score_options/x/y.musicxml"', html)
         self.assertIn('src="/static/js/player.js" defer', html)
         self.assertIn("Metronome click", html)
@@ -2315,6 +2430,8 @@ class ReaderPageTests(TestCase):
         formatter.score.selected_instruments = [1, 2, 3, 4, 5, 6, 7]
         line = formatter._meta_line()
         self.assertEqual(line[-6:], ["Flute", "Oboe", "Horn", "Cello", "and 1 more", "25 bars"])
+        self.assertIn(formatter.score.get_initial_time_signature_as_written(), line)
+        self.assertRegex(formatter.score.get_initial_time_signature_as_written(), r"^\d+/\d+ time$")
         formatter.score.selected_instruments = [4]
         self.assertEqual(formatter._meta_line()[-2:], ["Oboe", "25 bars"])
 
@@ -2346,7 +2463,7 @@ class ReaderPageTests(TestCase):
         self.assertEqual(data["lastBar"], data["firstBar"])
 
     def test_a_score_with_no_bars_says_so(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")), autoescape=True)
+        env = reader_environment()
         html = env.get_template("talkingscore.html").render(reader_context())
         self.assertIn("No bars could be read from this file.", html)
         self.assertNotIn('id="toolbar"', html)
@@ -3129,6 +3246,19 @@ class FindAScorePageTests(TestCase):
 
         self.assertContains(response, "Erlkönig")
 
+    def test_a_search_moves_focus_to_the_count_without_scrolling(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "bach"})
+
+        # A scroll to the count would open a narrow window part way down the form.
+        self.assertContains(response, 'getElementById("search-status").focus({ preventScroll: true })')
+
+    def test_the_next_page_key_does_not_take_the_next_class(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "bach"})
+
+        # pages.css draws .next as a block with a rule above it.
+        self.assertContains(response, 'class="btn pager-next"')
+        self.assertNotContains(response, 'class="btn next"')
+
     def test_a_nonsense_query_shows_the_no_match_text(self):
         response = self.client.get(reverse("find-a-score"), {"q": "zzznosuchscoreexists"})
 
@@ -3150,10 +3280,36 @@ class FindAScorePageTests(TestCase):
         second = self.client.get(reverse("find-a-score"), {"collection": "Bach chorales", "page": "2"})
 
         self.assertEqual(len(first.context["results"]), 50)
-        self.assertContains(first, "Showing 1 to 50")
-        self.assertContains(first, "Next scores")
-        self.assertContains(second, "Showing 51 to 100")
-        self.assertContains(second, "Previous scores")
+        total = first.context["total_text"]
+        # The pager is the same above and below the list.
+        self.assertContains(first, "Scores 1 to 50 of " + total, count=2)
+        self.assertContains(first, "Next: scores 51 to 100", count=2)
+        self.assertNotContains(first, "Previous: scores")
+        self.assertContains(second, "Scores 51 to 100 of " + total, count=2)
+        self.assertContains(second, "Previous: scores 1 to 50", count=2)
+        self.assertContains(second, "Next: scores 101 to 150", count=2)
+
+    def test_results_are_in_the_order_the_page_states(self):
+        from talkingscoresapp.views import by_composer
+        response = self.client.get(reverse("find-a-score"), {"collection": "Piano"})
+
+        results = list(response.context["results"])
+        self.assertEqual(results, sorted(results, key=by_composer))
+        self.assertContains(response, "Sorted by composer's last name, then title")
+
+    def test_a_chorale_names_its_collection_once(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "vom Himmel sieh darein"})
+
+        self.assertContains(response, "Ach Gott, vom Himmel sieh’ darein, BWV 2.6")
+        self.assertNotContains(response, "AAch")
+        # The composer on one line, the collection on the next; a screen reader hears a comma between.
+        self.assertContains(response, '<span class="result-about">Johann Sebastian Bach</span><span class="visually-hidden">, </span><span class="result-where">Bach chorales')
+        self.assertNotContains(response, "Chorales, Bach chorales")
+
+    def test_the_order_shares_a_line_with_the_count(self):
+        response = self.client.get(reverse("find-a-score"), {"collection": "Bach chorales"})
+
+        self.assertContains(response, "Scores 1 to 50 of " + response.context["total_text"] + ". Sorted by composer's last name, then title", count=1)
 
     def test_an_unknown_collection_shows_the_scores_to_try(self):
         response = self.client.get(reverse("find-a-score"), {"collection": "<script>"})
@@ -3460,7 +3616,7 @@ class LibraryDownloadTests(TestCase):
         response = self.client.get(reverse("find-a-score"), {"q": "maple leaf"})
 
         self.assertContains(response, 'href="/library/joplin-maple-leaf-rag/musicxml"')
-        self.assertContains(response, "Download MusicXML")
+        self.assertContains(response, "Download Maple Leaf Rag as MusicXML")
 
 
 class ListingRecordTests(TestCase):
@@ -3710,7 +3866,7 @@ class FingeringTests(TestCase):
         text, html = self._text(score, {"fingering": "printed"})
         self.assertIn("Fingering: 1 on C, thumb under on F.", text)
         self.assertIn("Every finger: C 1, D 2, E 3, F 1.", text)
-        self.assertNotIn("fingering", text.split("Right hand")[1].split("Fingering:")[0].lower())
+        self.assertNotIn("fingering", text.split(", right hand")[1].split("Fingering:")[0].lower())
         # The left hand prints no fingers, so nothing is said for it.
         self.assertNotIn("Suggested", text)
         self.assertIn('<details class="every-finger">', html)
@@ -3832,7 +3988,7 @@ class FingeringTests(TestCase):
         self.assertIn("Suggested guitar fingering: hand at fret 1.", text)
         self.assertIn("Every finger: C string 2 fret 1,", text)
         self.assertNotIn("Fingering: 1 on C", text)
-        self.assertIn("Every finger: C string 5 fret 3.", text.split("Left hand")[1])
+        self.assertIn("Every finger: C string 5 fret 3.", text.split(", left hand")[1])
 
     def test_a_part_can_be_fingered_for_the_piano_instead(self):
         from music21 import instrument
@@ -3854,6 +4010,151 @@ class FingeringTests(TestCase):
         # Fingering is read in every style, not only the one the wording options edit.
         self.assertEqual(RenderSettings.from_options({"style": "plain", "fingering": "suggested"}).fingering,
                          "suggested")
+
+
+class HomepageExampleTests(TestCase):
+    """The homepage example reads the opening of Mozart's K. 545 as the engine
+    does, names the notes the score holds, and has a short clip to play."""
+
+    def setUp(self):
+        from talkingscoresapp import homepage_example
+        self.homepage_example = homepage_example
+        homepage_example.example.cache_clear()
+        self.addCleanup(homepage_example.example.cache_clear)
+
+    def test_the_words_are_what_the_engine_writes_for_those_bars(self):
+        from talkingscoreslib import HTMLTalkingScoreFormatter, Music21TalkingScore
+        example = self.homepage_example.example()
+        score = Music21TalkingScore(self.homepage_example.score_path())
+        formatter = HTMLTalkingScoreFormatter(score, options={"style": "standard", "bars_at_a_time": 2})
+        formatter.build()
+        engine_parts = [part for instrument in formatter.segments[0].instruments for part in instrument.parts]
+        self.assertEqual(example["tempo"], "Allegro")
+        self.assertEqual([part["name"] for part in example["parts"]], ["Right hand", "Left hand"])
+        self.assertEqual(len(example["parts"]), len(engine_parts))
+        for shown, written in zip(example["parts"], engine_parts):
+            self.assertEqual(shown["name"], score.part_names[written.part_index])
+            self.assertEqual([bar["label"] for bar in shown["bars"]], ["Bar 1", "Bar 2"])
+            for shown_bar, written_bar in zip(shown["bars"], written.bars):
+                lines = written_bar.text_lines()
+                self.assertEqual(lines[0], shown_bar["label"])
+                expected = ". ".join(line for line in lines[1:] if line and line != "Allegro")
+                self.assertEqual(shown_bar["text"], expected)
+                self.assertNotIn("Allegro", shown_bar["text"])
+        # The tempo word is in the engine's first bar, and shown once above the parts instead.
+        self.assertIn("Allegro", engine_parts[0].bars[0].text_lines())
+        self.assertTrue(example["parts"][1]["bars"][1]["text"].startswith("Same rhythm as bar 1. Beat 1"))
+
+    def test_the_score_holds_the_notes_the_words_name(self):
+        from music21 import converter
+        score = converter.parse(self.homepage_example.score_path())
+
+        def bars(part):
+            found = []
+            for number in (1, 2):
+                for element in part.measure(number).flatten().notesAndRests:
+                    name = "rest" if element.isRest else element.pitch.nameWithOctave
+                    found.append((number, name, float(element.quarterLength)))
+            return found
+
+        right, left = score.parts[0], score.parts[1]
+        self.assertEqual(bars(right), [
+            (1, "C5", 2.0), (1, "E5", 1.0), (1, "G5", 1.0),
+            (2, "B4", 1.5), (2, "C5", 0.25), (2, "D5", 0.25), (2, "C5", 1.0), (2, "rest", 1.0),
+        ])
+        alberti_1 = ["C4", "G4", "E4", "G4"] * 2
+        alberti_2 = ["D4", "G4", "F4", "G4", "C4", "G4", "E4", "G4"]
+        self.assertEqual(bars(left), [(1, name, 0.5) for name in alberti_1] + [(2, name, 0.5) for name in alberti_2])
+
+    def test_the_notes_are_the_ones_the_words_name(self):
+        """Every note in the beat strip and on the keyboard is one the bar's words
+        name, with the same octave, length and beat."""
+        import re
+        example = self.homepage_example.example()
+        self.assertEqual(example["tempo_bpm"], 132)
+        right, left = example["parts"]
+        self.assertEqual(
+            [(n["name"], n["midi"], n["onset"], n["duration"], n["rest"]) for n in right["notes"]],
+            [("C5", 72, 0.0, 2.0, False), ("E5", 76, 2.0, 1.0, False), ("G5", 79, 3.0, 1.0, False),
+             ("B4", 71, 4.0, 1.5, False), ("C5", 72, 5.5, 0.25, False), ("D5", 74, 5.75, 0.25, False),
+             ("C5", 72, 6.0, 1.0, False), ("rest", None, 7.0, 1.0, True)])
+        self.assertEqual([n["onset"] for n in left["notes"]], [i * 0.5 for i in range(16)])
+        self.assertTrue(all(n["duration"] == 0.5 for n in left["notes"]))
+
+        lengths = {"minim": 2.0, "dotted crotchet": 1.5, "crotchet": 1.0, "quaver": 0.5, "semiquaver": 0.25}
+        octaves = {"low": 3, "mid": 4, "high": 5}
+        token = re.compile(r"Beat (\d)|(dotted crotchet|semiquaver|crotchet|minim|quaver)|\b(low|mid|high)\b|\b(rest)\b|\b([A-G])\b")
+        for part in example["parts"]:
+            notes = iter(part["notes"])
+            beat = length = octave = None
+            for bar_number, bar in enumerate(part["bars"], start=1):
+                bar_start = (bar_number - 1) * 4
+                for match in token.finditer(bar["text"]):
+                    if match.group(1):
+                        beat = int(match.group(1))
+                    elif match.group(2):
+                        length = lengths[match.group(2)]
+                    elif match.group(3):
+                        octave = octaves[match.group(3)]
+                    else:
+                        note = next(notes)
+                        self.assertEqual(note["bar"], bar_number, bar["text"])
+                        self.assertEqual(note["duration"], length, bar["text"])
+                        self.assertEqual(int(note["onset"] - bar_start) + 1, beat, bar["text"])
+                        if match.group(4):
+                            self.assertTrue(note["rest"], bar["text"])
+                        else:
+                            self.assertEqual(note["name"], f"{match.group(5)}{octave}", bar["text"])
+            self.assertIsNone(next(notes, None), part["name"])
+
+    def test_the_homepage_example_reads_one_sentence_a_bar(self):
+        import re
+        content = self.client.get(reverse("index")).content.decode("utf-8")
+        example = self.homepage_example.example()
+        # Each bar's words are one sentence in one element.
+        sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words(?: simile)?">(.*?)</p>', content)]
+        self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
+        # Each bar opens on a barline, and each part's last bar ends on a double
+        # barline: the excerpt stops before the end of the score, so no final
+        # barline. The simile sign is drawn only before a repeated rhythm.
+        self.assertEqual(content.count('class="example-bar bar-frame'), 4)
+        self.assertEqual(content.count('class="example-bar bar-frame double-end"'), len(example["parts"]))
+        self.assertNotIn("bar-frame final", content)
+        self.assertEqual(content.count('class="bar-words simile"'),
+                         sum("Same rhythm as" in bar["text"] for part in example["parts"] for bar in part["bars"]))
+        self.assertIn("Same rhythm as bar 1", content)
+        # The rhythm drawings and the keyboard are gone.
+        for retired in ('class="beat-strip', 'class="keys-row"', 'class="mk ', 'class="keystrip"'):
+            self.assertNotIn(retired, content)
+        self.assertIn('data-bpm="132', content)
+        # The references open together from one key that script reveals.
+        self.assertIn('data-expand-all="#home-references" hidden>Open all</button>', content)
+        self.assertIn('id="home-references"', content)
+        self.assertIn('js/expand-all.js', content)
+        # Without script the clip can still be downloaded.
+        self.assertIn('id="example-download"', content)
+        # The play key and its status line come before the bars it plays.
+        self.assertIn('id="example-status" aria-live="polite"', content)
+        self.assertLess(content.index('id="example-status"'), content.index('id="example-play"'))
+        self.assertLess(content.index('id="example-play"'), content.index('class="example-parts"'))
+
+    def test_the_clip_is_in_the_tree_and_small(self):
+        example = self.homepage_example.example()
+        self.assertEqual(example["audio"], "sound/examples/mozart-k545-bars-1-2.mp3")
+        path = self.homepage_example.AUDIO_PATH
+        self.assertTrue(os.path.isfile(path))
+        self.assertLess(os.path.getsize(path), 100 * 1024)
+
+    def test_a_missing_score_leaves_the_example_out(self):
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, ignore_errors=True)
+        with patch("talkingscoresapp.homepage_example.common.getCorpusFilePath", return_value=empty):
+            self.assertIsNone(self.homepage_example.example())
+
+    def test_the_homepage_is_given_the_example(self):
+        response = self.client.get(reverse("index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["example"]["entry_id"], "mozart-k545-movement1-exposition")
 
 
 class UserFacingCopyTests(TestCase):
@@ -3924,11 +4225,13 @@ class ChordSymbolTests(TestCase):
 
     def test_chord_symbols_are_named_in_words_on_a_line_above_the_part(self):
         text = self._text(CHORD_SYMBOL_SCORE)
-        self.assertIn("Melody - Chord symbols\nBar 1\nBeat 1 C seventh add sharp ninth\n"
+        self.assertIn("Melody, chord symbols\nBar 1\nBeat 1 C seventh add sharp ninth\n"
                       "Bar 2\nBeat 1 B flat minor seventh, Beat 3 E flat seventh\nMelody\n", text)
         # With the chords on their own line, the melody's bar of rests is read as one.
         self.assertIn("Melody\nBar 1\nBeat 1 semibreve high C\nBar 2\nRests for the whole bar", text)
-        self.assertNotIn("chord symbol", text)
+        # The heading names the line; no chord inside it is announced as a chord symbol.
+        readings = text.replace("Melody, chord symbols\n", "")
+        self.assertNotIn("chord symbol", readings)
 
     def test_the_notes_reading_spells_out_each_chord_from_the_bass_up(self):
         text = self._text(PIANO_VOICES_SCORE, chord_symbol_reading="notes")
@@ -3937,9 +4240,9 @@ class ChordSymbolTests(TestCase):
 
     def test_symbols_on_either_staff_are_read_once_above_both_hands(self):
         text = self._text(PIANO_VOICES_SCORE)
-        self.assertIn("Piano - Chord symbols\nBar 1\nBeat 1 C major, Beat 3 B flat seventh over D\n"
-                      "Piano - Right hand\n", text)
-        hands = text.split("Piano - Right hand", 1)[1]
+        self.assertIn("Piano, chord symbols\nBar 1\nBeat 1 C major, Beat 3 B flat seventh over D\n"
+                      "Piano, right hand\n", text)
+        hands = text.split("Piano, right hand", 1)[1]
         self.assertNotIn("C major", hands)
         self.assertNotIn("seventh", hands)
         self.assertEqual(text.count("B flat seventh over D"), 1)
@@ -3976,11 +4279,11 @@ class SeparateVoicesTests(TestCase):
 
     def test_each_voice_is_read_through_the_bar_on_its_own_line(self):
         text = render_score_text(PIANO_VOICES_SCORE)
-        self.assertIn("Piano - Right hand\nBar 1\n"
+        self.assertIn("Piano, right hand\nBar 1\n"
                       "Voice 1: Beat 1 minim high E slur starts, Beat 3 D slur ends\n"
                       "Voice 2: Beat 1 crotchet mid G, Beat 2 A, Beat 3 minim F\n", text)
         # A stave with one voice reads without a voice label.
-        self.assertIn("Piano - Left hand\nBar 1\nBeat 1 semibreve low C", text)
+        self.assertIn("Piano, left hand\nBar 1\nBeat 1 semibreve low C", text)
 
     def test_voices_can_be_read_together_moment_by_moment(self):
         text = render_score_text(PIANO_VOICES_SCORE, separate_voices=False)
@@ -4004,7 +4307,7 @@ class SeparateVoicesTests(TestCase):
                 html = formatter.generateHTML(web_path="/midis/x/y")
         self.assertRegex(html, r'<p class="voice">Voice 1</p>\s*<ul class="beats">\s*<li><b>Beat 1</b>')
         self.assertIn('<p class="voice">Voice 2</p>', html)
-        self.assertIn('<h4 class="label">Piano - Chord symbols</h4>', html)
+        self.assertIn('<h4 class="label">Piano, chord symbols</h4>', html)
 
 
 def render_score_text(xml, **options):
@@ -4156,6 +4459,8 @@ class ImageReadingTests(TestCase):
         page = self.client.get(response.url).content.decode()
         self.assertIn("Reading the printed music", page)
         self.assertIn("Minuet", page)
+        from talkingscoresapp.reading import READING_MESSAGE
+        self.assertIn(f'role="status">{READING_MESSAGE}</p>', page)
 
     def test_a_read_page_becomes_a_score_marked_as_read_from_an_image(self):
         from talkingscoresapp.reading import ImageReading
@@ -4209,7 +4514,7 @@ class ImageReadingTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_the_score_page_says_it_was_read_from_an_image(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
         marked = template.render(reader_context(read_from_image=True))
         plain = template.render(reader_context())
@@ -4359,14 +4664,14 @@ class ReaderAuditFixTests(TestCase):
     def test_a_part_named_by_its_id_takes_its_instrument_name(self):
         text = self._text()
         self.assertIn("Instruments: Piano\n", text)
-        self.assertIn("\nPiano - Right hand\n", text)
+        self.assertIn("\nPiano, right hand\n", text)
         self.assertNotIn("P1", text)
 
     def test_parts_within_a_bar_are_headings_and_ranges_can_be_played(self):
         from talkingscoreslib import HTMLTalkingScoreFormatter
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML(web_path="/midis/x/y.musicxml")
-        self.assertIn('<h4 class="label">Piano - Left hand</h4>', html)
+        self.assertIn('<h4 class="label">Piano, left hand</h4>', html)
         self.assertIn('<option value="0">The whole score</option>', html)
         self.assertIn('id="range-start"', html)
         self.assertIn('id="play-range"', html)
@@ -4376,3 +4681,23 @@ class ReaderAuditFixTests(TestCase):
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML()
         self.assertNotIn('id="play-range"', html)
+
+
+class SavedPageFreshnessTests(TestCase):
+    def test_a_saved_page_older_than_the_page_template_is_made_again(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        data_path = os.path.join(folder, "score.musicxml")
+        html_path = os.path.join(folder, "score.html")
+        template = os.path.join(folder, "talkingscore.html")
+        for path in (data_path, html_path, template):
+            with open(path, "w") as handle:
+                handle.write("x")
+        os.utime(data_path, (100, 100))
+        os.utime(html_path, (200, 200))
+        score = TSScore.__new__(TSScore)
+        with patch.object(score_models, "PAGE_TEMPLATE_PATHS", [template]):
+            os.utime(template, (150, 150))
+            self.assertTrue(score._is_html_cache_fresh(html_path, data_path))
+            os.utime(template, (300, 300))
+            self.assertFalse(score._is_html_cache_fresh(html_path, data_path))

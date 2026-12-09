@@ -7,9 +7,10 @@
     <title>{% block title %}{% endblock %}</title>
     <meta name="description" content="{% block meta-description %}{% endblock %}">
     {% block noindex %}{% endblock %}
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
+    <link href="{% static 'fonts/atkinson-hyperlegible-next-latin.woff2' %}" rel="preload" as="font" type="font/woff2" crossorigin>
     <link href="{% static 'img/icon.svg' %}" rel="icon" type="image/svg+xml">
     <link href="{% static 'css/site.css' %}" rel="stylesheet">
+    <link href="{% static 'css/pages.css' %}" rel="stylesheet">
     <script>
         // Runs before the page paints so the colours and the text size do not change
         // under the reader. The reading page writes the same settings to the same key.
@@ -32,22 +33,22 @@
     </script>
 </head>
 <body>
-<div class="wrap">
-    <a class="skip" href="#main">Skip to the main content</a>
-    <header class="top">
-        <a class="brand" href="{% url 'index' %}">
-            <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h20M4 13h20M4 18h20M4 23h20"></path><circle cx="17" cy="20.5" r="3" fill="currentColor" stroke="none"></circle><path d="M20 20.5V7l4 2"></path></svg>
-            <span>Talking Scores</span><span class="visually-hidden">, home page</span>
-        </a>
+<a class="skip" href="#main">Skip to the main content</a>
+<header class="site-head">
+    <div class="site-head-inner">
+        <a class="brand" href="{% url 'index' %}">Talking Scores<span class="visually-hidden">, home page</span></a>
         <nav aria-label="Site">
-            <a href="{% url 'find-a-score' %}">Find a score</a>
-            <a href="{% url 'midi-player' %}">MIDI player</a>
-            <a href="{% url 'change-log' %}">Change log</a>
+            {% url 'find-a-score' as find_url %}{% url 'midi-player' as midi_url %}{% url 'change-log' as log_url %}
+            <a href="{{ find_url }}"{% if request.path == find_url %} aria-current="page"{% endif %}>Find a score</a>
+            <a href="{{ midi_url }}"{% if request.path == midi_url %} aria-current="page"{% endif %}>MIDI player</a>
+            <a href="{{ log_url }}"{% if request.path == log_url %} aria-current="page"{% endif %}>Change log</a>
         </nav>
-    </header>
-
-    {% if messages %}
+    </div>
+</header>
+<div class="wrap">
+    {% block site_messages %}{% if messages %}
     <div class="callout error-callout" id="site-message" tabindex="-1">
+        <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
         {% for message in messages %}
         <p>{{ message }}</p>
         {% endfor %}
@@ -58,19 +59,20 @@
         // readers and not others, so focus is moved to the message instead.
         document.getElementById("site-message").focus();
     </script>
-    {% endif %}
+    {% endif %}{% endblock site_messages %}
 
     <main id="main" tabindex="-1">
         {% block content %}{% endblock content %}
     </main>
-
-    <footer class="footer">
+</div>
+<footer class="site-foot">
+    <div class="site-foot-inner">
         <span>Based on <a href="https://github.com/bentimms/talkingscores" rel="noopener noreferrer">Talking Scores by Ben Timms</a></span>
         <a href="{% url 'change-log' %}">Change log</a>
         <a href="{% url 'contact-us' %}">Contact</a>
         <a href="{% url 'privacy-policy' %}">Privacy policy</a>
-    </footer>
-</div>
+    </div>
+</footer>
 {% block javascript %}{% endblock %}
 </body>
 </html>

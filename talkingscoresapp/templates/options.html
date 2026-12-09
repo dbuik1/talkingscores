@@ -1,13 +1,14 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Options - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %} · <a href="{% url 'index' %}">Open a different score</a></p>
-    <h1 style="margin-top: 8px;">Options</h1>
-    {% if current %}<p class="hint">These are the options this talking score was made with</p>{% endif %}
+<div class="page-head">
+    <h1>Options</h1>
+    <p class="score-line"><span><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</span><a href="{% url 'index' %}">Open a different score</a></p>
+    {% if current %}<p class="hint">The options this talking score was made with</p>{% endif %}
 </div>
 
 {% if form.errors %}
@@ -33,7 +34,6 @@
 
     <fieldset class="option-section">
         <legend class="section-title">How bars are written</legend>
-        <p class="hint" id="styles-hint">Each example is the same bar written in that style</p>
         <div class="cards">
             {% for choice in style_choices %}
             <div class="card">
@@ -45,34 +45,19 @@
             {% endfor %}
             <div class="card own" id="own-card" hidden>
                 <input type="radio" name="style" value="{{ chosen_style }}" id="style-own" aria-describedby="own-changes">
-                <label for="style-own"><span class="name" id="own-name">Your own</span><span class="who" id="own-changes"></span></label>
+                <label for="style-own"><span class="name" id="own-name">With changes</span><span class="who" id="own-changes"></span></label>
             </div>
         </div>
     </fieldset>
 
-    <section class="option-section" aria-labelledby="text-title">
-        <h2 class="section-title" id="text-title">Text size and colours</h2>
-        <p class="hint">Applies to every score on this device, and to this page as you choose</p>
-        <fieldset class="field">
-            <legend>Text size</legend>
-            <div class="row">
-                <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
-                <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
-                <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
-                <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
-            </div>
-        </fieldset>
-        <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
-        <label class="goto"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-    </section>
-
     <section class="option-section" aria-labelledby="details-title">
-        <h2 class="section-title" id="details-title">Change the details</h2>
-        <p class="hint">A change to the wording makes it your own, starting from the style chosen above</p>
-
-        <div class="sections">
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Rhythm and pitch</span><span class="current" data-summary="rhythm_description pitch_description"></span></summary>
+        <div class="list-head">
+            <h2 class="section-title" id="details-title">Change the details</h2>
+            <button class="text-btn" type="button" data-expand-all="#option-sections" hidden>Open all</button>
+        </div>
+        <div class="sections" id="option-sections">
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Rhythm and pitch</span><span class="current" data-summary="rhythm_description pitch_description"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="rhythm_description">Rhythm names</label>
                     <select class="input" name="rhythm_description" id="rhythm_description">
@@ -112,8 +97,8 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Octaves and accidentals</span><span class="current" data-summary="octave_description accidental_style"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Octaves and accidentals</span><span class="current" data-summary="octave_description accidental_style"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="octave_description">Octaves</label>
                     <select class="input" name="octave_description" id="octave_description">
@@ -148,8 +133,8 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">What is said</span><span class="current" data-summary="said"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">What is said</span><span class="current" data-summary="said"></span></summary>
             <div class="section-body">
                 <fieldset class="field">
                     <legend>Say these</legend>
@@ -178,8 +163,8 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Chords and voices</span><span class="current" data-summary="chord_symbol_reading"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Chords and voices</span><span class="current" data-summary="chord_symbol_reading"></span></summary>
             <div class="section-body">
                 <label class="check"><input type="checkbox" name="chk_separate_voices" value="checked" data-any-style checked>Each voice on its own line</label>
                 <span class="setting"><label for="chord_symbol_reading">Chord symbols</label>
@@ -192,8 +177,8 @@
                 <label class="check"><input type="checkbox" name="chk_chord_symbol_line" value="checked" data-any-style checked>Chord symbols on their own line</label>
             </div>
         </details>
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Fingering</span><span class="current" data-summary="fingering fingering_instrument"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Fingering</span><span class="current" data-summary="fingering"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="fingering">Say fingering</label>
                     <select class="input" name="fingering" id="fingering" aria-describedby="fingering-help" data-any-style>
@@ -201,7 +186,7 @@
                         <option value="suggested">Printed, plus suggestions</option>
                         <option value="none">Never</option>
                     </select></span>
-                <p class="hint" id="fingering-help">Suggestions fill in the notes the score leaves unfingered on piano, guitar, violin and trumpet, and are read as suggested fingering</p>
+                <p class="hint" id="fingering-help">Suggestions cover unfingered notes on piano, guitar, violin and trumpet</p>
                 <span class="setting"><label for="fingering_instrument">Fingering for</label>
                     <select class="input" name="fingering_instrument" id="fingering_instrument" aria-describedby="fingering-instrument-help" data-any-style>
                         <option value="score" selected>The instrument each part is written for</option>
@@ -210,12 +195,12 @@
                         <option value="violin">Violin, first position</option>
                         <option value="trumpet">Trumpet in B flat</option>
                     </select></span>
-                <p class="hint" id="fingering-instrument-help">Another instrument gives every part suggested fingering for that instrument in place of the printed fingers</p>
+                <p class="hint" id="fingering-instrument-help">Another instrument replaces the printed fingering with suggestions for it</p>
             </div>
         </details>
 
-        <details class="section" name="option-details"{% if instruments_invalid %} open{% endif %}>
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Parts and playback</span><span class="current" data-summary="instruments"></span></summary>
+        <details class="section"{% if instruments_invalid %} open{% endif %}>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Parts and playback</span><span class="current" data-summary="instruments"></span></summary>
             <div class="section-body">
                 <fieldset class="field" aria-describedby="parts-help">
                     <legend>Parts to write out</legend>
@@ -238,8 +223,8 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Colour the words</span><span class="current" data-summary="colour"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Colour the words</span><span class="current" data-summary="colour"></span></summary>
             <div class="section-body">
                 <label class="check"><input type="checkbox" name="chk_colourWords" id="colour_words" value="checked" data-any-style>Colour the words</label>
                 <div class="colour-detail" id="colour-detail">
@@ -294,8 +279,8 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Groups</span><span class="current" data-summary="bars_at_a_time beat_division"></span></summary>
+        <details class="section">
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Groups</span><span class="current" data-summary="bars_at_a_time beat_division"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="bars_at_a_time">Bars per group</label>
                     <select class="input" name="bars_at_a_time" id="bars_at_a_time" data-any-style>
@@ -315,16 +300,49 @@
         </div>
     </section>
 
-    <div class="actions">
-        <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
-        <button class="btn primary" type="submit">Create talking score</button>
+    <details class="section appearance">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
+        <div class="section-body">
+            <p class="hint">Applies to every score on this device</p>
+            <fieldset class="field">
+                <legend>Text size</legend>
+                <div class="row size-choices">
+                    <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
+                    <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
+                    <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
+                    <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
+                </div>
+            </fieldset>
+            <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
+            <label class="goto stacked"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+        </div>
+    </details>
+
+    <div class="actions options-submit">
+        <label class="check"><input type="checkbox" id="remember-setup" checked>Remember on this device</label>
+        <div class="submit-key">
+            <button class="btn primary" type="submit" aria-describedby="submit-next">Make talking score</button>
+            <p class="hint" id="submit-next">Opens the talking score</p>
+        </div>
     </div>
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>
 {% endblock content %}
 
 {% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
 <script>
+// The bar's height changes with the text size and the window width, so
+// --submit-bar follows the drawn bar and focus always scrolls clear of it.
+(function () {
+    var bar = document.querySelector(".options-submit");
+    if (!bar || !window.ResizeObserver) {
+        return;
+    }
+    new ResizeObserver(function () {
+        document.documentElement.style.setProperty("--submit-bar", Math.ceil(bar.getBoundingClientRect().height) + "px");
+    }).observe(bar);
+})();
 (function () {
     var form = document.getElementById("setup");
     var remember = document.getElementById("remember-setup");
@@ -411,10 +429,10 @@
         ownRadio.value = base;
         ownRadio.checked = true;
         ownCard.hidden = false;
-        ownName.textContent = "Your own, starting from " + styleName(base);
+        ownName.textContent = styleName(base) + ", with changes";
         ownChanges.textContent = "Changed: " + changes.join(", ").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); });
         if (announceIt) {
-            say("Your own wording, starting from " + styleName(base) + ".");
+            say(styleName(base) + ", with changes.");
         }
     }
 
@@ -442,14 +460,32 @@
                 if (key === "colour") {
                     return form.chk_colourWords.checked ? "On" : "Off";
                 }
+                // One phrase. Another instrument replaces the printed fingers with
+                // suggestions for that instrument, so the phrase names it alone.
+                if (key === "fingering") {
+                    var instrument = form.fingering_instrument;
+                    if (form.fingering.value === "none") { return "No fingering"; }
+                    if (instrument.value !== "score") {
+                        return "Suggested fingering for " + instrument.options[instrument.selectedIndex].textContent.toLowerCase();
+                    }
+                    return form.fingering.value === "suggested" ? "Printed and suggested fingering" : "Printed fingering";
+                }
                 var element = control(key);
                 if (!element || !element.options) { return ""; }
                 var option = element.options[element.selectedIndex];
                 var text = option ? option.textContent.replace(/\s*\(.*\)$/, "") : "";
                 return key === "bars_at_a_time" ? text + (text === "1" ? " bar" : " bars") : text;
             }).filter(Boolean);
-            target.textContent = parts.join(" · ");
+            target.textContent = joinValues(parts);
         });
+    }
+
+    // A list of values reads as one phrase: a capital on the first only. A value
+    // that opens with two capitals, such as MIDI, keeps them.
+    function joinValues(values) {
+        return values.map(function (value, index) {
+            return index && /^[A-Z][a-z]/.test(value) ? value.charAt(0).toLowerCase() + value.slice(1) : value;
+        }).join(", ");
     }
 
     // The colours only apply once the words are coloured, and the pickers only
@@ -568,6 +604,7 @@
     var interfaceRow = document.getElementById("interface-row");
     var theme = document.getElementById("setting-theme");
     var sizes = document.querySelectorAll('input[name="size"][form="appearance"]');
+    var appearanceCurrent = document.getElementById("appearance-current");
 
     function applyReader() {
         var size = reader.size;
@@ -588,6 +625,9 @@
             root.removeAttribute("data-theme");
         }
         interfaceRow.hidden = !(size === "large" || size === "xlarge");
+        var picked = document.querySelector('input[name="size"][form="appearance"]:checked');
+        var sizeName = picked ? picked.parentNode.textContent.trim() : "Standard";
+        appearanceCurrent.textContent = joinValues([sizeName, theme.options[theme.selectedIndex].textContent]);
     }
 
     function saveReader() {

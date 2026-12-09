@@ -1,39 +1,41 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Change log - Talking Scores{% endblock %}
 {% block meta-description %}What has changed in Talking Scores, newest first.{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head">
     <h1>Change log</h1>
-    <p class="lead">What has changed, newest first.</p>
+    <p class="lead">Try a score again if it did not read correctly before.</p>
 </div>
 
-<p class="callout">A score that did not read correctly before is worth trying again after a change.</p>
-
-<div>
-    <details open>
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What it handles today</h2></summary>
-        <div class="panel">
+<div class="list-block">
+<div class="list-head"><button class="text-btn" type="button" data-expand-all="#changelog-list" hidden>Open all</button></div>
+<div class="changelog-list" id="changelog-list">
+<div class="disclosures handles-row">
+    <details class="handles">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What it handles today</h2></summary>
+        <div class="handles-body">
             <ul class="bullets">
                 <li>Scores of a few instruments read well; dense orchestral scores are harder to follow.</li>
                 <li>Most testing uses MusicXML exported from MuseScore.</li>
                 <li>A very large file times out after about five minutes.</li>
             </ul>
-            <p>The code is on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>, where every change is recorded in full. This site is a separate version of <a href="https://github.com/bentimms/talkingscores" rel="noopener noreferrer">Talking Scores by Ben Timms</a>, with changes that are not in the original.</p>
+            <p>The code is on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>. This site is a separate version of <a href="https://github.com/bentimms/talkingscores" rel="noopener noreferrer">Talking Scores by Ben Timms</a>.</p>
         </div>
     </details>
 </div>
 
-<div>
-    <section class="changelog">
-        <article class="entry">
-            <h2>November 2026</h2>
+<div class="changelog-years" id="changelog-years">
+    <details class="year latest" id="changes-2026-11" open>
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>November 2026</h2></summary>
+        <div class="month-body">
             <ul class="bullets">
                 <li>A crescendo or diminuendo in a bar with two voices is read where it starts and where it ends, in that order</li>
                 <li>A part with no name of its own takes its instrument's name, such as Piano, instead of a code such as P1</li>
                 <li>Each part within a bar is a heading, so a screen reader can move from one part to the next</li>
-                <li>Bars per group offers The whole score, so headings and find reach every bar</li>
+                <li>Bars per group offers the whole score, so headings and find reach every bar</li>
                 <li>Go to a bar moves to that bar, and the bar box shows the number printed on the page</li>
                 <li>Go to a bar can play any range of bars: enter From bar and To bar, then Play these bars</li>
                 <li>A short link to an uploaded file ends in a three-digit number, such as /s/presto-cello-fugue-482, so it cannot be guessed; three-word links still work</li>
@@ -41,308 +43,365 @@
                 <li>A link that sends a score very slowly is given up after 30 seconds</li>
                 <li>A bar the page prints in two halves is read with each note on its own beat, instead of the second half on one beat</li>
             </ul>
-        </article>
-        <article class="entry">
-            <h2>October 2026</h2>
-            <ul class="bullets">
-                <li>Play the whole score follows repeats, first and second endings, and D.C. and D.S. marks, and says each bar number again when a repeated bar comes round</li>
-                <li>A group holding D.C. or Fine plays its own bars instead of failing to play</li>
-                <li>Transposing instruments such as the clarinet in B flat play at concert pitch</li>
-                <li>Grace notes play as short notes before the note they lead to</li>
-                <li>Each part plays on its own sampled instrument channel, so the balance setting and held notes stay with that part</li>
-                <li>Lead sheets with a chord such as C7♯9 open as talking scores</li>
-                <li>Chord symbols are read with flat and sharp signs, such as B♭m7</li>
-                <li>A bar of rests under chord symbols reads its chords beat by beat</li>
-                <li>Chord symbols are read on a line of their own above the parts, named in words, such as B flat minor seventh</li>
-                <li>Options can add each chord's notes, or read the chord as written, such as B♭m7</li>
-                <li>A stave with two voices is read one voice at a time, each on its own line</li>
-                <li>Plainer wording on the home, Find a score, progress, error, contact and privacy pages, and the home page says who Talking Scores is for</li>
-                <li>The button that makes a talking score now reads "Create talking score"</li>
-                <li>Error messages for a link that cannot be opened now say what to do next</li>
-                <li>Screen readers hear "Talking Scores, home page" on the site name, and no longer hear the drag and drop hint</li>
-                <li>A short link on every talking score that reads as words, with a button that copies it, under Share, download or print: the title for a score from the library or a web address, such as /s/ode-to-joy, and three music words for an uploaded file, such as /s/presto-cello-fugue (a three-digit number was added in November 2026)</li>
-                <li>A MIDI player page that plays any MIDI file in the browser with instrument sounds, such as one saved from a talking score</li>
-                <li>Find a score now holds over 2,000 free scores: piano pieces, songs, choral music, string quartets and Bach chorales, searchable or listed by collection</li>
-                <li>Three examples on the home page that open as talking scores straight away</li>
-                <li>A Download MusicXML link beside every library score in Find a score</li>
-                <li>Every talking score starts private, open only to people with its link. The reader who opened the file can list it in Find a score, under Shared by readers; an uploaded file is listed only after its reader confirms they can share it, and others get the talking score, not the file</li>
-                <li>The talking score page keeps six controls in view: previous and next group, the bars on screen, read aloud, and the two play buttons, each of which turns into Stop while it runs</li>
-                <li>Settings, Go to a bar, About this score and Share, download or print fold away, one open at a time; the settings sit in five tabs</li>
-                <li>Keyboard shortcuts: Alt+N and Alt+P move between groups, Alt+R reads aloud, Alt+L plays, Alt+G goes to a bar</li>
-                <li>Text size can enlarge the buttons and menus as well as the notes, and is set on the Options page as well as the talking score page</li>
-                <li>Picking a style on the Options page fills in every detail below it; changing a detail makes the wording your own instead of being ignored</li>
-                <li>A choice of speaking voice for reading aloud, from the voices on the device</li>
-                <li>Options opens on the choices a talking score was made with, from the Change the wording link on its page</li>
-                <li>A Wording tab under Settings rewrites the talking score in another style and comes back to the same bar</li>
-                <li>Fingering: fingers printed in a score are read under each bar as hand positions and moves, with every finger one step away</li>
-                <li>Suggested piano fingering for the notes a score leaves unfingered, chosen under Options and always read as suggested</li>
-                <li>Suggested fingering for guitar (strings and frets), violin (first position) and trumpet (valves)</li>
-                <li>Fingering for another instrument: under Options, any score can be fingered for piano, guitar, violin or trumpet</li>
-            </ul>
-        </article>
-        <article class="entry">
-            <h2>September 2026</h2>
-            <ul class="bullets">
-                <li>Rebuilt the talking score page around bars, with headings, a contents list and a place kept in each score</li>
-                <li>Five styles, from everyday words to a reference style that names stems and beams</li>
-                <li>Downloads of the whole talking score as a page, as plain text or as uncontracted braille</li>
-                <li>Playback in the browser: any range of bars, at any speed, with a click, and with parts on or off</li>
-                <li>Playback of the whole score from one button, and a download of it as one MIDI file</li>
-                <li>Playback with sampled instrument sounds, so each part sounds like the instrument it is written for</li>
-                <li>Reading aloud: the open group read in the device's own voice, with a choice to play each bar after its words or to hear each bar number during playback</li>
-                <li>Colours, text size and a high contrast setting, kept on the device</li>
-                <li>Rebuilt the pages that open a score, leading with the choice each one makes</li>
-                <li>Find a score: search 1,462 songs and 196 string quartets from OpenScore, and open any of them as a talking score</li>
-                <li>Drag and drop on the home page is back</li>
-                <li>A link to a file's page on GitHub works as well as a link to the file</li>
-                <li>The home page leads with where to find a MusicXML file, with one line on exporting</li>
-                <li>Removed the analytics code and every script loaded from another site</li>
-                <li>Pages now carry their usual names: Privacy policy, Contact, Options</li>
-                <li>The code link goes to this version, and the footer names the original Talking Scores by Ben Timms</li>
-                <li>Messages now go to contact@davidbuik.com</li>
-                <li>Shorter wording on every page, and the result is called a talking score throughout</li>
-                <li>Server error messages now say what to do next, next to the control that caused them</li>
-                <li>A bar used once more reads "used 1 more time", and the download messages and privacy policy say what the site does</li>
-                <li>Reads slurs, articulations, repeat marks, clefs and written directions</li>
-                <li>Reads a tied note within a chord, an accidental carried from earlier in the bar, a natural that cancels the key signature, and drums struck together</li>
-                <li>Keeps tuplet groups and hairpins as written in the file, including where the bracket is left out</li>
-                <li>Reads a bar split across two printed halves, both halves of a repeat ending, and every bar in a file whose numbering skips a number</li>
-                <li>The bar count leaves out the pickup bar, and a score that names only its movement takes that name</li>
-                <li>The page now grows with the browser window and stays readable at any zoom level, with bar lines kept visible</li>
-                <li>Gave the site an icon so its browser tab is identifiable</li>
-                <li>High contrast now drops custom colours</li>
-                <li>A rejected upload keeps what was entered, so it does not need retyping</li>
-                <li>Marks the open group with a turned chevron, and shows why "one note per line" is locked at the largest text size</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>June 2026</h2>
-            <ul class="bullets">
-                <li>Removed the analytics tracking script from every page</li>
-                <li>Rejects an uploaded file or web link that is not a MusicXML file, and files over 10 MB, with a message saying so</li>
-                <li>Asks the reader to select at least one part before generating a talking score</li>
-                <li>Changing an option and generating again now produces a fresh talking score instead of reusing the old one</li>
-                <li>Keeps the answers on the Options page if something is entered wrong, instead of losing them</li>
-                <li>The processing page now shows real progress while a score is generated, instead of a fixed wait</li>
-                <li>The talking score can be downloaded as a self-contained page that follows the reader's system light or dark setting</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>July 2025</h2>
-            <ul class="bullets">
-                <li>Added a dark mode switch, and improved its contrast and compatibility across the site</li>
-                <li>The home page now takes a file by drag and drop, and drops the italic "No file selected" text</li>
-                <li>Redesigned the Options page with a live preview, colour customisation for pitch, octave and rhythm, and an option to leave out repetition information</li>
-                <li>Fixed the octave announcement option not collapsing when its parent choice is set to none</li>
-                <li>Added a floating navigation ribbon and fixed a scroll bug on the score page</li>
-                <li>Fixed several bugs in the talking score, including a missing pickup bar, skipped grace notes and bars split into the wrong groups</li>
-                <li>Fixed an option change not actually changing the talking score shown, and made MIDI files load faster on a score already read</li>
-                <li>Removed the beta tag and switched to British spellings throughout</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>28th January 2024</h2>
-            <ul class="bullets">
-                <li>Fix a crash trying to read the title of some scores</li>
-                <li>Describe unpitched notes - instead of crashing</li>
-                <li>Fix errors in description and summarisation when the score only had one bar</li>
-                <li>Fix crash when a score doesn't have a time signature</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>21st January 2024</h2>
-            <ul class="bullets">
-                <li>Fixed a crash caused by not being able to read the tempo number</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>29th October 2023</h2>
-            <ul class="bullets">
-                <li>Upgraded Python version and most of the libraries used by this project to more current versions.</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>10th October 2023</h2>
-            <ul class="bullets">
-                <li>Fix crash before options screen if a score doesn't have a key signature</li>
-                <li>Show the error page instead of unfriendly error if a problem occurs before the Options screen</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>22nd July 2023</h2>
-            <ul class="bullets">
-                <li>Fix problems with some filenames</li>
-                <li>Improved text on home page</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>11th June 2023</h2>
-            <ul class="bullets">
-                <li>Tuplets are now described</li>
-                <li>Temporary fix to stop error when scores have non-sequential bar numbers. Eg pickup bars after a repeat might be numbered differently. These bars are not described yet - but at least they won't cause an error!</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>1st March 2023</h2>
-            <ul class="bullets">
-                <li>Summarise time signature / key signature / tempo changes.</li>
-                <li>Describe time signature and key signature changes in the talking score. Tempo changes are on the todo list!</li>
-                <li>Describe tempo referent (ie beat length). Also use it for music segments so playback is at the correct speed.</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>22nd February 2023</h2>
-            <ul class="bullets">
-                <li>Auto summary works on scores with multiple parts.</li>
-                <li>Auto summary now only mentions repetition if is a significant length instead of listing every time each section is repeated. It does however, now mention the number of unique bars.</li>
-                <li>Repetition is now described within the score. Eg this bar was first used at bar 2 and most recently used at bar 7.</li>
-                <li>Describe beat fractions. Eg beat 1 - dotted crochet. Beat 2.5 - quaver.</li>
-                <li>Significantly increased the speed of producing a talking score - potentially over twice as fast.</li>
-                <li>Improved the document outline (how headings are nested) - for easier screen reader navigation.</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>17th October 2022</h2>
-            <ul class="bullets">
-                <li>Each instrument is described separately.</li>
-                <li>If the score has multiple instruments - but you don't select all of them for description - you have the option to listen to All instruments together / All selected instruments together / All unselected instruments together. This should help to demonstrate how particular instruments fit into the rest of the score.</li>
-                <li>While reading the Talking Score - music segments can be played back at 50% / 100% / 150% speed - with or without a click track / metronome. This means 6 midi files are created for each single part instrument in each segment. For a long score with lots of parts - this would take too long and the request would time out... Therefore, midi files are now created on demand - when the first midi file from a particular segment is requested.</li>
-            </ul>
-        </article>
-
-        <article class="entry">
-            <h2>19th April 2022</h2>
-            <p>Creates MIDI files for each instrument and each part (or hand) if the instrument has multiple clefs. Still needs a bit of tidying up etc.</p>
-        </article>
-
-        <article class="entry">
-            <h2>21st February 2022</h2>
-            <p>Added option for phonetic pitch names - Charlie / Delta / Echo etc.</p>
-        </article>
-
-        <article class="entry">
-            <h2>19th February 2022</h2>
-            <p>Added options for:</p>
-            <ul class="bullets">
-                <li>Pitch description - Colour / Note names / None</li>
-                <li>Rhythm description - American / British / None</li>
-                <li>Dot - before or after rhythm</li>
-                <li>Rhythm announcement - On change / Every note</li>
-                <li>Octave description - Name / None / Number</li>
-                <li>Octave position - before or after note</li>
-                <li>Octave announcement - Braille rules / Every note / First note of beat / On change</li>
-            </ul>
-            <p>There is now also the option to set the text colour or background colour of pitches / octaves / rhythms.</p>
-            <p>The final bar is not omitted from the description!</p>
-        </article>
-
-        <article class="entry">
-            <h2>14th February 2022</h2>
-            <p>Mention the dot in dotted rhythms.</p>
-            <p>Describe unnamed instruments as eg "Instrument 2 (unnamed)".</p>
-        </article>
-
-        <article class="entry">
-            <h2>13th February 2022</h2>
-            <p>Begun working on scores with multiple parts / instruments. Choices from the Options page for each score are now passed to the score generator - but they are not particularly acted upon yet. Added options to play the Selected Instruments and the Unselected Instruments. If these are selected (and eg if there are any unselected Instruments) then a link is added to the top of outputted score; to play the Selected / Unselected Instruments.</p>
-            <p>A couple of bug fixes.</p>
-        </article>
-
-        <article class="entry">
-            <h2>27th June 2021</h2>
-            <p>Initial release of analysing the score to identify bars (or groups of bars) that have the same pitch and rhythm, or just the same rhythm, or just the same intervals - in order to provide output such as 'Bars 1 to 4 are used almost all of the way through'.</p>
-            <p>Also attempts to provide a summary of what might be noticeable when glancing at the music; and its distribution throughout the score - eg 'lots of chords (some Perfect Fifth, almost all minims, mostly 2 notes)' or 'many accidentals (near the end)'.</p>
-            <p>The lists of repeating bars / groups are not very easy to read at present (especially as they are shown the Score Options page as opposed to the actual Talking Score output page) - so in a later update, they will probably be moved into the main description as eg 'first used at bar 5; most recently used at bar 9'.</p>
-        </article>
-
-        <article class="entry">
-            <h2>28th December 2020</h2>
-            <p>Upgraded Music21 from 5.5.0 to 6.3.0. One of the benefits is increased performance when creating MIDI files.</p>
-        </article>
-
-        <article class="entry">
-            <h2>1st December 2020</h2>
-            <p>Grace notes are described - but maybe not played correctly.</p>
-            <p>Note ornaments / expressions are described - just using Music21 names so may need to elaborate the description.</p>
-        </article>
-
-        <article class="entry">
-            <h2>2nd September 2020</h2>
-            <p>Rests are now described.</p>
-            <p>Semibreves are no longer described as "Unknown duration".</p>
-        </article>
-
-        <article class="entry">
-            <h2>31st August 2020</h2>
-            <p>If the score has a pickup bar / anacrusis - it is included in the output.</p>
-        </article>
-
-        <article class="entry">
-            <h2>30th August 2020</h2>
-            <p>The developers are now notified if an error occurs and the user requests to be notified by email when this is fixed.</p>
-        </article>
-
-        <article class="entry">
-            <h2>25th May 2020</h2>
-            <p>If there are no tempo changes at the start of a segment - MIDI files now include the last tempo change before the segment.</p>
-            <p>For example, if there is a tempo mark of 80 bpm in bar 5 and no other tempo changes in the score. If you play bars 8 to 11, the MIDI file will include the tempo change from bar 5 at the start; so that bars 8 to 11 will play at the correct speed.</p>
-        </article>
-
-        <article class="entry">
-            <h2>26th April 2020</h2>
-            <p>Added Change Log, Contact Us and Privacy Policy pages with basic title and description for SEO purposes.</p>
-        </article>
-
-        <article class="entry">
-            <h2>22nd April 2020</h2>
-            <p>Fixed error when long name for Dynamics is not known.</p>
-        </article>
-
-        <article class="entry">
-            <h2>19th April 2020</h2>
-            <p>Tempos are inserted in midi files for the 2nd stave. <strong>To-do:</strong> - insert current tempo at the start of segments.</p>
-        </article>
-
-        <article class="entry">
-            <h2>13th April 2020</h2>
-            <p>Added Google Analytics. Configured robots.txt and noindex so that completed scores are not indexed or tracked.</p>
-        </article>
-
-        <article class="entry">
-            <h2>5th April 2020</h2>
-            <p>Fixed CORS error so that midi files are played - ie we can listen to the score - or sections of it.</p>
-        </article>
-
-        <article class="entry">
-            <h2>19th January 2020</h2>
-            <p>Use 'bars at a time' from Options screen.</p>
-        </article>
-
-        <article class="entry">
-            <h2>28th July 2019</h2>
-            <p>Fixed 'unknown duration' for notes smaller than quavers.</p>
-        </article>
-
-        <article class="entry">
-            <h2>27th July 2019</h2>
-            <p>Fixed key signature in preamble.</p>
-        </article>
-
-        <article class="entry">
-            <h2>21st July 2019</h2>
-            <p>Fixed pitch ordering within beats and chords.</p>
-        </article>
-    </section>
+        </div>
+    </details>
+    <details class="year" id="changes-2026">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Earlier in 2026</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>October 2026</h3>
+                <ul class="bullets">
+                    <li>Play the whole score follows repeats, first and second endings, and D.C. and D.S. marks, and says each bar number again when a repeated bar comes round</li>
+                    <li>A group holding D.C. or Fine plays its own bars instead of failing to play</li>
+                    <li>Transposing instruments such as the clarinet in B flat play at concert pitch</li>
+                    <li>Grace notes play as short notes before the note they lead to</li>
+                    <li>Each part plays on its own sampled instrument channel, so the balance setting and held notes stay with that part</li>
+                    <li>Lead sheets with a chord such as C7♯9 open as talking scores</li>
+                    <li>Chord symbols are read with flat and sharp signs, such as B♭m7</li>
+                    <li>A bar of rests under chord symbols reads its chords beat by beat</li>
+                    <li>Chord symbols are read on a line of their own above the parts, named in words, such as B flat minor seventh</li>
+                    <li>Options can add each chord's notes, or read the chord as written, such as B♭m7</li>
+                    <li>A stave with two voices is read one voice at a time, each on its own line</li>
+                    <li>Plainer wording on the home, Find a score, progress, error, contact and privacy pages, and the home page says who Talking Scores is for</li>
+                    <li>The button that makes a talking score now reads "Create talking score" (since changed to "Make talking score", the wording on the home page)</li>
+                    <li>Error messages for a link that cannot be opened now say what to do next</li>
+                    <li>Screen readers hear "Talking Scores, home page" on the site name, and no longer hear the drag and drop hint</li>
+                    <li>A short link on every talking score that reads as words, with a button that copies it, under Share, download or print: the title for a score from the library or a web address, such as /s/ode-to-joy, and three music words for an uploaded file, such as /s/presto-cello-fugue (a three-digit number was added in November 2026)</li>
+                    <li>A MIDI player page that plays any MIDI file in the browser with instrument sounds, such as one saved from a talking score</li>
+                    <li>Find a score now holds over 2,000 free scores: piano pieces, songs, choral music, string quartets and Bach chorales, searchable or listed by collection</li>
+                    <li>Three examples on the home page that open as talking scores straight away</li>
+                    <li>A Download MusicXML link beside every library score in Find a score (since changed to a download icon at the end of each row)</li>
+                    <li>Every talking score starts private, open only to people with its link. The reader who opened the file can list it in Find a score, under Shared by readers; an uploaded file is listed only after its reader confirms they can share it, and others get the talking score, not the file</li>
+                    <li>The talking score page keeps six controls in view: previous and next group, the bars on screen, read aloud, and the two play buttons, each of which turns into Stop while it runs</li>
+                    <li>Settings, Go to a bar, About this score and Share, download or print fold away, one open at a time; the settings sit in five tabs (that disclosure is now called Options)</li>
+                    <li>Keyboard shortcuts: Alt+N and Alt+P move between groups, Alt+R reads aloud, Alt+L plays, Alt+G goes to a bar</li>
+                    <li>Text size can enlarge the buttons and menus as well as the notes, and is set on the Options page as well as the talking score page</li>
+                    <li>Picking a style on the Options page fills in every detail below it; changing a detail makes the wording your own instead of being ignored</li>
+                    <li>A choice of speaking voice for reading aloud, from the voices on the device</li>
+                    <li>Options opens on the choices a talking score was made with, from the Change the wording link on its page</li>
+                    <li>A Wording tab under Settings (now Options) rewrites the talking score in another style and comes back to the same bar</li>
+                    <li>Fingering: fingers printed in a score are read under each bar as hand positions and moves, with every finger one step away</li>
+                    <li>Suggested piano fingering for the notes a score leaves unfingered, chosen under Options and always read as suggested</li>
+                    <li>Suggested fingering for guitar (strings and frets), violin (first position) and trumpet (valves)</li>
+                    <li>Fingering for another instrument: under Options, any score can be fingered for piano, guitar, violin or trumpet</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>September 2026</h3>
+                <ul class="bullets">
+                    <li>Rebuilt the talking score page around bars, with headings, a contents list and a place kept in each score</li>
+                    <li>Five styles, from everyday words to a reference style that names stems and beams</li>
+                    <li>Downloads of the whole talking score as a page, as plain text or as uncontracted braille</li>
+                    <li>Playback in the browser: any range of bars, at any speed, with a click, and with parts on or off</li>
+                    <li>Playback of the whole score from one button, and a download of it as one MIDI file</li>
+                    <li>Playback with sampled instrument sounds, so each part sounds like the instrument it is written for</li>
+                    <li>Reading aloud: the open group read in the device's own voice, with a choice to play each bar after its words or to hear each bar number during playback</li>
+                    <li>Colours, text size and a high contrast setting, kept on the device</li>
+                    <li>Rebuilt the pages that open a score, leading with the choice each one makes</li>
+                    <li>Find a score: search 1,462 songs and 196 string quartets from OpenScore, and open any of them as a talking score</li>
+                    <li>Drag and drop on the home page is back</li>
+                    <li>A link to a file's page on GitHub works as well as a link to the file</li>
+                    <li>The home page leads with where to find a MusicXML file, with one line on exporting</li>
+                    <li>Removed the analytics code and every script loaded from another site</li>
+                    <li>Pages now carry their usual names: Privacy policy, Contact, Options</li>
+                    <li>The code link goes to this version, and the footer names the original Talking Scores by Ben Timms</li>
+                    <li>Messages now go to contact@davidbuik.com</li>
+                    <li>Shorter wording on every page, and the result is called a talking score throughout</li>
+                    <li>Server error messages now say what to do next, next to the control that caused them</li>
+                    <li>A bar used once more reads "used 1 more time", and the download messages and privacy policy say what the site does</li>
+                    <li>Reads slurs, articulations, repeat marks, clefs and written directions</li>
+                    <li>Reads a tied note within a chord, an accidental carried from earlier in the bar, a natural that cancels the key signature, and drums struck together</li>
+                    <li>Keeps tuplet groups and hairpins as written in the file, including where the bracket is left out</li>
+                    <li>Reads a bar split across two printed halves, both halves of a repeat ending, and every bar in a file whose numbering skips a number</li>
+                    <li>The bar count leaves out the pickup bar, and a score that names only its movement takes that name</li>
+                    <li>The page now grows with the browser window and stays readable at any zoom level, with bar lines kept visible</li>
+                    <li>Gave the site an icon so its browser tab is identifiable</li>
+                    <li>High contrast now drops custom colours</li>
+                    <li>A rejected upload keeps what was entered, so it does not need retyping</li>
+                    <li>Marks the open group with a turned chevron, and shows why "one note per line" is locked at the largest text size</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>June 2026</h3>
+                <ul class="bullets">
+                    <li>Removed the analytics tracking script from every page</li>
+                    <li>Rejects an uploaded file or web link that is not a MusicXML file, and files over 10 MB, with a message saying so</li>
+                    <li>Asks the reader to select at least one part before generating a talking score</li>
+                    <li>Changing an option and generating again now produces a fresh talking score instead of reusing the old one</li>
+                    <li>Keeps the answers on the Options page if something is entered wrong, instead of losing them</li>
+                    <li>The processing page now shows real progress while a score is generated, instead of a fixed wait</li>
+                    <li>The talking score can be downloaded as a self-contained page that follows the reader's system light or dark setting</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2025">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2025</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>July 2025</h3>
+                <ul class="bullets">
+                    <li>Added a dark mode switch, and improved its contrast and compatibility across the site</li>
+                    <li>The home page now takes a file by drag and drop, and drops the italic "No file selected" text</li>
+                    <li>Redesigned the Options page with a live preview, colour customisation for pitch, octave and rhythm, and an option to leave out repetition information</li>
+                    <li>Fixed the octave announcement option not collapsing when its parent choice is set to none</li>
+                    <li>Added a floating navigation ribbon and fixed a scroll bug on the score page</li>
+                    <li>Fixed several bugs in the talking score, including a missing pickup bar, skipped grace notes and bars split into the wrong groups</li>
+                    <li>Fixed an option change not actually changing the talking score shown, and made MIDI files load faster on a score already read</li>
+                    <li>Removed the beta tag and switched to British spellings throughout</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2024">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2024</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>28th January 2024</h3>
+                <ul class="bullets">
+                    <li>Fix a crash trying to read the title of some scores</li>
+                    <li>Describe unpitched notes - instead of crashing</li>
+                    <li>Fix errors in description and summarisation when the score only had one bar</li>
+                    <li>Fix crash when a score doesn't have a time signature</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>21st January 2024</h3>
+                <ul class="bullets">
+                    <li>Fixed a crash caused by not being able to read the tempo number</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2023">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2023</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>29th October 2023</h3>
+                <ul class="bullets">
+                    <li>Upgraded Python version and most of the libraries used by this project to more current versions.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>10th October 2023</h3>
+                <ul class="bullets">
+                    <li>Fix crash before options screen if a score doesn't have a key signature</li>
+                    <li>Show the error page instead of unfriendly error if a problem occurs before the Options screen</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>22nd July 2023</h3>
+                <ul class="bullets">
+                    <li>Fix problems with some filenames</li>
+                    <li>Improved text on home page</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>11th June 2023</h3>
+                <ul class="bullets">
+                    <li>Tuplets are now described</li>
+                    <li>Temporary fix to stop error when scores have non-sequential bar numbers. Eg pickup bars after a repeat might be numbered differently. These bars are not described yet - but at least they won't cause an error!</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>1st March 2023</h3>
+                <ul class="bullets">
+                    <li>Summarise time signature / key signature / tempo changes.</li>
+                    <li>Describe time signature and key signature changes in the talking score. Tempo changes are on the todo list!</li>
+                    <li>Describe tempo referent (ie beat length). Also use it for music segments so playback is at the correct speed.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>22nd February 2023</h3>
+                <ul class="bullets">
+                    <li>Auto summary works on scores with multiple parts.</li>
+                    <li>Auto summary now only mentions repetition if is a significant length instead of listing every time each section is repeated. It does however, now mention the number of unique bars.</li>
+                    <li>Repetition is now described within the score. Eg this bar was first used at bar 2 and most recently used at bar 7.</li>
+                    <li>Describe beat fractions. Eg beat 1 - dotted crochet. Beat 2.5 - quaver.</li>
+                    <li>Significantly increased the speed of producing a talking score - potentially over twice as fast.</li>
+                    <li>Improved the document outline (how headings are nested) - for easier screen reader navigation.</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2022">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2022</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>17th October 2022</h3>
+                <ul class="bullets">
+                    <li>Each instrument is described separately.</li>
+                    <li>If the score has multiple instruments - but you don't select all of them for description - you have the option to listen to All instruments together / All selected instruments together / All unselected instruments together. This should help to demonstrate how particular instruments fit into the rest of the score.</li>
+                    <li>While reading the Talking Score - music segments can be played back at 50% / 100% / 150% speed - with or without a click track / metronome. This means 6 midi files are created for each single part instrument in each segment. For a long score with lots of parts - this would take too long and the request would time out... Therefore, midi files are now created on demand - when the first midi file from a particular segment is requested.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>19th April 2022</h3>
+                <ul class="bullets">
+                    <li>Creates MIDI files for each instrument and each part (or hand) if the instrument has multiple clefs. Still needs a bit of tidying up etc.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>21st February 2022</h3>
+                <ul class="bullets">
+                    <li>Added option for phonetic pitch names - Charlie / Delta / Echo etc.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>19th February 2022</h3>
+                <ul class="bullets">
+                    <li>Added options for:
+                        <ul class="bullets">
+                            <li>Pitch description - Colour / Note names / None</li>
+                            <li>Rhythm description - American / British / None</li>
+                            <li>Dot - before or after rhythm</li>
+                            <li>Rhythm announcement - On change / Every note</li>
+                            <li>Octave description - Name / None / Number</li>
+                            <li>Octave position - before or after note</li>
+                            <li>Octave announcement - Braille rules / Every note / First note of beat / On change</li>
+                        </ul>
+                    </li>
+                    <li>There is now also the option to set the text colour or background colour of pitches / octaves / rhythms.</li>
+                    <li>The final bar is not omitted from the description!</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>14th February 2022</h3>
+                <ul class="bullets">
+                    <li>Mention the dot in dotted rhythms.</li>
+                    <li>Describe unnamed instruments as eg "Instrument 2 (unnamed)".</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>13th February 2022</h3>
+                <ul class="bullets">
+                    <li>Begun working on scores with multiple parts / instruments. Choices from the Options page for each score are now passed to the score generator - but they are not particularly acted upon yet. Added options to play the Selected Instruments and the Unselected Instruments. If these are selected (and eg if there are any unselected Instruments) then a link is added to the top of outputted score; to play the Selected / Unselected Instruments.</li>
+                    <li>A couple of bug fixes.</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2021">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2021</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>27th June 2021</h3>
+                <ul class="bullets">
+                    <li>Initial release of analysing the score to identify bars (or groups of bars) that have the same pitch and rhythm, or just the same rhythm, or just the same intervals - in order to provide output such as 'Bars 1 to 4 are used almost all of the way through'.</li>
+                    <li>Also attempts to provide a summary of what might be noticeable when glancing at the music; and its distribution throughout the score - eg 'lots of chords (some Perfect Fifth, almost all minims, mostly 2 notes)' or 'many accidentals (near the end)'.</li>
+                    <li>The lists of repeating bars / groups are not very easy to read at present (especially as they are shown the Score Options page as opposed to the actual Talking Score output page) - so in a later update, they will probably be moved into the main description as eg 'first used at bar 5; most recently used at bar 9'.</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2020">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2020</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>28th December 2020</h3>
+                <ul class="bullets">
+                    <li>Upgraded Music21 from 5.5.0 to 6.3.0. One of the benefits is increased performance when creating MIDI files.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>1st December 2020</h3>
+                <ul class="bullets">
+                    <li>Grace notes are described - but maybe not played correctly.</li>
+                    <li>Note ornaments / expressions are described - just using Music21 names so may need to elaborate the description.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>2nd September 2020</h3>
+                <ul class="bullets">
+                    <li>Rests are now described.</li>
+                    <li>Semibreves are no longer described as "Unknown duration".</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>31st August 2020</h3>
+                <ul class="bullets">
+                    <li>If the score has a pickup bar / anacrusis - it is included in the output.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>30th August 2020</h3>
+                <ul class="bullets">
+                    <li>The developers are now notified if an error occurs and the user requests to be notified by email when this is fixed.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>25th May 2020</h3>
+                <ul class="bullets">
+                    <li>If there are no tempo changes at the start of a segment - MIDI files now include the last tempo change before the segment.</li>
+                    <li>For example, if there is a tempo mark of 80 bpm in bar 5 and no other tempo changes in the score. If you play bars 8 to 11, the MIDI file will include the tempo change from bar 5 at the start; so that bars 8 to 11 will play at the correct speed.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>26th April 2020</h3>
+                <ul class="bullets">
+                    <li>Added Change Log, Contact Us and Privacy Policy pages with basic title and description for SEO purposes.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>22nd April 2020</h3>
+                <ul class="bullets">
+                    <li>Fixed error when long name for Dynamics is not known.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>19th April 2020</h3>
+                <ul class="bullets">
+                    <li>Tempos are inserted in midi files for the 2nd stave. <strong>To-do:</strong> - insert current tempo at the start of segments.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>13th April 2020</h3>
+                <ul class="bullets">
+                    <li>Added Google Analytics. Configured robots.txt and noindex so that completed scores are not indexed or tracked.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>5th April 2020</h3>
+                <ul class="bullets">
+                    <li>Fixed CORS error so that midi files are played - ie we can listen to the score - or sections of it.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>19th January 2020</h3>
+                <ul class="bullets">
+                    <li>Use 'bars at a time' from Options screen.</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+    <details class="year" id="changes-2019">
+        <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>2019</h2></summary>
+        <div class="changelog">
+            <article class="entry">
+                <h3>28th July 2019</h3>
+                <ul class="bullets">
+                    <li>Fixed 'unknown duration' for notes smaller than quavers.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>27th July 2019</h3>
+                <ul class="bullets">
+                    <li>Fixed key signature in preamble.</li>
+                </ul>
+            </article>
+            <article class="entry">
+                <h3>21st July 2019</h3>
+                <ul class="bullets">
+                    <li>Fixed pitch ordering within beats and chords.</li>
+                </ul>
+            </article>
+        </div>
+    </details>
+</div>
+</div>
 </div>
 {% endblock content %}
+
+{% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
+{% endblock %}

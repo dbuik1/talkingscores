@@ -4,22 +4,25 @@
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <p class="meta"><b>{{ name }}</b></p>
-    <h1 style="margin-top: 8px;">Reading the printed music</h1>
+<div class="page-head">
+    <h1>Reading the printed music</h1>
+    <p class="lead">From the file <b>{{ name }}</b></p>
 </div>
 
-<p id="reading-status" role="status">Reading the notes on the page</p>
-
-<div id="reading-next" tabindex="-1" hidden>
-    <p id="reading-next-message"></p>
-    <p><a id="reading-next-link" class="btn" href="{% url 'index' %}">Open a different score</a></p>
+<div class="page-body wait">
+    <p id="reading-status" class="wait-status" role="status">Finding the notes on the page</p>
+    <div class="wait-bars" id="reading-bars" aria-hidden="true" hidden><span></span><span></span><span></span><span></span></div>
+    <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
+    <div id="reading-next" class="wait-next" tabindex="-1" hidden>
+        <p id="reading-next-message"></p>
+        <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
+    </div>
+    <p class="wait-info" id="reading-wait">A page can take a few minutes. Options open here when the music has been read.</p>
+    <p class="wait-out" id="reading-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
-
-<p id="reading-wait">A page can take a few minutes. The options for the talking score open here when the music has been read.</p>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot check on its own. Reload it every minute or so to see whether the music has been read.</p>
+    <p class="noscript">JavaScript is off. Reload this page every minute or so until Options opens.</p>
 </noscript>
 {% endblock content %}
 
@@ -30,6 +33,18 @@
     const readingNextLink = document.getElementById('reading-next-link');
     const readingNextMessage = document.getElementById('reading-next-message');
     const pollDeadline = Date.now() + 30 * 60 * 1000;
+
+    // The elapsed time is drawn, not announced: a status line read out every
+    // second would talk over the reader. It is hidden from screen readers.
+    const elapsedLine = document.getElementById('reading-elapsed');
+    const waitStarted = Date.now();
+    elapsedLine.hidden = false;
+    document.getElementById('reading-bars').hidden = false;
+    const elapsedTimer = setInterval(() => {
+        const seconds = Math.floor((Date.now() - waitStarted) / 1000);
+        const rest = seconds % 60;
+        elapsedLine.textContent = 'Waiting for ' + Math.floor(seconds / 60) + ':' + (rest < 10 ? '0' : '') + rest;
+    }, 1000);
 
     function setReadingStatus(message) {
         // Writing the same text again re-announces it, so an unchanged poll is silent.
@@ -43,6 +58,10 @@
         // the message is read out in full before the link.
         readingStatus.hidden = true;
         document.getElementById('reading-wait').hidden = true;
+        document.getElementById('reading-elapsed').hidden = true;
+        document.getElementById('reading-bars').hidden = true;
+        clearInterval(elapsedTimer);
+        document.getElementById('reading-out').hidden = true;
         readingNextMessage.textContent = message;
         if (href) {
             readingNextLink.href = href;

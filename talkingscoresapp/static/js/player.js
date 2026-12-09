@@ -848,7 +848,7 @@
             }
             playing = false;
             silence(false);
-            report("Reached the end of " + label(target) + ".");
+            report("Playback finished. " + capital(label(group)) + " ready to play.");
             settle(true);
         }
 
@@ -923,7 +923,7 @@
                 if (done) {
                     done(false);
                 }
-                report(said + "This browser cannot play the audio. The bars are written out below.");
+                report(said + "This browser cannot play the audio.");
                 return;
             }
             stop(false);
@@ -996,19 +996,30 @@
         // Each play button becomes the stop button for what it started, so the
         // reader finds Stop where they pressed Play.
         function soundingFrom(button) {
-            if (!(playing || pending) || !target) {
-                return false;
-            }
+            var now = sounding();
             if (button === controls.playAll) {
-                return Boolean(target.whole);
+                return now === "whole";
             }
             if (button === controls.playRange) {
-                return Boolean(target.chosen);
+                return now === "range";
             }
-            return !target.whole && !target.chosen;
+            return now === "group";
+        }
+
+        // What is sounding: "group", "whole" or "range" while a run loads or plays,
+        // "" when nothing is. The button labels, the status line and the page's
+        // marking of the playing group all follow this one value.
+        function sounding() {
+            if (!(playing || pending) || !target) {
+                return "";
+            }
+            return target.whole ? "whole" : target.chosen ? "range" : "group";
         }
 
         function reflectButtons() {
+            if (controls.playback) {
+                controls.playback(sounding());
+            }
             [[controls.play, "Play this group"], [controls.playAll, "Play the whole score"], [controls.playRange, "Play these bars"]].forEach(function (pair) {
                 var button = pair[0];
                 if (!button) {

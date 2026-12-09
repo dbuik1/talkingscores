@@ -60,6 +60,11 @@ def written_by_hand(value):
 NOT_GIVEN = "not given"
 
 
+def part_label(instrument, line):
+    """One line of an instrument, for example "Piano, right hand"."""
+    return f"{instrument}, {line[:1].lower()}{line[1:]}"
+
+
 CLEF_NAMES = {
     "TrebleClef": "Treble clef", "BassClef": "Bass clef", "AltoClef": "Alto clef",
     "TenorClef": "Tenor clef", "SopranoClef": "Soprano clef",
@@ -427,6 +432,24 @@ def _readable_part_name(instrument, part_id):
     return ""
 
 
+
+# A word that names a number, such as "bar" or a catalogue's letters, is joined to
+# that number by a no-break space, so a narrow window never strands the number
+# at the start of the next line.
+_NUMBER_WORD = re.compile(r"\b(bar|BWV|BuxWV|HWV|RV|Hob\.|Op\.|op\.|No\.|no\.|K\.|D\.) (?=[0-9IVXL])")
+
+
+def keep_number(text):
+    return _NUMBER_WORD.sub("\\1\u00a0", str(text))
+
+
+def reader_environment(autoescape=True):
+    """The template environment for the talking score page, with its filters."""
+    env = Environment(loader=FileSystemLoader(os.path.dirname(__file__)), autoescape=autoescape)
+    env.filters['keep_number'] = keep_number
+    return env
+
+
 class TalkingScoreBase(object, metaclass=ABCMeta):
     @abstractmethod
     def get_title(self):
@@ -500,6 +523,11 @@ class Music21TalkingScore(TalkingScoreBase):
             return NOT_GIVEN
         return " ".join(ts.ratioString.split("/"))
 
+    def get_initial_time_signature_as_written(self):
+        """The opening time signature as printed, for example "4/4 time"; empty when the file gives none."""
+        ts = self._get_initial_time_signature_object()
+        return f"{ts.ratioString} time" if ts is not None else ""
+
     def get_initial_key_signature(self):
         m1 = self.score.parts[0].measures(1, 1)
         key_signatures = m1.flatten().getElementsByClass('KeySignature')
@@ -545,10 +573,13 @@ class Music21TalkingScore(TalkingScoreBase):
         return tempo
 
     def describe_tempo(self, tempo):
+        # Giving music21 a number for a playback-only mark makes it invent a tempo
+        # word, such as andante for 72, that is not in the score; only a written word is read.
         tempo = self.fix_tempo_number(tempo)
+        written = None if tempo.textImplicit else tempo.text
         beats = f"{math.floor(tempo.number)} {self.describe_tempo_referent(tempo)} beats a minute"
-        if tempo.text:
-            return f"{tempo.text} ({beats})"
+        if written:
+            return f"{written} ({beats})"
         return beats
 
     def describe_tempo_referent(self, tempo):
@@ -671,7 +702,7 @@ class Music21TalkingScore(TalkingScoreBase):
         ins_name = self.part_instruments[ins][0]
         if self.part_instruments[ins][2] == 1:
             return ins_name
-        return f"{ins_name} - {self.part_names.get(part_index, f'Part {part_index + 1}')}"
+        return part_label(ins_name, self.part_names.get(part_index, f'Part {part_index + 1}'))
 
     def compare_parts_with_selected_instruments(self):
         """Work out which instruments are read and which playback options apply."""
@@ -1315,6 +1346,7 @@ class HTMLTalkingScoreFormatter:
             'inline_js': (self._read_static("js", "speech.js") + self._read_static("js", "score.js")
                           if export_mode else ""),
             'static_icon_url': f"{django_settings.STATIC_URL}img/icon.svg",
+            'static_font_url': f"{django_settings.STATIC_URL}fonts/atkinson-hyperlegible-next-latin.woff2",
             'static_site_css_url': f"{django_settings.STATIC_URL}css/site.css",
             'static_css_url': f"{django_settings.STATIC_URL}css/score.css",
             'static_js_url': f"{django_settings.STATIC_URL}js/score.js",
@@ -1330,7 +1362,7 @@ class HTMLTalkingScoreFormatter:
     def _meta_line(self):
         """Key, time, tempo, the instruments being read and the length, shown under the title."""
         preamble = self._get_preamble()
-        items = [preamble['key_signature'], preamble['time_signature']]
+        items = [preamble['key_signature'], self.score.get_initial_time_signature_as_written()]
         if preamble['tempo']:
             items.append(preamble['tempo'])
         names = []
@@ -1453,8 +1485,7 @@ class HTMLTalkingScoreFormatter:
     def _setup_template_environment(self, export_mode=False):
         # Titles, composers and part names come from the uploaded file, so every
         # value is escaped unless the template marks it safe.
-        env = Environment(loader=FileSystemLoader(os.path.dirname(__file__)), autoescape=True)
-        return env.get_template('talkingscore.html')
+        return reader_environment().get_template('talkingscore.html')
 
     @staticmethod
     def _read_static(kind, name):
@@ -1498,21 +1529,39 @@ class HTMLTalkingScoreFormatter:
         # decide where the reader is before they decide what the notes mean.
         self._add_structure_notes(part, first_bar)
 
-        def note(bar, text):
+        def note(bar, text, listed=None):
             if bar is None or bar <= first_bar:
                 return
             self.time_and_keys.setdefault(bar, []).append(text)
-            self.signature_changes.append(f"{text} from bar {bar}")
+            self.signature_changes.append(f"{listed or text} from bar {bar}")
 
         for ts in part.flatten().getElementsByClass('TimeSignature'):
-            note(ts.measureNumber, f"Time signature {self.score.describe_time_signature(ts)}")
+            note(ts.measureNumber, f"Time signature {self.score.describe_time_signature(ts)}",
+                 f"Time signature {ts.ratioString}")
         for ks in part.flatten().getElementsByClass('KeySignature'):
             note(ks.measureNumber, f"Key signature {self.score.describe_key_signature(ks)}")
-        for mark in self.score.score.flatten().getElementsByClass('MetronomeMark'):
-            note(mark.measureNumber, f"Tempo {self.score.describe_tempo(mark)}")
+        for bar, mark in self._tempo_per_bar().items():
+            note(bar, f"Tempo {self.score.describe_tempo(mark)}")
 
         if self.settings.directions:
             self._add_written_directions(part)
+
+    def _tempo_per_bar(self):
+        """One tempo mark for each bar that has any: the first written one, else the first.
+
+        A slowing written as words carries a playback-only mark at each word, and
+        the parts of one instrument can each repeat the same mark; one per bar
+        keeps the list of changes to what a player reads there.
+        """
+        chosen = {}
+        for mark in self.score.score.flatten().getElementsByClass('MetronomeMark'):
+            bar = mark.measureNumber
+            if bar is None:
+                continue
+            written = (mark.text and not mark.textImplicit) or mark.numberSounding is None
+            if bar not in chosen or (written and not chosen[bar][1]):
+                chosen[bar] = (mark, bool(written))
+        return {bar: mark for bar, (mark, _) in sorted(chosen.items())}
 
     def _direction_word(self, expression):
         """A written word, or the note it names where a music font draws it as a symbol."""
@@ -1635,7 +1684,7 @@ class HTMLTalkingScoreFormatter:
                     part_index, self.score.part_name(ins, part_index), events, lengths,
                     beat_lengths, pickup_bar=pickup_bar, hand=self._hand(part_index)))
             if chord_symbols:
-                name = f"{self.score.part_instruments[ins][0]} - {self.builder.vocabulary.chord_symbol_line_label()}"
+                name = part_label(self.score.part_instruments[ins][0], self.builder.vocabulary.chord_symbol_line_label())
                 chord_part = self.builder.build_chord_symbol_part(
                     name, chord_symbols, chord_lengths, beat_lengths, pickup_bar=pickup_bar)
                 if chord_part.bars:
@@ -1684,7 +1733,8 @@ class HTMLTalkingScoreFormatter:
             Fact("Title", self.score.get_title()),
             Fact("Composer", self.score.get_composer()),
             Fact("Key", preamble['key_signature']),
-            Fact("Time signature", preamble['time_signature']),
+            Fact("Time signature", self.score.get_initial_time_signature_as_written().removesuffix(" time")
+                 or preamble['time_signature']),
         ]
         if preamble['tempo']:
             facts.piece.append(Fact("Tempo", preamble['tempo']))

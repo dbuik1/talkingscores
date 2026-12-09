@@ -1,25 +1,28 @@
 {% extends "base_site.html" %}
 
-{% block title %}Preparing your talking score - Talking Scores{% endblock %}
+{% block title %}Preparing the talking score - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <p class="meta"><b>{{ filename }}</b></p>
-    <h1 style="margin-top: 8px;">Preparing your talking score</h1>
+<div class="page-head">
+    <h1>Preparing the talking score</h1>
+    <p class="lead">From the file <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b></p>
 </div>
 
-<p id="processing-status" role="status">Opening the file</p>
-
-<div id="processing-next" tabindex="-1" hidden>
-    <p id="processing-next-message"></p>
-    <p><a id="processing-next-link" class="btn" href="{% url 'index' %}">Open a different score</a></p>
+<div class="page-body wait">
+    <p id="processing-status" class="wait-status" role="status">Opening the file</p>
+    <div class="wait-bars" id="processing-bars" aria-hidden="true" hidden><span></span><span></span><span></span><span></span></div>
+    <p class="hint wait-elapsed" id="processing-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
+    <div id="processing-next" class="wait-next" tabindex="-1" hidden>
+        <p id="processing-next-message"></p>
+        <p><a id="processing-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
+    </div>
+    <p class="wait-info" id="processing-wait">This usually takes about a minute. The talking score opens here when it is ready.</p>
+    <p class="wait-out" id="processing-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
-
-<p id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot update by itself. Reload the page every minute or so until the talking score opens.</p>
+    <p class="noscript">JavaScript is off. Reload this page every minute or so until the talking score opens.</p>
 </noscript>
 {% endblock content %}
 
@@ -30,6 +33,18 @@
     const processingNextLink = document.getElementById('processing-next-link');
     const processingNextMessage = document.getElementById('processing-next-message');
     const pollDeadline = Date.now() + 15 * 60 * 1000;
+
+    // The elapsed time is drawn, not announced: a status line read out every
+    // second would talk over the reader. It is hidden from screen readers.
+    const elapsedLine = document.getElementById('processing-elapsed');
+    const waitStarted = Date.now();
+    elapsedLine.hidden = false;
+    document.getElementById('processing-bars').hidden = false;
+    const elapsedTimer = setInterval(() => {
+        const seconds = Math.floor((Date.now() - waitStarted) / 1000);
+        const rest = seconds % 60;
+        elapsedLine.textContent = 'Waiting for ' + Math.floor(seconds / 60) + ':' + (rest < 10 ? '0' : '') + rest;
+    }, 1000);
 
     function setProcessingStatus(message) {
         // Writing the same text again re-announces it, so an unchanged poll is silent.
@@ -44,6 +59,10 @@
         // cut off by a focus move to the link alone.
         processingStatus.hidden = true;
         document.getElementById('processing-wait').hidden = true;
+        document.getElementById('processing-elapsed').hidden = true;
+        document.getElementById('processing-bars').hidden = true;
+        clearInterval(elapsedTimer);
+        document.getElementById('processing-out').hidden = true;
         processingNextMessage.textContent = message;
         if (href) {
             processingNextLink.href = href;

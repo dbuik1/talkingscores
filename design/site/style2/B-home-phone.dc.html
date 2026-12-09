@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>B Rehearsal mark, home phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;0,800;1,400&amp;display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:'Bravura Text';src:url(https://raw.githubusercontent.com/steinbergmedia/bravura/master/redist/woff/BravuraText.woff2) format('woff2');font-display:block}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg)}
+.page{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:var(--fs);line-height:1.55;caret-color:var(--accent);font-variant-numeric:lining-nums}
+.page ::selection{background:var(--sel);color:var(--ink)}
+.in{max-width:840px;margin:0 auto}
+.phone .in{max-width:none;padding-left:20px;padding-right:20px}
+a{color:var(--link);text-decoration-line:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--uline)}
+a:hover{text-decoration-thickness:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible,label:focus-within{outline:3px solid var(--focus);outline-offset:3px}
+h1,h2,h3,h4,p,ul{margin:0}
+ul{padding:0;list-style:none}
+summary{list-style:none;cursor:pointer}summary::-webkit-details-marker{display:none}
+details[open]>summary .chev{transform:rotate(90deg)}
+
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.hint{color:var(--ink2);font-size:.85em;line-height:1.45}
+button,.filekey{font:inherit;font-weight:700;min-height:48px;display:inline-flex;align-items:center;justify-content:center;gap:10px;padding:0 20px;cursor:pointer;color:var(--ink);background:transparent}
+svg.i,svg.chev{flex:none}
+header.site .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 32px}
+header.site nav{display:flex;flex-wrap:wrap;gap:4px 28px}
+header.site nav a,.brand{display:inline-flex;align-items:center;gap:8px;min-height:44px}
+.phone header.site .in{flex-direction:column;align-items:flex-start;gap:0}
+.phone header.site nav{gap:0 20px}
+footer.site .in{display:flex;flex-wrap:wrap;gap:8px 28px;align-items:center}
+footer.site a{display:inline-flex;align-items:center;min-height:44px}
+.drop{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap}
+.page .drop label.filekey{display:inline-flex;margin:0}
+.drophint{display:inline-flex;align-items:center;gap:6px;color:var(--ink2);font-size:.85em}
+details.plain summary,.ref summary,.disc-row summary,.group.closed summary{display:flex;align-items:center;gap:10px;min-height:48px}
+.submit{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.ex-actions{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.phone .ex-actions button{width:100%}
+.ex-part h3{margin-bottom:8px}
+.words b{font-weight:700}
+.next a,.links a{display:inline-flex;align-items:center;gap:10px;min-height:44px}
+.links li{display:block}
+.links a{display:flex}
+.lead-dots{display:none}
+.lc{color:var(--ink);font-size:.9em}
+.toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.toolbar .status{flex-basis:100%}
+.toolbar{gap:10px 8px}
+.toolbar button{padding:0 12px!important;font-size:16px!important;gap:8px}
+.toolbar .btn.icon{padding:0;width:48px}
+.toolbar .pos{padding:0 8px}
+.toolbar .cluster{gap:6px}
+.cluster{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.btn.icon{padding:0;width:48px}
+.pos{display:inline-flex;align-items:center;min-height:48px;padding:0 16px;font-weight:700;text-decoration:none}
+.disc-row{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 16px}
+.bar{display:grid;grid-template-columns:72px 1fr}
+.part{display:grid;grid-template-columns:150px 1fr;gap:0 16px}
+.beats li{display:grid;grid-template-columns:84px 1fr;gap:16px;align-items:baseline}
+.beat{font-size:.85em;font-weight:700;color:var(--ink);font-style:normal}
+.notes{font-size:1.25em;line-height:1.45}
+.group-end{display:flex;align-items:center;gap:16px 24px;flex-wrap:wrap}
+.group-end p{font-weight:700;margin-right:auto}
+.readnext{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-weight:700}
+.group.closed summary{gap:12px}
+.group.closed h2{font-size:1em}
+.sum{margin-left:auto;color:var(--ink2);font-size:.82em;text-align:right}
+.glyph{font-family:'Bravura Text';font-weight:400;font-style:normal;line-height:1}
+.strip{position:relative;height:30px;margin:6px 0 10px}
+.strip .cell{position:absolute;top:0;bottom:0;border-left:1px solid var(--rule2)}
+.strip .dur{position:absolute;bottom:6px;height:3px;background:var(--ink);border-left:2px solid var(--bg)}
+.strip .dur.rest{background:none;border-top:2px dotted var(--ink2);height:0}
+.strip.repeat .dur{background:var(--ink2)}
+.strip .slur{position:absolute;top:2px;height:12px;overflow:visible}
+.strip .slur path{fill:none;stroke:var(--ink);stroke-width:1.5}
+
+.page{--bg:#FAFAF7;--ink:#141414;--ink2:#4B4B47;--accent:#B23A2E;--link:#1F4E8C;--uline:#1F4E8C;--focus:#B23A2E;--sel:#F1D3CE;--rule:#141414;--rule2:#CFCFC8;--pbg:#141414;--pink:#FAFAF7;--field:#FFFFFF}
+
+.page{--body:'Atkinson Hyperlegible Next',sans-serif;--fs:19px;--mono:var(--body)}
+.page .rmark,.page .bn,.page .bar>h3,.page .pos,.page .meta .tempo{font-variant-numeric:lining-nums tabular-nums}
+header.site{border-bottom:1px solid var(--rule)}
+header.site .in{padding:14px 0}
+.phone header.site .in{padding:10px 20px}
+.brand{font-weight:800;font-size:22px;color:var(--ink);text-decoration:none;letter-spacing:-.01em}
+header.site nav a{color:var(--ink);font-weight:700;font-size:17px;text-decoration-color:var(--ink2)}
+h1,h2,h3{font-weight:800;letter-spacing:-.015em}
+.intro{padding:64px 0 0}
+.intro h1{font-size:64px;line-height:1}
+.intro .lead{margin-top:18px;max-width:36em;font-size:21px}
+.phone .intro{padding-top:36px}.phone .intro h1{font-size:44px}
+.open{margin-top:48px;border:1px solid var(--rule2);padding:28px 32px 32px;background:var(--field)}
+.phone .open{padding:20px 18px 24px}
+.open h2{font-size:28px;margin-bottom:18px}
+.field label{display:block;font-weight:700;margin-bottom:8px}
+.drop{border:1px dashed var(--ink2);padding:16px}
+.filekey{border:1.5px solid var(--ink);background:var(--bg)}
+details.plain{margin-top:8px}
+details.plain .sl{color:var(--link);text-decoration:underline;text-underline-offset:5px;font-weight:700}
+.submit{margin-top:12px}
+.primary{background:var(--pbg);color:var(--pink);border:0;padding:0 28px;font-size:19px}
+.phone .primary{width:100%}
+.example{margin-top:80px;position:relative}
+.section-head h2{font-size:28px;line-height:1.2}
+.section-head .hint{margin-top:6px}
+.ex-actions{margin-top:20px}
+.status{font-size:.85em;color:var(--ink2)}
+.btn{border:1.5px solid var(--ink)}
+.ex-parts{margin-top:32px}
+.ex-part+.ex-part{margin-top:28px}
+.ex-part h3{font-size:20px}
+.ex-bar{padding:12px 0 14px;border-top:1px solid var(--rule2);display:grid;grid-template-columns:96px 1fr;gap:16px;align-items:baseline}
+.phone .ex-bar{grid-template-columns:72px 1fr;gap:10px}
+.ex-bar h4{display:flex;align-items:baseline;gap:6px;font-size:17px;color:var(--ink);font-weight:700}
+.ex-bar .bn{font-weight:800;font-size:22px;color:var(--ink)}
+.next{margin-top:22px;font-weight:700}
+.more{margin-top:88px}
+.more h2{font-size:28px;padding-bottom:12px;border-bottom:1px solid var(--rule)}
+.ref,.links li{border-bottom:1px solid var(--rule2)}
+.ref h3{font-size:1em;font-weight:700}
+.links a{gap:12px;align-items:baseline;padding:10px 0;font-weight:400}
+.links a.strong{font-weight:700}
+footer.site{margin-top:104px;border-top:1px solid var(--rule)}
+footer.site .in{padding:24px 0 40px;font-size:16px}
+.phone footer.site .in{padding:20px 20px 36px}
+/* score */
+.title{padding:48px 0 0}
+.title h1{font-size:48px;line-height:1.08}
+.meta{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:12px;color:var(--ink2);font-size:16px}
+.meta .composer{flex-basis:100%}
+.meta .composer{font-weight:700;color:var(--ink);font-size:20px}
+.meta .tempo{font-weight:700;color:var(--ink)}
+.toolbar{margin-top:28px;padding:14px 0;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule2)}
+.toolbar .btn{font-size:16px}
+.primary{gap:10px}
+.toolbar .primary{font-size:16px;padding:0 20px}
+.pos{font-size:17px;font-weight:800;color:var(--ink)}
+.disc-row{padding:4px 0;font-size:16px;font-weight:700}
+.score{margin-top:20px}
+.rmark{font-weight:700;border:1px solid var(--rule2);min-width:40px;height:40px;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;font-size:18px;flex:none;color:var(--ink)}
+.rmark.cur{border:2.5px solid var(--accent);color:var(--accent);font-weight:800;min-width:48px;height:48px;font-size:22px}
+.group.current{border-top:1px solid var(--rule)}
+.group.current>h2{font-size:28px;display:flex;align-items:center;gap:16px;padding:18px 0}
+.bar{padding:16px 0;border-top:1px solid var(--rule2)}
+.bar>h3{font-size:30px;font-weight:800;line-height:1}
+.bar>h3 small{display:block;font-size:17px;font-weight:700;color:var(--ink);margin-bottom:4px}
+
+.part{padding:6px 0}
+.part+.part{border-top:1px solid var(--rule2);margin-top:6px;padding-top:12px}
+.label{font-size:18px;font-weight:700;padding-top:6px;line-height:1.3}
+.tempo-mark{font-weight:700;font-style:italic}
+.same{font-weight:700;font-size:20px}
+.voice{font-size:17px;font-weight:700;color:var(--ink);margin:8px 0 0}
+.beats li{padding:4px 0}
+.beats li+li{border-top:1px solid var(--rule2)}
+.notes{font-size:23px}
+.group-end{padding:18px 0;border-top:1px solid var(--rule)}
+.group.closed{border-top:1px solid var(--rule2)}
+.group.closed summary{padding:4px 0}
+.group.closed .rmark{min-width:40px;height:36px;font-size:17px}
+.group.closed h2{font-size:19px}
+.page a:focus-visible,.page button:focus-visible{outline-color:var(--accent)}
+
+</style>
+</helmet>
+<div class="page phone" style="width:390px">
+<header class="site"><div class="in"><a class="brand" href="#">Talking Scores</a><nav aria-label="Site"><a href="#">Find a score</a><a href="#">MIDI player</a><a href="#">Change log</a></nav></div></header><main class="in home"><div class="intro"><h1>Talking Scores</h1><p class="lead">Turn a MusicXML file into a talking score: the music written out bar by bar, with playback.</p></div><form class="open" onsubmit="return false"><h2>Make a talking score</h2><div class="field"><label for="f">MusicXML file</label><div class="drop"><label class="filekey"><input type="file" id="f" hidden>Choose a file</label><div class="droptext"><span class="drophint" aria-hidden="true"><svg class="i" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"/></svg>or drop it here</span><p class="hint" id="rules">.musicxml, .xml or .mxl, up to 10 MB</p></div></div></div><details class="plain"><summary><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5-6.5 6.5"/></svg><span class="sl">Use a link instead</span></summary></details><div class="submit"><button class="primary" type="submit">Make talking score</button></div></form><section class="example" aria-labelledby="ex"><div class="section-head"><h2 id="ex">Example: <span class="exc">Mozart</span>, <span class="ext">Piano Sonata in C major</span>, <span class="excat">K. 545</span></h2><p class="hint">The first two bars; mid is the octave from middle C, high the octave above</p></div><div class="ex-actions"><p class="status">Bars 1 and 2 ready to play.</p><button class="btn" type="button"><svg class="i" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false" fill="currentColor" stroke="none"><path d="M7 4.5v15l12-7.5z"/></svg><span>Play bars 1 and 2</span></button></div><div class="ex-parts"><div class="ex-part"><h3>Right hand</h3><div class="ex-bars"><div class="ex-bar"><h4><span class="bw">Bar</span> <span class="bn">1</span></h4><p class="words"><b>Beat 1</b> minim high C, <b>Beat 3</b> crotchet E, <b>Beat 4</b> G</p></div><div class="ex-bar"><h4><span class="bw">Bar</span> <span class="bn">2</span></h4><p class="words"><b>Beat 1</b> dotted crotchet mid B slur starts, <b>Beat 2</b> semiquaver high C, D slur ends, <b>Beat 3</b> crotchet C, <b>Beat 4</b> crotchet rest</p></div></div></div><div class="ex-part"><h3>Left hand</h3><div class="ex-bars"><div class="ex-bar"><h4><span class="bw">Bar</span> <span class="bn">1</span></h4><p class="words"><b>Beat 1</b> quaver mid C, G, <b>Beat 2</b> E, G, <b>Beat 3</b> C, G, <b>Beat 4</b> E, G</p></div><div class="ex-bar"><h4><span class="bw">Bar</span> <span class="bn">2</span></h4><p class="words">Same rhythm as bar 1. <b>Beat 1</b> quaver mid D, G, <b>Beat 2</b> F, G, <b>Beat 3</b> C, G, <b>Beat 4</b> E, G</p></div></div></div></div><p class="next"><a href="#">Open the full talking score</a></p></section><section class="more" aria-labelledby="more"><h2 id="more">More scores and help</h2><div class="discs"><details class="ref"><summary><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5-6.5 6.5"/></svg><h3>What a talking score includes</h3></summary><p>Notes, rests, rhythm, dynamics and repeats for every bar. It downloads as a web page, a text file or braille.</p></details><details class="ref"><summary><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5-6.5 6.5"/></svg><h3>Getting a MusicXML file</h3></summary><p></p></details><details class="ref"><summary><svg class="chev" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5.5l6.5 6.5-6.5 6.5"/></svg><h3>Limits</h3></summary><p></p></details></div><ul class="links"><li><a href="#"><span class="lt">Jeanie with the Light Brown Hair</span><span class="lead-dots" aria-hidden="true"></span><span class="lc">Foster</span></a></li><li><a href="#"><span class="lt">Prelude in C major, BWV 846</span><span class="lead-dots" aria-hidden="true"></span><span class="lc">Bach</span></a></li><li><a href="#"><span class="lt">Aus meines Herzens Grunde, BWV 269</span><span class="lead-dots" aria-hidden="true"></span><span class="lc">Bach</span></a></li><li><a class="strong" href="#"><span class="lt">Find a score: 2,141 free scores</span></a></li></ul></section></main><footer class="site"><div class="in"><span>Based on <a href="#">Talking Scores by Ben Timms</a></span><a href="#">Change log</a><a href="#">Contact</a><a href="#">Privacy policy</a></div></footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2490}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
