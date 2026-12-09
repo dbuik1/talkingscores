@@ -7,6 +7,8 @@ from django.urls import reverse
 from django.contrib import messages
 from django.utils.text import slugify
 from django.middleware.csrf import get_token
+from django.contrib.staticfiles.storage import staticfiles_storage
+from django.views.decorators.gzip import gzip_page
 from pathvalidate import sanitize_filename
 import os
 import json
@@ -504,6 +506,63 @@ def process_status(request, id, filename):
     return JsonResponse(status)
 
 
+# The files the talking score page names in its head. The page is written once
+# and kept across deploys, so it names each file by its plain URL and the
+# hashed URL of the current deploy is put in as the page is served.
+SCORE_PAGE_STATIC_FILES = (
+    "img/icon.svg",
+    "css/site.css",
+    "css/score.css",
+    "js/score.js",
+    "js/speech.js",
+    "js/player.js",
+    "js/vendor/spessasynth.js",
+    "js/vendor/spessasynth_processor.min.js",
+    "sound/GeneralUserGS.sf3",
+)
+
+
+@lru_cache(maxsize=1)
+def hashed_static_urls():
+    """Each plain static URL the score page names, mapped to its hashed URL.
+
+    A file missing from the manifest keeps its plain URL. Read once per process,
+    since the manifest changes only with a deploy.
+    """
+    urls = {}
+    for path in SCORE_PAGE_STATIC_FILES:
+        plain = django_settings.STATIC_URL + path
+        try:
+            hashed = staticfiles_storage.url(path)
+        except ValueError:
+            continue
+        if hashed != plain:
+            urls[plain] = hashed
+    return urls
+
+
+def with_hashed_static_urls(html):
+    """The page with its static URLs swapped for hashed ones, which browsers keep for a year.
+
+    Only the head is searched, so the cost does not grow with the score. Each
+    URL is matched with its quotes, so one path cannot match inside another.
+    """
+    urls = hashed_static_urls()
+    if not urls:
+        return html
+    head_end = html.find("</head>")
+    if head_end == -1:
+        return html
+    head = html[:head_end]
+    for plain, hashed in urls.items():
+        head = head.replace(f'"{plain}"', f'"{hashed}"')
+    return head + html[head_end:]
+
+
+# The page is a stored file with no token or other per-request secret in it, so
+# compressing it does not expose one. Pages with a form token are left
+# uncompressed.
+@gzip_page
 def score(request, id, filename):
     score_obj = TSScore(id=id, filename=filename)
 
@@ -514,7 +573,7 @@ def score(request, id, filename):
         return redirect('index')
     else:
         try:
-            html = score_obj.html(raise_errors=True)
+            html = with_hashed_static_urls(score_obj.html(raise_errors=True))
             if not django_settings.NATURAL_VOICES:
                 return HttpResponse(html)
             # The page is written once and served many times, so whether it offers
