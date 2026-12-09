@@ -43,6 +43,11 @@ body.reader .toolbar {
     border-top: 3px solid var(--ink);
     border-bottom: 1px solid var(--hairline);
 }
+/* score.js shows the row once the page has loaded; until then it holds its
+   height, unseen and out of the tab order, so the bars below do not jump. */
+@media screen {
+    html.js body.reader .toolbar[hidden] { display: flex !important; visibility: hidden; }
+}
 body.reader .toolbar .btn svg { width: 1.125em; height: 1.125em; }
 @media (min-width: 641px) {
     body.reader .toolbar .cluster { gap: 6px; flex-wrap: nowrap; }
@@ -604,10 +609,10 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .group-toggle, .group-toggle .chev { transition: none; }
+    .group-toggle, .group-toggle .chev, body.reader .pos { transition: none; }
     .toolbar #play-group:not(:disabled):active,
     .toolbar:has(#play-group) .btn.listen:active,
-    body.reader .toolbar .btn:active { transform: none; }
+    body.reader .toolbar .btn:active, body.reader .pos:active { transform: none; }
 }
 
 @media (forced-colors: active) {

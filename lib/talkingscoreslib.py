@@ -1328,6 +1328,7 @@ class HTMLTalkingScoreFormatter:
             'inline_js': (self._read_static("js", "speech.js") + self._read_static("js", "score.js")
                           if export_mode else ""),
             'static_icon_url': f"{django_settings.STATIC_URL}img/icon.svg",
+            'static_font_url': f"{django_settings.STATIC_URL}fonts/atkinson-hyperlegible-next-latin.woff2",
             'static_site_css_url': f"{django_settings.STATIC_URL}css/site.css",
             'static_css_url': f"{django_settings.STATIC_URL}css/score.css",
             'static_js_url': f"{django_settings.STATIC_URL}js/score.js",

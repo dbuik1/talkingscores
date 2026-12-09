@@ -17,6 +17,7 @@
 {{ inline_css|safe }}
     </style>
     {% else %}
+    {% if static_font_url %}<link href="{{ static_font_url }}" rel="preload" as="font" type="font/woff2" crossorigin>{% endif %}
     <link href="{{ static_icon_url }}" rel="icon" type="image/svg+xml">
     <link href="{{ static_site_css_url }}" rel="stylesheet">
     <link href="{{ static_css_url }}" rel="stylesheet">

@@ -49,6 +49,10 @@ NAT64_NETWORKS = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64
 # the host the request actually connects to.
 NO_PROXIES = {"http": None, "https": None}
 
+PAGE_TEMPLATE_PATHS = [
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib", name)
+    for name in ("talkingscore.html", "beats.html")
+]
 GENERATION_FAILED_MESSAGE = "The talking score could not be made from this file."
 EXPORT_THEMES = ("light", "dark", None)
 
@@ -659,7 +663,9 @@ class TSScore(object):
             return False
 
         html_mtime = os.path.getmtime(html_path)
-        source_paths = [data_path, data_path + ".opts"]
+        # A saved page made before the page template last changed is made again,
+        # or it keeps the old markup under the new stylesheets.
+        source_paths = [data_path, data_path + ".opts", *PAGE_TEMPLATE_PATHS]
         return all(not os.path.exists(path) or os.path.getmtime(path) <= html_mtime for path in source_paths)
 
     def _write_processing_status(self, status, message="", epoch=None):

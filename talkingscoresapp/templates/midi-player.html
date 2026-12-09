@@ -26,7 +26,7 @@
     </form>
 
     <div class="toolbar" id="midi-controls" role="group" aria-label="Playback controls" hidden>
-        <p class="status"><span id="midi-status-text">Nothing is playing.</span></p>
+        <p class="status" aria-live="polite"><span id="midi-status-text">Nothing is playing.</span></p>
         <p class="hint midi-play-hint" id="midi-play-hint">The first playback downloads 8 MB of instrument sounds</p>
         <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-play-hint midi-status-text">Play</button>
         <button class="btn" type="button" id="midi-restart" aria-disabled="true">Back to the start</button>

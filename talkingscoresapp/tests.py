@@ -4562,3 +4562,23 @@ class ReaderAuditFixTests(TestCase):
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML()
         self.assertNotIn('id="play-range"', html)
+
+
+class SavedPageFreshnessTests(TestCase):
+    def test_a_saved_page_older_than_the_page_template_is_made_again(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        data_path = os.path.join(folder, "score.musicxml")
+        html_path = os.path.join(folder, "score.html")
+        template = os.path.join(folder, "talkingscore.html")
+        for path in (data_path, html_path, template):
+            with open(path, "w") as handle:
+                handle.write("x")
+        os.utime(data_path, (100, 100))
+        os.utime(html_path, (200, 200))
+        score = TSScore.__new__(TSScore)
+        with patch.object(score_models, "PAGE_TEMPLATE_PATHS", [template]):
+            os.utime(template, (150, 150))
+            self.assertTrue(score._is_html_cache_fresh(html_path, data_path))
+            os.utime(template, (300, 300))
+            self.assertFalse(score._is_html_cache_fresh(html_path, data_path))
