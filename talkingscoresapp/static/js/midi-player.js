@@ -86,8 +86,11 @@
         if (!Context || !window.SpessaSynth || !sounds) {
             return Promise.reject(new Error("no audio"));
         }
-        context = new Context();
+        // A browser allows only a few audio contexts on a page, so a failed press
+        // closes the one it made and the next press makes it afresh.
+        context = context || new Context();
         if (!context.audioWorklet) {
+            closeContext();
             return Promise.reject(new Error("no audio worklet"));
         }
         say("Loading the instrument sounds.");
@@ -126,9 +129,19 @@
             });
         }).catch(function (error) {
             loading = null;
+            synth = null;
+            sequencer = null;
+            closeContext();
             throw error;
         });
         return loading;
+    }
+
+    function closeContext() {
+        if (context && context.close) {
+            context.close().catch(function () {});
+        }
+        context = null;
     }
 
     function loadSong() {

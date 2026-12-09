@@ -117,10 +117,10 @@
                     <fieldset class="field">
                         <legend>Text size</legend>
                         <div class="sizes">
-                            <label class="size"><input type="radio" name="size" value="standard" checked><span class="name">Standard</span><span class="demo" style="font-size:1.75rem">crotchet, high C</span></label>
-                            <label class="size"><input type="radio" name="size" value="large"><span class="name">Large</span><span class="demo" style="font-size:2.5rem">crotchet, high C</span></label>
-                            <label class="size"><input type="radio" name="size" value="xlarge"><span class="name">Extra large</span><span class="demo" style="font-size:3.5rem">crotchet, high C</span></label>
-                            <label class="size"><input type="radio" name="size" value="browser"><span class="name">My browser’s size</span><span class="demo hint">Follows your browser zoom or magnifier</span></label>
+                            <label class="size"><input type="radio" name="size" value="standard" checked><span class="name">Standard</span><span class="demo" style="font-size:1.75rem" aria-hidden="true">crotchet, high C</span></label>
+                            <label class="size"><input type="radio" name="size" value="large"><span class="name">Large</span><span class="demo" style="font-size:2.5rem" aria-hidden="true">crotchet, high C</span></label>
+                            <label class="size"><input type="radio" name="size" value="xlarge"><span class="name">Extra large</span><span class="demo" style="font-size:3.5rem" aria-hidden="true">crotchet, high C</span></label>
+                            <label class="size"><input type="radio" name="size" value="browser" aria-labelledby="size-browser-name" aria-describedby="size-browser-hint"><span class="name" id="size-browser-name">My browser’s size</span><span class="demo hint" id="size-browser-hint">Follows your browser zoom or magnifier</span></label>
                         </div>
                     </fieldset>
                     <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" checked>Make buttons and menus larger too</label>
@@ -145,7 +145,7 @@
                         <button class="btn" type="submit" id="rewrite-score">Rewrite the talking score</button>
                         <a href="{{ options_url }}">Change every option</a>
                     </div>
-                    <p class="hint">You come back to the same bar once it is rewritten</p>
+                    <p class="hint" id="rewrite-hint">You come back to the same bar once it is rewritten</p>
                     <p class="error" id="rewrite-error" role="alert"></p>
                 </form>
                 {% endif %}
@@ -193,6 +193,7 @@
                         <dt>Alt + P</dt><dd>Previous group</dd>
                         <dt>Alt + R</dt><dd>Read aloud, or stop reading</dd>
                         {% if score_data.midi %}<dt>Alt + L</dt><dd>Play this group, or stop playback</dd>{% endif %}
+                        <dt>Esc</dt><dd>{% if score_data.midi %}Stop playback or reading aloud{% else %}Stop reading aloud{% endif %}</dd>
                         <dt>Alt + G</dt><dd>Go to a bar</dd>
                     </dl>
                 </form>

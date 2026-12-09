@@ -44,7 +44,7 @@
             </div>
             {% endfor %}
             <div class="card own" id="own-card" hidden>
-                <input type="radio" name="style" value="{{ chosen_style }}" id="style-own" aria-describedby="own-changes">
+                <input type="radio" name="style" value="{{ chosen_style }}" id="style-own" aria-labelledby="own-name" aria-describedby="own-changes">
                 <label for="style-own"><span class="name" id="own-name">Your own</span><span class="who" id="own-changes"></span></label>
             </div>
         </div>
@@ -317,8 +317,10 @@
 
     <div class="actions">
         <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
-        <button class="btn primary" type="submit">Create talking score</button>
+        <button class="btn primary" type="submit"{% if current %} aria-describedby="rewrite-hint"{% endif %}>{% if copy_instead %}Create a copy{% else %}Create talking score{% endif %}</button>
+        {% if current %}<a href="{% url 'score' id filename %}">Back to the talking score</a>{% endif %}
     </div>
+    {% if current %}<p class="hint" id="rewrite-hint">{% if copy_instead %}Gives the copy its own link and leaves this talking score unchanged{% else %}Rewrites this talking score for everyone with its link{% endif %}</p>{% endif %}
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>
 {% endblock content %}

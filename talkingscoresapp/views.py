@@ -12,13 +12,15 @@ import os
 import json
 import logging
 import re
+import secrets
 import tempfile
 from functools import lru_cache
 from urllib.parse import urlparse, unquote
 from lib.midiHandler import MidiHandler
 
 import requests
-from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress
+from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress, ScoreHasNoBars
+from talkingscoresapp.models import NO_MUSIC_MESSAGE
 from talkingscoresapp.models import RemoteAddressNotAllowed, RemoteHostNotFound, RemoteFetchRefused
 from talkingscoresapp.models import remove_file_quietly
 from talkingscoresapp import library, reading, sharing
@@ -203,9 +205,65 @@ def restyle(request, score_obj, options_path, id, filename):
         return redirect('options', id, filename)
     stored["style"] = clean_style(request.POST.get("style"))
     stored["customised"] = False
+    if not may_rewrite(request, score_obj):
+        return own_copy(request, score_obj, stored)
     write_json_file_atomic(options_path, stored)
+    # A link whose stored file has gone is restored from this record, so the
+    # record carries the new style too.
+    remember_share_link(score_obj, stored)
     score_obj.clear_generated_html_state()
     return redirect('process', id, filename)
+
+
+def may_rewrite(request, score_obj):
+    """Whether options saved from this browser replace the talking score its link opens.
+
+    An uploaded score's talking score is rewritten from the browser that opened
+    the file, and from others when its owner allows them (see may_edit). A score from the library or a web address opens the same
+    talking score for anyone who opens that entry or address, so it has no owner.
+    """
+    if score_obj.state() != TSScoreState.PROCESSED or score_obj.source() is not None:
+        return True
+    code = sharing.short_code(score_obj.id)
+    if code in owned_codes(request):
+        return True
+    return may_edit(request, code, sharing.read_record(code))
+
+
+def may_edit(request, code, record):
+    """Whether a browser that did not open the file may rewrite its talking score:
+    the owner chose Anyone with the link, or this browser opened the editing link
+    since it was last turned off."""
+    if not record:
+        return False
+    if sharing.editors(record) == sharing.EDITORS_ANYONE:
+        return True
+    return (sharing.edit_token(record) is not None
+            and editor_grants(request).get(code) == sharing.edit_generation(record))
+
+
+def own_copy(request, score_obj, options_data):
+    """A new talking score of the same file, with these options, owned by this browser.
+
+    A score id is the digest of its file, so the copy is the same file with a
+    processing instruction after the music, which gives it an id and a link of its own.
+    """
+    with open(score_obj.get_data_file_path(), "rb") as data_file:
+        content = data_file.read()
+    marker = f"\n<?talkingscores-copy {secrets.token_hex(8)}?>\n"
+    if content.startswith(b"\xff\xfe"):
+        marker_bytes = marker.encode("utf-16-le")
+    elif content.startswith(b"\xfe\xff"):
+        marker_bytes = marker.encode("utf-16-be")
+    else:
+        marker_bytes = marker.encode("utf-8")
+    copy = TSScore.from_bytes(content + marker_bytes, score_obj.filename)
+    if score_obj.read_from_image():
+        copy.mark_read_from_image()
+    write_options(copy, options_data)
+    response = redirect('process', copy.id, copy.filename)
+    remember_owner(request, response, copy.id)
+    return response
 
 
 def form_token(request):
@@ -533,20 +591,20 @@ def score(request, id, filename):
 MIDI_PATH_RANGE = re.compile(r"b(\d+)e(\d+)\.mid$")
 
 
-def saved_midi_name(filename, midi_file_path):
+def saved_midi_name(filename, midi_file_path, pickup_bar=None):
     """The name a reader sees when they keep the audio, rather than the cache name.
 
     The bars come from the file that was written, not from the request, because a
-    range reaching past the score is written as the bars that do exist.
+    range reaching past the score is written as the bars that do exist. pickup_bar
+    is the bar the talking score reads as the pickup bar, so the two name it alike.
     """
     stem = safe_export_basename(filename)
     written = MIDI_PATH_RANGE.search(os.path.basename(midi_file_path))
     if not written:
         return f"{stem}.mid"
     start, end = int(written.group(1)), int(written.group(2))
-    # Bar zero is the pickup bar throughout the score, and the reading page names it that way.
     if start == end:
-        bars = "pickup-bar" if start == 0 else f"bar-{start}"
+        bars = "pickup-bar" if start == pickup_bar else f"bar-{start}"
     else:
         bars = f"bars-{start}-to-{end}"
     return f"{stem}-{bars}.mid"
@@ -575,7 +633,7 @@ def midi(request, id, filename):
             open(midi_file_path, "rb"),
             content_type="audio/midi",
             as_attachment=False,
-            filename=saved_midi_name(filename, midi_file_path),
+            filename=saved_midi_name(filename, midi_file_path, TSScore(id=id, filename=filename).pickup_bar()),
         )
         fr['X-Robots-Tag'] = "noindex"
         return fr
@@ -684,6 +742,9 @@ def options(request, id, filename):
     if request.method == 'POST' and request.POST.get('restyle'):
         return restyle(request, score_obj, options_path, id, filename)
 
+    rewrites = may_rewrite(request, score_obj)
+    page = {'id': id, 'filename': filename, 'copy_instead': not rewrites}
+
     if request.method == 'POST':
         form = TalkingScoreGenerationOptionsForm(request.POST)
         if not form.is_valid():
@@ -691,7 +752,7 @@ def options(request, id, filename):
             context = {'form': form, 'score_info': score_info, 'style_choices': style_choices(),
                        'style_values': style_form_values(),
                        'chosen_style': clean_style(request.POST.get('style', '')),
-                       'submitted': submitted_settings(request.POST)}
+                       'submitted': submitted_settings(request.POST), **page}
             return render(request, 'options.html', context)
 
         try:
@@ -704,7 +765,7 @@ def options(request, id, filename):
                        'style_values': style_form_values(),
                        'chosen_style': clean_style(request.POST.get('style', '')),
                        'submitted': submitted_settings(request.POST),
-                       'instruments_invalid': True}
+                       'instruments_invalid': True, **page}
             return render(request, 'options.html', context)
 
         selected_profile = request.POST.get("colorProfile", "default")
@@ -761,6 +822,9 @@ def options(request, id, filename):
             "figureNoteColours": clean_colours(figure_note_colours)
         }
 
+        if not rewrites:
+            return own_copy(request, score_obj, options_data)
+
         write_json_file_atomic(options_path, options_data)
         remember_share_link(score_obj, options_data)
 
@@ -777,7 +841,7 @@ def options(request, id, filename):
         current = form_state_from_options(stored) if stored else None
         context = {'form': form, 'score_info': score_info, 'style_choices': style_choices(),
                    'style_values': style_form_values(), 'current': current,
-                   'chosen_style': clean_style(stored.get('style')) if stored else DEFAULT_STYLE}
+                   'chosen_style': clean_style(stored.get('style')) if stored else DEFAULT_STYLE, **page}
         return render(request, 'options.html', context)
 
 
@@ -829,6 +893,9 @@ def index(request):
 
 def open_failure_message(ex):
     """What the reader is told when a link or a library score could not be opened."""
+    if isinstance(ex, ScoreHasNoBars):
+        logger.warning(f"Opened a file with no music: {ex}")
+        return NO_MUSIC_MESSAGE
     if isinstance(ex, RemoteAddressNotAllowed):
         logger.warning(f"Rejected a link to a non-public address: {ex}")
         return PRIVATE_ADDRESS_MESSAGE
@@ -1001,11 +1068,10 @@ def library_score(request, entry_id):
         messages.error(request, "That score is not in the library. Search for it by composer or title.")
         return redirect('find-a-score')
     try:
-        score_obj = store_library_entry(entry)
+        return open_with_defaults(store_library_entry(entry))
     except Exception as ex:
         messages.error(request, open_failure_message(ex))
         return redirect('find-a-score')
-    return open_with_defaults(score_obj)
 
 
 SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask for the file and open it again."
@@ -1086,6 +1152,60 @@ def remember_owner(request, response, score_id):
     )
 
 
+# A browser that opens a score's editing link may rewrite its talking score. A
+# signed cookie holds each such score's code with the link's generation at the
+# time; turning the link off raises the generation, so those entries stop counting.
+EDITOR_COOKIE = "talkingscores_editing"
+EDITOR_COOKIE_SALT = "talkingscores.editing"
+
+
+def editor_grants(request):
+    value = request.get_signed_cookie(EDITOR_COOKIE, default="", salt=EDITOR_COOKIE_SALT)
+    grants = {}
+    for entry in value.split(","):
+        code, _, generation = entry.partition(".")
+        if sharing.SHORT_CODE_PATTERN.match(code) and generation.isdigit():
+            grants[code] = int(generation)
+    return grants
+
+
+def remember_editor(request, response, code, generation):
+    grants = {held: number for held, number in editor_grants(request).items() if held != code}
+    grants[code] = generation
+    entries = [f"{held}.{number}" for held, number in grants.items()]
+    response.set_signed_cookie(
+        EDITOR_COOKIE, ",".join(entries[-MAX_OWNED_SCORES:]), salt=EDITOR_COOKIE_SALT,
+        max_age=OWNER_COOKIE_AGE, httponly=True, samesite="Lax", secure=not django_settings.DEBUG,
+    )
+
+
+EDITING_GRANTED_FRAGMENT = "editing-granted"
+EDITING_LINK_OFF_FRAGMENT = "editing-link-off"
+
+
+def editing_link(request, name, token):
+    """Opening a score's editing link lets this browser rewrite its talking score."""
+    code = sharing.resolve(name)
+    record = sharing.read_record(code) if code else None
+    if not record:
+        messages.error(request, SHARED_SCORE_MISSING_MESSAGE)
+        return redirect('index')
+    link = f"/s/{sharing.link_name(code)}"
+    if not sharing.edit_token_matches(record, token):
+        return redirect(f"{link}#{EDITING_LINK_OFF_FRAGMENT}")
+    response = redirect(f"{link}#{EDITING_GRANTED_FRAGMENT}")
+    if code not in owned_codes(request):
+        remember_editor(request, response, code, sharing.edit_generation(record))
+    return response
+
+
+def editing_link_url(request, code, record):
+    token = sharing.edit_token(record)
+    if not token:
+        return ""
+    return request.build_absolute_uri(reverse('editing-link', args=[sharing.link_name(code), token]))
+
+
 def listing_context(request, name):
     """(code, record, can change, from the library) for a short link name, or None when it opens nothing."""
     code = sharing.resolve(name)
@@ -1101,13 +1221,18 @@ def score_listing_status(request, name):
     if not found:
         return JsonResponse({"known": False})
     code, record, can_change, from_library = found
-    return JsonResponse({
+    status = {
         "known": True, "listed": bool(record.get("listed")), "can_change": can_change,
         "from_library": from_library, "change_url": reverse('score-listing', args=[sharing.link_name(code)]),
-    })
+        "can_rewrite": may_rewrite(request, TSScore(id=record["id"], filename=record["filename"])),
+    }
+    if can_change and not record.get("source"):
+        status["editors"] = sharing.editors(record)
+    return JsonResponse(status)
 
 
 LISTING_RIGHTS_ERROR = "Tick the box to confirm you can share this score."
+LISTING_SAVED_FRAGMENT = "listing-saved"
 
 
 def score_listing(request, name):
@@ -1119,11 +1244,24 @@ def score_listing(request, name):
     link = f"/s/{sharing.link_name(code)}"
     context = {"record": record, "link": link, "can_change": can_change, "from_library": from_library,
                "uploaded": not record.get("source")}
+    if request.method == "POST" and can_change and context["uploaded"] and request.POST.get("editing_link"):
+        if request.POST["editing_link"] == "off":
+            sharing.turn_off_edit_token(code)
+            done = "off"
+        else:
+            sharing.create_edit_token(code)
+            done = "on"
+        return redirect(f"{reverse('score-listing', args=[sharing.link_name(code)])}?editing_link={done}#editing-link")
     if request.method == "POST" and can_change:
         listed = request.POST.get("listing") == "listed"
         if listed and context["uploaded"] and request.POST.get("rights") != "yes":
-            context.update(error=LISTING_RIGHTS_ERROR, choice="listed")
+            context.update(error=LISTING_RIGHTS_ERROR, choice="listed",
+                           editors=sharing.EDITORS_ANYONE if request.POST.get("editors") == sharing.EDITORS_ANYONE
+                           else sharing.EDITORS_OWNER,
+                           editing_link=editing_link_url(request, code, record))
             return render(request, "listing.html", context, status=400)
+        if context["uploaded"]:
+            sharing.set_editors(code, request.POST.get("editors"))
         title, composer = record.get("title", ""), record.get("composer", "")
         if listed:
             # A score fetched from a web address may no longer be stored; it keeps the names it had.
@@ -1133,8 +1271,13 @@ def score_listing(request, name):
             except Exception:
                 logger.exception(f"Could not read the title of {record['id']} to list it")
         sharing.set_listed(code, listed, title, composer)
-        return redirect(link)
+        # The talking score page is the same for every reader, so the fragment
+        # is what tells its script to say the listing was saved.
+        return redirect(f"{link}#{LISTING_SAVED_FRAGMENT}")
     context["choice"] = "listed" if record.get("listed") else "private"
+    if can_change and context["uploaded"]:
+        context.update(editors=sharing.editors(record), editing_link=editing_link_url(request, code, record),
+                       editing_link_done=request.GET.get("editing_link", ""))
     return render(request, "listing.html", context)
 
 

@@ -1,0 +1,16 @@
+{% extends "base_site.html" %}
+
+{% block title %}Page not found - Talking Scores{% endblock %}
+{% block noindex %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+<div>
+    <h1>Page not found</h1>
+    <p class="lead">Nothing is stored at this address. Check the link, or open a score from the home page.</p>
+</div>
+
+<div class="actions">
+    <a class="btn primary" href="/">Open a score</a>
+    <a href="/find-a-score">Find a score</a>
+</div>
+{% endblock content %}

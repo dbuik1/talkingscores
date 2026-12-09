@@ -93,6 +93,10 @@
     // hosts only when the reader asks for it and then kept in the browser's cache,
     // so later visits load it without a connection. The words never leave the page.
     var NATURAL_MODULE = "https://cdn.jsdelivr.net/npm/kokoro-js@1.2.1/dist/kokoro.web.js";
+    // kokoro-js 1.2.1 takes no revision: from_pretrained passes on only dtype,
+    // device and progress_callback, and the voice files load from the model's
+    // main branch, so the model tracks that branch. Pinning it means hosting the
+    // model files on this site.
     var NATURAL_MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
     var NATURAL_KEPT = "talkingscores.naturalVoices";
     var NATURAL_VOICES = [

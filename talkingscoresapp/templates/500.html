@@ -1,0 +1,17 @@
+{% extends "base_site.html" %}
+
+{% block title %}This page could not be shown - Talking Scores{% endblock %}
+{% block noindex %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+{# Rendered without a request, so it uses fixed addresses and no context. #}
+<div>
+    <h1>This page could not be shown</h1>
+    <p class="lead">The server could not finish this request. Try again in a few minutes, or open a score from the home page.</p>
+</div>
+
+<div class="actions">
+    <a class="btn primary" href="/">Open a score</a>
+    <a href="/find-a-score">Find a score</a>
+</div>
+{% endblock content %}

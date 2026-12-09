@@ -27,14 +27,16 @@
 </nav>
 
 {% if query or collection %}
-<p id="search-status" tabindex="-1">
-    {% if total %}
+{% if total %}
+<h2 id="search-status" tabindex="-1">
         {% if query %}{{ total }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total }} score{{ total|pluralize }}.{% endif %}
         {% if total > results|length %} Showing {{ first }} to {{ last }}.{% endif %}
-    {% else %}
+</h2>
+{% else %}
+<p id="search-status" tabindex="-1">
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
-    {% endif %}
 </p>
+{% endif %}
 <script>
     document.getElementById("search-status").focus();
 </script>

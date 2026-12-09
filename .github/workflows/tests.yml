@@ -17,12 +17,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: pip install -r requirements.txt
+      - run: pip install -r requirements.txt tblib
       - name: Copy checker
         run: python scripts/check_copy.py
       - name: Django tests
         env:
           DJANGO_DEBUG: "1"
-        run: python manage.py test talkingscoresapp
+        run: python manage.py test talkingscoresapp --parallel 4
       - name: JavaScript tests
         run: node --test talkingscoresapp/static/js/tests/*.test.mjs
