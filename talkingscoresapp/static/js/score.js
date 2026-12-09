@@ -616,39 +616,64 @@
             }
             new window.ResizeObserver(function () {
                 root.style.setProperty("--toolbar-height", toolbar.offsetHeight + "px");
+                setPinnedHeight();
             }).observe(toolbar);
             watchPinned();
         }
 
+        // The query matches the CSS that makes the row sticky: a window under 641px
+        // wide or 600px tall never pins it.
+        function roomyForPin() {
+            return !window.matchMedia || window.matchMedia("(min-width: 641px) and (min-height: 600px)").matches;
+        }
+
+        // The status line's height and the gap under it: the room the toolbar
+        // gives up when it pins.
+        function statusRoom() {
+            var status = document.getElementById("status-text");
+            return status && status.offsetHeight ?
+                status.offsetHeight + (parseFloat(window.getComputedStyle(toolbar).rowGap) || 0) : 0;
+        }
+
+        // --pinned-height is the band a pinned toolbar covers at the top of the
+        // window: the toolbar without its status line, plus the 0.5rem paper strip
+        // drawn under its rule. The page's scroll padding takes it, so a heading or bar
+        // scrolled to stops below the band. Where the toolbar never pins it is 0.
+        function setPinnedHeight() {
+            if (!toolbar || !roomyForPin() || !root.classList.contains("pin-controls")) {
+                root.style.setProperty("--pinned-height", "0px");
+                return;
+            }
+            var height = toolbar.offsetHeight - (toolbar.classList.contains("pinned") ? 0 : statusRoom());
+            var strip = (parseFloat(window.getComputedStyle(root).fontSize) || 16) * 0.5;
+            root.style.setProperty("--pinned-height", Math.max(0, Math.round(height + strip)) + "px");
+        }
+
         // While the toolbar is pinned to the top of the window, CSS takes the status
         // line off the screen. The height it gave up becomes a bottom margin, so the
-        // bars below stay where they were. The query matches the CSS that makes the
-        // row sticky: a window under 641px wide or 600px tall never pins it.
-        var PIN_QUERY = "(min-width: 641px) and (min-height: 600px)";
+        // bars below stay where they were.
         function watchPinned() {
             if (!window.IntersectionObserver) {
                 return;
             }
-            var roomy = window.matchMedia ? window.matchMedia(PIN_QUERY) : null;
+            var roomy = window.matchMedia ? window.matchMedia("(min-width: 641px) and (min-height: 600px)") : null;
             function setPinned(pinned) {
                 if (pinned === toolbar.classList.contains("pinned")) {
                     return;
                 }
                 if (pinned) {
-                    var status = document.getElementById("status-text");
-                    var room = status && status.offsetHeight ?
-                        status.offsetHeight + (parseFloat(window.getComputedStyle(toolbar).rowGap) || 0) : 0;
-                    toolbar.style.setProperty("--status-room", room + "px");
+                    toolbar.style.setProperty("--status-room", statusRoom() + "px");
                     toolbar.classList.add("pinned");
                 } else {
                     toolbar.classList.remove("pinned");
                     toolbar.style.removeProperty("--status-room");
                 }
+                setPinnedHeight();
             }
             new window.IntersectionObserver(function (entries) {
                 var entry = entries[entries.length - 1];
                 setPinned(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1 &&
-                    (!roomy || roomy.matches) && window.getComputedStyle(toolbar).position === "sticky");
+                    roomyForPin() && window.getComputedStyle(toolbar).position === "sticky");
             }, {rootMargin: "-1px 0px 0px 0px", threshold: [0, 1]}).observe(toolbar);
             // A window made smaller while the row is pinned leaves it in place at once.
             if (roomy && roomy.addEventListener) {
@@ -656,8 +681,45 @@
                     if (!roomy.matches) {
                         setPinned(false);
                     }
+                    setPinnedHeight();
                 });
             }
+            setPinnedHeight();
+        }
+
+        // While music plays and the toolbar is off the screen, a one-line bar
+        // pinned to the foot of the window holds Stop playback. It presses
+        // whichever play key is sounding, so the player keeps one stop path.
+        function watchStopBar() {
+            var bar = document.getElementById("stop-bar");
+            var key = document.getElementById("stop-bar-key");
+            if (!bar || !key || !toolbar || !window.IntersectionObserver) {
+                return null;
+            }
+            var toolbarShown = true;
+            var playing = false;
+            function update() {
+                var show = playing && !toolbarShown;
+                if (bar.hidden === !show) {
+                    return;
+                }
+                bar.hidden = !show;
+                root.classList.toggle("stop-bar-shown", show);
+            }
+            key.addEventListener("click", function () {
+                var sounding = document.querySelector("#play-group.sounding, #play-whole-score.sounding, #play-range.sounding");
+                if (sounding) {
+                    sounding.click();
+                }
+            });
+            new window.IntersectionObserver(function (entries) {
+                toolbarShown = entries[entries.length - 1].isIntersecting;
+                update();
+            }).observe(toolbar);
+            return function (isPlaying) {
+                playing = isPlaying;
+                update();
+            };
         }
 
         function openGoTo() {
@@ -845,6 +907,7 @@
                 pin.addEventListener("change", function () {
                     prefs.pin = pin.checked ? undefined : false;
                     applyAppearance(prefs);
+                    setPinnedHeight();
                     savePrefs();
                 });
             }
@@ -1036,6 +1099,7 @@
         var playButton = document.getElementById("play-group");
         var playAllButton = document.getElementById("play-whole-score");
         var statusLine = document.getElementById("status-text");
+        var stopBar = watchStopBar();
         if (data.midi && window.TalkingScoresPlayer) {
             var playbackControls = {
                 status: statusLine,
@@ -1056,6 +1120,9 @@
                         document.body.setAttribute("data-playing", what);
                     } else {
                         document.body.removeAttribute("data-playing");
+                    }
+                    if (stopBar) {
+                        stopBar(Boolean(what));
                     }
                 },
                 playRange: document.getElementById("play-range"),

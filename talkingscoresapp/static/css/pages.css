@@ -5,9 +5,9 @@
 
 .page-head { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
 .page-head .lead { margin: 0; max-width: 34em; }
-/* A lead of two or three sentences runs the full column, so it ends on a full
-   line instead of a single word. */
-.page-head.wide-lead .lead { max-width: 66ch; text-wrap: pretty; }
+/* A lead of two or three sentences runs to about 62 characters a line and
+   ends on a full line instead of a single word. */
+.page-head.wide-lead .lead { max-width: 31em; text-wrap: pretty; }
 .page-head .meta { font-size: 1.125rem; }
 .page-head .score-name { font-size: 1.375rem; color: var(--ink); }
 /* A long heading breaks where the words allow and never leaves one word alone
@@ -64,7 +64,7 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 1rem 1.5rem;
+    gap: 1rem;
     margin-top: 0.5rem;
     padding: 1rem 0 0;
     border: 0;
@@ -76,7 +76,8 @@
 .midi .toolbar .status { flex-basis: 100%; margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; }
 .midi .toolbar .midi-play-hint { flex-basis: 100%; margin: -0.5rem 0 0; }
 .midi .toolbar .btn { min-height: 3rem; }
-.midi-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; min-width: 0; }
+/* Speed and Repeat wrap in the same row as Play and Back to the start. */
+.midi-settings { display: contents; }
 .midi .toolbar .goto { flex-wrap: nowrap; gap: 0.5rem; }
 .midi .toolbar .check { flex-wrap: nowrap; align-items: center; gap: 0.5rem; min-height: 3rem; }
 .midi .toolbar .check input { flex: none; margin: 0; width: 1.5rem; height: 1.5rem; }
@@ -102,22 +103,27 @@
     }
 }
 .midi .toolbar select.input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
-.midi .toolbar .goto.wide { flex-basis: 100%; flex-wrap: wrap; column-gap: 1rem; }
+.midi .toolbar .goto.wide { flex-basis: 100%; flex-wrap: wrap; gap: 0.25rem 1rem; }
 .midi .toolbar .goto.wide input[type="range"] { flex: 1 1 12rem; width: auto; min-width: 0; }
 .midi-time { flex: none; font-variant-numeric: tabular-nums; color: var(--ink); }
 
 /* The Position slider is drawn: the part not yet played is a thin line in the
    secondary ink, the played part a thicker slate line, and the handle a
-   barline. --played is set as playback moves. */
+   barline. The track ends on a final double barline, drawn in the right
+   padding so the handle never covers it. --played is set as playback moves. */
 .midi input[type="range"] {
     --played: 0%;
     appearance: none;
     -webkit-appearance: none;
     height: 2.75rem;
     margin: 0;
+    padding: 0 1.25rem 0 0;
     background:
-        linear-gradient(var(--accent), var(--accent)) left center / var(--played) 6px no-repeat,
-        linear-gradient(var(--muted), var(--muted)) center / 100% 2px no-repeat;
+        linear-gradient(var(--ink), var(--ink)) right center / 6px 1.5rem no-repeat border-box,
+        linear-gradient(var(--ink), var(--ink)) right 9px center / 2px 1.5rem no-repeat border-box,
+        linear-gradient(var(--accent), var(--accent)) left center / var(--played) 6px no-repeat content-box,
+        linear-gradient(var(--muted), var(--muted)) center / 100% 2px no-repeat content-box;
+    background-clip: border-box;
     cursor: pointer;
 }
 .midi input[type="range"]::-webkit-slider-runnable-track { height: 2rem; background: transparent; }
@@ -159,8 +165,43 @@
 
 .wait { gap: 0.25rem; }
 .wait-status { margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; line-height: 1.4; }
-.wait-elapsed { margin: 0; font-variant-numeric: tabular-nums; }
+.wait-elapsed { margin: 0; color: var(--muted); font-size: 1.375rem; font-variant-numeric: tabular-nums; }
 .wait-elapsed[hidden] { display: none; }
+/* Four empty bars, start line to final double barline. One bar at a time is
+   tinted and thickens its barline, as a sounding group does, and the tint moves
+   on each second. It shows work is going on, not how much is done. The thick
+   line is an inset shadow so the barlines never shift. */
+.wait-bars {
+    display: flex;
+    width: min(16rem, 100%);
+    height: 2.5rem;
+    margin: 0.5rem 0;
+    background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.wait-bars[hidden] { display: none; }
+.wait-bars > span {
+    flex: 1 1 0;
+    border-left: var(--barline) solid var(--ink);
+    animation: wait-bar 4s linear infinite;
+}
+.wait-bars > span:nth-child(2) { animation-delay: 1s; }
+.wait-bars > span:nth-child(3) { animation-delay: 2s; }
+.wait-bars > span:nth-child(4) {
+    animation-delay: 3s;
+    border-right: var(--final) solid var(--ink);
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-size: var(--barline) 100%;
+    background-position: right 3px top;
+    background-repeat: no-repeat;
+}
+@keyframes wait-bar {
+    0%, 24.9% { background-color: var(--sounding); box-shadow: inset 4px 0 0 var(--ink); }
+    25%, 100% { background-color: transparent; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wait-bars > span { animation: none; }
+    .wait-bars > span:first-child { background-color: var(--sounding); box-shadow: inset 4px 0 0 var(--ink); }
+}
 .wait-info { margin: 0.75rem 0 0; max-width: 56ch; color: var(--ink); text-wrap: pretty; }
 .wait-out { margin: 0.5rem 0 0; font-size: 1.125rem; }
 .wait-out a { display: inline-flex; align-items: center; min-height: 2.75rem; }
@@ -176,26 +217,26 @@
 .next-head { display: flex; flex-direction: column; gap: 0.5rem; }
 .next-step { font-size: 1.5rem; line-height: 1.3; font-weight: 700; max-width: 32em; }
 .next-how { max-width: 56ch; color: var(--ink); }
+.next + .page-note { border-top: 0; padding-top: 0; margin-top: calc(var(--space-4) - var(--head-space)); }
 
-/* Listing: the two choices are rows between hairlines, each a radio, its name
-   and a hint line under the name. */
+/* Listing: the two choices are rows set apart by space, each a radio, its
+   name and a hint line under the name. --tick-indent is the distance from a
+   radio or box to its label, so hints line up under the label. */
 
-.listing-form { gap: 1.5rem; }
+.listing-form { --tick-gap: 0.75rem; --tick-indent: calc(1.5rem + var(--tick-gap)); gap: 1.5rem; }
 .choices { display: flex; flex-direction: column; border: 0; padding: 0; margin: 0; min-width: 0; }
 .choices > legend { font-size: 1.375rem; font-weight: 700; padding: 0; margin-bottom: 0.5rem; }
 .choice {
     display: flex;
     align-items: flex-start;
-    gap: 1rem;
+    gap: var(--tick-gap);
     min-height: 3rem;
     padding: 0.5rem 0;
-    border-top: 1px solid var(--hairline);
     cursor: pointer;
 }
 .choice-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
 .choice-name { font-weight: 700; }
 .choice .hint { margin: 0; }
-.choice:last-of-type { border-bottom: 1px solid var(--hairline); }
 .choice:hover .choice-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .choice input[type="radio"] {
@@ -211,44 +252,31 @@
 }
 .choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, var(--ink) 55%, var(--card) 62%); }
 .choice input[type="radio"]:focus-visible { outline: none; }
-.listing-form .check { flex-wrap: nowrap; align-items: flex-start; gap: 1rem; font-weight: 700; }
+.listing-form .check { flex-wrap: nowrap; align-items: flex-start; gap: var(--tick-gap); font-weight: 700; }
 .listing-form .check input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; }
 /* The rights box belongs to the Listed choice above it, so it sits indented
    to that choice's label. */
-.choice-sub { margin: -1rem 0 0 2.5rem; display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.5rem; }
+.choice-sub { margin: -1rem 0 0 var(--tick-indent); display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.5rem; }
 .choice-sub .error { flex-basis: auto; margin: 0 0 0.5rem; }
-.choice-sub .hint { margin: 0 0 0 2.5rem; max-width: 56ch; }
+.choice-sub .hint { margin: 0 0 0 var(--tick-indent); max-width: 56ch; }
 /* The rights box only matters for a listed score: choosing Private hides it.
    A browser without :has keeps it in view. */
 .form:has(input[name="listing"][value="private"]:checked) .choice-sub { display: none; }
-/* Unticked after a listed save: a barline in the error colour ties the box to
-   the summary at the top of the page. */
-.choice-sub.invalid { border-left: 6px solid var(--error); padding: 0.5rem 0 0.5rem 1rem; margin-left: 0; }
+/* Unticked after a listed save: a 2px line in the error colour down the start
+   of the box, the same colour as the summary's border. */
+.choice-sub.invalid { border-left: 2px solid var(--error); padding: 0.5rem 0 0.5rem 1rem; margin-left: 0; }
 .listing-form .submit-row { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 .listing-form .submit-row .hint { margin: 0; }
 .listing-note { display: flex; flex-direction: column; gap: 0.25rem; }
-.listing-note > p:first-child a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); font-weight: 700; }
+.listing-note > p:first-child a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); }
 
-/* The summary of what to fix: a barline in the error colour down its left
-   side and no box. */
-#listing-error {
-    border: 0;
-    border-left: 6px solid var(--error);
-    background: none;
-    padding: 0.5rem 0 0.5rem 1rem;
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-}
 #listing-error .error-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem; line-height: 1.3; }
 #listing-error p { margin: 0; font-weight: 700; }
-/* The summary takes focus on load to be read out; its barline already marks it. */
+/* The summary takes focus on load to be read out; its border already marks it. */
 #listing-error:focus-visible, #listing-error:focus { outline: none; }
 
 /* Contact and the privacy policy */
 
-/* Open all sits directly above the privacy sections it opens. */
-.list-head:has(+ #privacy-sections) { margin-bottom: calc(var(--space-1) - var(--head-space)); }
 
 .prose { display: flex; flex-direction: column; gap: 1rem; max-width: 66ch; }
 .prose .bullets { gap: 0.5rem; }
@@ -256,28 +284,26 @@
 .contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
 .contact-key .btn.primary { text-align: center; }
 .contact-address { color: var(--ink); font-weight: 700; user-select: all; }
-.contact-report { border-top: 1px solid var(--ink); padding-top: 1rem; margin-top: 1rem; gap: 0.5rem; }
+.contact-report { max-width: 60ch; border-top: 1px solid var(--ink); padding-top: 1rem; margin-top: 1rem; gap: 0.5rem; }
 .contact-report h2 { font-size: 1.5rem; line-height: 1.3; }
 
 
 @media (max-width: 640px) {
     .midi .toolbar .btn { flex: 1 1 auto; }
-    .midi-settings { flex-basis: 100%; }
     .midi .toolbar .goto.wide { flex-direction: column; align-items: stretch; gap: 0.25rem; }
     .midi .toolbar .goto.wide input[type="range"] { flex: none; width: 100%; }
     .choice-sub { margin-left: 0; }
-    .choice-sub .hint { margin-left: 0; }
 }
 
 @media (forced-colors: active) {
     .page-note, .next, .contact-report, .midi .toolbar { border-color: CanvasText; }
     .midi input[type="range"] { appearance: auto; -webkit-appearance: auto; background: none; }
     .midi .btn[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
-    .choice { border-color: CanvasText; }
     .choice input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
     .choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 55%, Canvas 62%); }
     .choice:has(input:focus-visible) { outline-color: Highlight; }
-    #listing-error, .choice-sub.invalid { border-left-color: CanvasText; }
+    #listing-error, .choice-sub.invalid { border-color: CanvasText; }
+    .wait-bars > span { border-color: CanvasText; }
 }
 
 @media print {

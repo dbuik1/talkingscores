@@ -54,7 +54,7 @@
     <li>
         <div class="result">
             <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted result-meta"><span class="result-about">{{ item.composer|default:"" }}{% if item.set and item.set != item.title and item.set|lower not in item.collection|lower %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title and item.set|lower not in item.collection|lower %}, {% endif %}{{ item.collection }}</span>{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span>
+            <span class="small muted result-meta">{% if item.composer %}<span class="result-about">{{ item.composer }}</span><span class="visually-hidden">, </span>{% endif %}<span class="result-where">{% if item.set and item.set != item.title and item.set|lower not in item.collection|lower %}{{ item.set }}, {% endif %}{{ item.collection }}{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span></span>
         </div>
     </li>
     {% endfor %}

@@ -11,6 +11,7 @@
 
 <div class="page-body wait">
     <p id="processing-status" class="wait-status" role="status">Opening the file</p>
+    <div class="wait-bars" id="processing-bars" aria-hidden="true" hidden><span></span><span></span><span></span><span></span></div>
     <p class="hint wait-elapsed" id="processing-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <div id="processing-next" class="wait-next" tabindex="-1" hidden>
         <p id="processing-next-message"></p>
@@ -38,6 +39,7 @@
     const elapsedLine = document.getElementById('processing-elapsed');
     const waitStarted = Date.now();
     elapsedLine.hidden = false;
+    document.getElementById('processing-bars').hidden = false;
     const elapsedTimer = setInterval(() => {
         const seconds = Math.floor((Date.now() - waitStarted) / 1000);
         const rest = seconds % 60;
@@ -58,6 +60,7 @@
         processingStatus.hidden = true;
         document.getElementById('processing-wait').hidden = true;
         document.getElementById('processing-elapsed').hidden = true;
+        document.getElementById('processing-bars').hidden = true;
         clearInterval(elapsedTimer);
         document.getElementById('processing-out').hidden = true;
         processingNextMessage.textContent = message;

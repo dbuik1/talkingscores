@@ -53,9 +53,9 @@
                     <div class="drop-text">
                         <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
                         {% if reads_images %}
-                        <p class="hint" id="file-rules">MusicXML up to 10 MB, or a PDF or photo of printed music up to 20 MB</p>
+                        <p class="hint" id="file-rules">MusicXML up to 10&nbsp;MB, or a PDF or photo of printed music up to 20&nbsp;MB</p>
                         {% else %}
-                        <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10 MB</p>
+                        <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10&nbsp;MB</p>
                         {% endif %}
                     </div>
                     <span class="file-name" id="file-name" aria-hidden="true"></span>
@@ -97,7 +97,7 @@
                 <h3>{{ part.name }}</h3>
                 <div class="example-bars">
                     {% for bar in part.bars %}
-                    <div class="example-bar bar-frame">
+                    <div class="example-bar bar-frame{% if forloop.last %} double-end{% endif %}">
                         <h4><span class="bar-word">{{ bar.label_parts.word }}</span> <span class="bar-number">{{ bar.label_parts.number }}</span></h4>
                         <p class="bar-words{% if "Same rhythm as" in bar.text %} simile{% endif %}">{% for run in bar.runs %}{% if run.beat %}<b>{{ run.text }}</b>{% else %}{{ run.text }}{% endif %}{% endfor %}</p>
                     </div>

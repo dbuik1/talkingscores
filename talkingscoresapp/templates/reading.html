@@ -11,6 +11,7 @@
 
 <div class="page-body wait">
     <p id="reading-status" class="wait-status" role="status">Finding the notes on the page</p>
+    <div class="wait-bars" id="reading-bars" aria-hidden="true" hidden><span></span><span></span><span></span><span></span></div>
     <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <div id="reading-next" class="wait-next" tabindex="-1" hidden>
         <p id="reading-next-message"></p>
@@ -38,6 +39,7 @@
     const elapsedLine = document.getElementById('reading-elapsed');
     const waitStarted = Date.now();
     elapsedLine.hidden = false;
+    document.getElementById('reading-bars').hidden = false;
     const elapsedTimer = setInterval(() => {
         const seconds = Math.floor((Date.now() - waitStarted) / 1000);
         const rest = seconds % 60;
@@ -57,6 +59,7 @@
         readingStatus.hidden = true;
         document.getElementById('reading-wait').hidden = true;
         document.getElementById('reading-elapsed').hidden = true;
+        document.getElementById('reading-bars').hidden = true;
         clearInterval(elapsedTimer);
         document.getElementById('reading-out').hidden = true;
         readingNextMessage.textContent = message;

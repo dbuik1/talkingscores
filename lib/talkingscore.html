@@ -58,7 +58,7 @@
     <main id="main">
     <div class="title">
         <h1>{{ shown_title|keep_number }}</h1>
-        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li class="composer"><b>{{ basic_information.composer }}</b></li> {% endif %}{% for item in meta_line %}<li{% if loop.last %} class="length"{% endif %}>{{ item }}</li> {% endfor %}</ul>
+        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li class="composer"><b>{{ basic_information.composer }}</b></li>{% endif %}{% for item in meta_line %}<li{% if loop.last %} class="length"{% endif %}>{{ item }}</li>{% endfor %}</ul>
     </div>
 
     {% if read_from_image %}
@@ -311,6 +311,9 @@
     </div>
     </main>
 </div>
+{% if music_segments and score_data.midi %}
+<div class="stop-bar" id="stop-bar" hidden><button class="btn" type="button" id="stop-bar-key"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg>Stop playback</button></div>
+{% endif %}
 <footer class="site-foot">
     <div class="site-foot-inner">
         {% if export_mode %}

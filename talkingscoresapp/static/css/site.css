@@ -47,6 +47,12 @@
     --accent-hover: #233a56;
     /* The thick edge and border of the primary key, darker than its fill. */
     --accent-edge: #142235;
+    /* The primary key. Dark themes fill it with a deep slate under light words,
+       so links and the focus ring keep the light slate --accent. */
+    --primary: var(--accent);
+    --primary-ink: var(--accent-ink);
+    --primary-hover: var(--accent-hover);
+    --primary-edge: var(--accent-edge);
     /* The tint of a sounding group and of a chosen key. */
     --sounding: #e3e8ef;
     --key-hover: #ece8df;
@@ -93,42 +99,52 @@
     color-scheme: light;
 }
 
-/* Dark: on --paper #14181e, text 14.6:1, muted 10.4:1, accent 9.6:1, rule 7.0:1. */
+/* Dark: warm black and off-white. On --paper #1a1815: text 14.5:1, muted 10.0:1,
+   accent 9.3:1, rule 5.1:1, error 8.9:1. On --sounding: text 10.3:1, muted 7.1:1.
+   The primary key's words on its slate fill 6.0:1. */
 html[data-theme="dark"] {
-    --paper: #14181e;
-    --card: #1a1f27;
-    --ink: #ece7dc;
-    --muted: #cbc5b8;
-    --rule: #9aa3b2;
-    --hairline: #4a5260;
+    --paper: #1a1815;
+    --card: #221f1b;
+    --ink: #eee8dc;
+    --muted: #c9c2b4;
+    --rule: #8f887c;
+    --hairline: #4a453e;
     --accent: #a9bedb;
-    --accent-ink: #14181e;
+    --accent-ink: #1a1815;
     --accent-hover: #c2d2e8;
     --accent-edge: #5f7a9e;
-    --sounding: #232b38;
-    --key-hover: #222833;
-    --panel: #1e242d;
-    --panel2: #232b38;
+    --primary: #3b5878;
+    --primary-ink: #eee8dc;
+    --primary-hover: #46668a;
+    --primary-edge: #eee8dc;
+    --sounding: #2c3440;
+    --key-hover: #2a2622;
+    --panel: #26231f;
+    --panel2: #332f29;
     --error: #f2a49b;
     color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="contrast"]) {
-        --paper: #14181e;
-        --card: #1a1f27;
-        --ink: #ece7dc;
-        --muted: #cbc5b8;
-        --rule: #9aa3b2;
-        --hairline: #4a5260;
+        --paper: #1a1815;
+        --card: #221f1b;
+        --ink: #eee8dc;
+        --muted: #c9c2b4;
+        --rule: #8f887c;
+        --hairline: #4a453e;
         --accent: #a9bedb;
-        --accent-ink: #14181e;
+        --accent-ink: #1a1815;
         --accent-hover: #c2d2e8;
         --accent-edge: #5f7a9e;
-        --sounding: #232b38;
-        --key-hover: #222833;
-        --panel: #1e242d;
-        --panel2: #232b38;
+        --primary: #3b5878;
+        --primary-ink: #eee8dc;
+        --primary-hover: #46668a;
+        --primary-edge: #eee8dc;
+        --sounding: #2c3440;
+        --key-hover: #2a2622;
+        --panel: #26231f;
+        --panel2: #332f29;
         --error: #f2a49b;
         color-scheme: dark;
     }
@@ -146,6 +162,10 @@ html[data-theme="contrast"] {
     --accent-ink: #000000;
     --accent-hover: #ffff66;
     --accent-edge: #ffffff;
+    --primary: var(--accent);
+    --primary-ink: var(--accent-ink);
+    --primary-hover: var(--accent-hover);
+    --primary-edge: var(--accent-edge);
     --sounding: #3d3d00;
     --key-hover: #1a1a1a;
     --panel: #1a1a1a;
@@ -170,6 +190,12 @@ html[data-interface="xlarge"] { font-size: 150%; }
 [hidden] { display: none !important; }
 
 html { background: var(--paper); }
+/* A page with a pinned toolbar sets --pinned-height to the toolbar's height,
+   so a heading the reader moves to stops below the toolbar instead of under it.
+   Nothing is pinned on a window under 641 by 600. */
+@media (min-width: 641px) and (min-height: 600px) {
+    html { scroll-padding-top: var(--pinned-height, 0px); }
+}
 
 body {
     margin: 0;
@@ -325,10 +351,10 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 .callout p { margin: 0 0 var(--space-2); }
 .callout p:last-child { margin-bottom: 0; }
 
-/* An error is told apart by its heading, its icon and its heavy top rule as well as by its colour. */
+/* An error is told apart by its heading and its icon as well as by the 2px
+   error-colour line round it. */
 .error-callout {
     border: 2px solid var(--error);
-    border-top-width: var(--final);
     background: var(--card);
     padding: var(--space-3);
     display: flex;
@@ -381,36 +407,49 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 .btn:disabled, .btn.primary:disabled, .btn.listen:disabled { color: var(--muted); border: 2px solid var(--rule); background: var(--panel); box-shadow: none; cursor: default; }
 
 /* The primary key: the one per view. Built like every key, a 2px border and a
-   6px right edge, in a slate darker than its fill. As wide as its words and at
-   least 18rem; on a narrow window it fills the column. */
+   6px right edge. In light the edge is a slate darker than the fill; in dark it
+   is the off-white ink, so the key's outline stays visible on the dark paper.
+   As wide as its words, never under 10em, and never wider than the column. */
 .btn.primary, .btn.listen {
-    border-color: var(--accent-edge);
-    background: var(--accent);
-    color: var(--accent-ink);
+    border-color: var(--primary-edge);
+    background: var(--primary);
+    color: var(--primary-ink);
 }
-.btn.primary:hover, .btn.listen:hover { background: var(--accent-hover); color: var(--accent-ink); }
+.btn.primary:hover, .btn.listen:hover { background: var(--primary-hover); color: var(--primary-ink); }
 .btn.primary:active, .btn.listen:active, .btn.listen.sounding {
-    background: var(--accent-hover);
-    box-shadow: inset 0 4px 0 var(--accent-edge);
+    background: var(--primary-hover);
+    box-shadow: inset 0 4px 0 var(--primary-edge);
 }
-.btn.primary { min-height: 3.25rem; min-width: min(18rem, 100%); padding-left: var(--space-4); padding-right: var(--space-4); }
-@media (max-width: 40rem) {
-    .btn.primary { width: 100%; }
-}
+.btn.primary { min-height: 3.25rem; width: auto; min-width: min(10em, 100%); padding-left: var(--space-4); padding-right: var(--space-4); }
 .btn .when-sounding, .btn.sounding .when-idle { display: none; }
 .btn.sounding .when-sounding { display: inline; }
 /* Set while a score is opening; the button keeps focus, so it is dimmed rather than disabled. */
 .btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
 
-/* A list's heading at the start of the line and its Open all control at the
-   end. Where the line is full the control drops under the heading and stays
-   at the end. Markup:
+/* A list's heading, or its intro line, at the start of one row and its Open all
+   control at the end, on the same baseline. The heading wraps; the control
+   never does and never takes a row of its own. With no heading the row keeps
+   the control's height and sits in the flow 0.5rem above the list's top rule.
+   Markup, directly before the list it opens:
    <div class="list-head"><h2>…</h2><button class="text-btn" type="button" data-expand-all="#…" hidden>Open all</button></div> */
-.list-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); min-width: 0; }
-.list-head > button { margin-left: auto; }
+.list-head {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    min-height: 2.75rem;
+    position: static;
+}
+.list-head > :not(button) { flex: 0 1 auto; min-width: 0; }
+.list-head > button { flex: none; margin-left: auto; white-space: nowrap; }
 .list-head:has(> button[hidden]:only-child) { display: none; }
-/* A control with no heading beside it sits straight on the list it opens. */
-main > .list-head:has(> button:only-child) + * { margin-top: calc(-1 * var(--head-space)); }
+/* In a column spaced by the page's block gap the row still sits 0.5rem above its list. */
+main > .list-head { margin-bottom: calc(var(--space-2) - var(--head-space)); }
+/* An intro line moved beside its list's control stays 0.5rem under the page heading. */
+main > .page-head + .list-block { margin-top: calc(var(--space-2) - var(--head-space)); }
+.list-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 /* A button drawn as a link: underlined words, no box. */
 .text-btn, .list-head > button {
     display: inline-flex;
@@ -492,7 +531,7 @@ input[type="color"] { width: 3.5rem; height: 2.5rem; padding: 2px; border: 2px s
 .field > legend, .field > .legend { font-weight: 700; padding: 0; }
 .legend.prompt { font-weight: 400; margin-bottom: var(--space-2); }
 fieldset { border: 0; padding: 0; margin: 0; min-width: 0; }
-.field.invalid .input { border: 3px solid var(--error); padding: 0 calc(var(--space-3) - 1px); }
+.field.invalid .input { border-color: var(--error); }
 /* A field in error keeps its red border on focus, ringed in ink with a gap. */
 .field.invalid .file-key:has(input:focus-visible),
 .field.invalid .input:focus-visible,
@@ -564,10 +603,10 @@ summary {
     display: grid;
     grid-template-columns: 1.5rem minmax(0, 1fr);
     column-gap: var(--space-2);
-    align-items: center;
+    align-items: start;
     align-content: center;
     min-height: 3rem;
-    padding: var(--space-2) var(--space-1);
+    padding: var(--space-2) 0;
     font-family: var(--font-body);
     font-size: 1.375rem;
     line-height: 1.3;
@@ -579,10 +618,11 @@ summary:hover { background: var(--key-hover); }
 summary::-webkit-details-marker { display: none; }
 summary > h2, summary > h3, summary > .label { font: inherit; letter-spacing: inherit; margin: 0; }
 summary > .current { grid-column: 2; color: var(--muted); font-size: 1.125rem; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
-summary .chev { width: 1.5rem; height: 1.5rem; stroke: currentColor; fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; transition: transform 160ms var(--ease-key); }
+/* Centred on the first line of the name, however many lines follow. */
+summary .chev { margin-top: calc(0.65em - 0.75rem); width: 1.5rem; height: 1.5rem; stroke: currentColor; fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; transition: transform 160ms var(--ease-key); }
 details[open] > summary .chev { transform: rotate(90deg); }
-.disclosure-body, details > summary + p { padding: 0 var(--space-1) var(--space-3) 2.25rem; }
-details > summary + p { max-width: calc(62ch + 2.25rem); }
+.disclosure-body, details > summary + p { padding: 0 var(--space-1) var(--space-3) 2rem; }
+details > summary + p { max-width: calc(62ch + 2rem); }
 .disclosures { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hairline); }
 .disclosures > details:first-child { border-top: 0; }
 .summary-link { text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
@@ -609,8 +649,8 @@ details.plain > summary:hover { background: none; }
 /* Pinned only where the window has room to spare: a phone, or a window
    magnified to 320 by 256, leaves it in place. */
 @media (min-width: 641px) and (min-height: 600px) {
-    html.pin-controls .toolbar { position: sticky; top: 0; z-index: 2; }
-    html.pin-controls .group, html.pin-controls .bar h3 { scroll-margin-top: calc(var(--toolbar-height, 0px) + 8px); }
+    html.pin-controls .toolbar { position: sticky; top: 0; z-index: 2; border-bottom-color: var(--ink); }
+    html.pin-controls .group, html.pin-controls .bar h3 { scroll-margin-top: var(--pinned-height, calc(var(--toolbar-height, 0px) + 8px)); }
 }
 .toolbar .cluster { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .pos { font-weight: 700; color: var(--ink); min-width: 9.5em; text-align: center; padding: 0 var(--space-1); }
@@ -723,21 +763,23 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 .bullets .bullets { list-style: circle; margin-top: var(--space-1); }
 .icon { width: 1.25rem; height: 1.25rem; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 
-/* Bars: each opens on a 2px ink start barline; the last bar of a group closes
-   on a final double barline, a thin line 3px clear of a 6px thick one. No box
-   round a bar. While a group sounds its barline thickens to 6px in the accent
-   over the sounding tint.
+/* Bars: each opens on a 2px ink start barline. No box round a bar.
+   .bar-frame.double-end closes a group or an excerpt that stops before the end
+   of the score: two thin lines 3px apart. .bar-frame.final closes the last bar
+   of a whole score: a thin line 3px clear of a 6px thick one. While a bar
+   sounds it takes the tint and its start barline thickens to 6px, in ink.
 
-   Markup: <div class="bars"><div class="bar-frame">…</div>…</div>, or
-   .bar-frame.final on the last bar where the group's markup cannot say so. */
+   Markup: <div class="bar-frame">…</div> for each bar, adding double-end or
+   final to the last one. */
 .bar-frame {
     position: relative;
     border-left: var(--barline) solid var(--ink);
     padding: 0 var(--space-3) var(--space-2);
     min-width: 0;
 }
-.bar-frame:last-child, .bar-frame.final { border-right: var(--final) solid var(--ink); padding-right: calc(var(--space-3) + 5px); }
-.bar-frame:last-child::after, .bar-frame.final::after {
+.bar-frame.double-end { border-right: var(--barline) solid var(--ink); padding-right: calc(var(--space-3) + 5px); }
+.bar-frame.final { border-right: var(--final) solid var(--ink); padding-right: calc(var(--space-3) + 5px); }
+.bar-frame.double-end::after, .bar-frame.final::after {
     content: "";
     position: absolute;
     top: 0;
@@ -747,7 +789,7 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 }
 .sounding .bar-frame, .bar-frame.sounding {
     background: var(--sounding);
-    border-left: var(--final) solid var(--accent);
+    border-left: var(--final) solid var(--ink);
     padding-left: calc(var(--space-3) - var(--final) + var(--barline));
 }
 
@@ -767,9 +809,9 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 /* Options, Find a score and Change log. Each page has one primary key; every
    other control is a line, a key or a disclosure. */
 
-/* A choice: a box with a 1px rule. Chosen, a 4px slate line down its start
-   edge, the tint and the filled radio, so the choice reads without colour.
-   No thick right edge: that edge marks a key that does something. */
+/* A choice: a box with a 1px rule. Chosen, a 2px ink border all round, the
+   tint and the filled radio, so the choice reads without colour. No thick
+   right edge: that edge marks a key that does something. */
 .cards { display: flex; flex-direction: column; gap: var(--space-2); }
 .card,
 .form.options .size-choices .check {
@@ -787,8 +829,8 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 .card:has(input:checked),
 .form.options .size-choices .check:has(input:checked) {
     background: var(--sounding);
-    border-left-color: var(--accent);
-    box-shadow: inset 3px 0 0 var(--accent);
+    border-color: var(--ink);
+    box-shadow: inset 0 0 0 1px var(--ink);
 }
 /* The ring goes round the whole key, not the radio inside it. */
 .card input:focus-visible, .form.options .size-choices .check input:focus-visible { outline: none; }
@@ -802,7 +844,7 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
     grid-column: 2;
     margin-top: var(--space-2);
     padding: var(--space-1) 0 var(--space-1) var(--space-3);
-    border-left: var(--barline) solid var(--ink);
+    border-left: 1px solid var(--hairline);
     font-size: 1.25rem;
     min-width: 0;
 }
@@ -855,7 +897,7 @@ legend.section-title { margin-bottom: var(--space-2); }
 .sections > .section:first-child { border-top: 0; }
 .form.options details.appearance { border: 0; }
 .section > summary { row-gap: 2px; }
-.section-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-1) var(--space-4) 2.25rem; min-width: 0; }
+.section-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-1) var(--space-4) 2rem; min-width: 0; }
 /* Labels in a column of their own, so the menus line up down the section. */
 .section-body > .setting { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-1) var(--space-4); width: 100%; }
 .section-body > .setting select.input { justify-self: start; }
@@ -895,12 +937,18 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
         box-shadow: 0 0 0 100vmax var(--paper);
         clip-path: inset(0 -100vmax);
     }
-    .options-submit .check { margin-left: auto; }
+    /* The hint on its own line; the key and the remember box beside it, 1.5rem
+       apart on one centre line. */
+    .options-submit { display: grid; grid-template-columns: max-content minmax(0, max-content); justify-content: start; align-items: center; gap: var(--space-1) var(--space-4); }
+    .submit-key { display: contents; }
+    .submit-key .hint { grid-row: 1; grid-column: 1 / -1; }
+    .submit-key .btn { grid-row: 2; grid-column: 1; }
+    .options-submit .check { grid-row: 2; grid-column: 2; }
 }
 @media (max-width: 640px) {
     .options-submit { flex-direction: column; align-items: stretch; }
     .options-submit .check { order: -2; }
-    .submit-key { align-items: stretch; }
+    .submit-key { align-items: flex-start; }
 }
 
 /* Find a score: the search on the field ground, then the collections as a row
@@ -918,10 +966,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 
 .collections { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .collections-title { font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
-.collections ul { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+/* The same gap across and down. */
+.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 /* Plain links in a row that wraps; the one shown is bold, its underline 4px. */
 .collections a, .collections [aria-current] {
-    min-height: 2.75rem;
+    min-height: 2rem;
     display: inline-flex;
     align-items: center;
     font-size: 1.25rem;
@@ -938,27 +987,31 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-1);
-    padding: var(--space-3) var(--space-1);
+    gap: 0;
+    padding: 0.75rem 0;
     border-bottom: 0;
     border-top: 1px solid var(--hairline);
 }
 .results .score-list li:first-child { border-top: 0; }
 .results .score-list li:hover { background: var(--key-hover); }
-.score-list .result { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.score-list .result-open { display: block; width: fit-content; max-width: 100%; min-height: 0; font-size: 1.375rem; line-height: 1.35; overflow-wrap: anywhere; text-decoration-color: var(--ink); }
+.score-list .result { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.score-list .result-open { display: block; width: fit-content; max-width: 100%; min-height: 0; font-size: 1.375rem; line-height: 1.25; overflow-wrap: anywhere; text-decoration-color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .score-list .result-open:focus-visible,
 .results .score-list li:hover .result-open { text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
 /* The title's link covers the whole row; the download link sits above it. */
 .score-list .result-open::after { content: ""; position: absolute; inset: 0; }
-.score-list .result-meta { display: block; line-height: 1.45; overflow-wrap: anywhere; }
+/* The composer on one line, then the collection and the download on the next. */
+.score-list .result-meta { display: block; line-height: 1.35; overflow-wrap: anywhere; }
+.score-list .result-about, .score-list .result-where { display: block; }
 /* The download: a muted link at the end of the details line, in the run of the
    text, above the row's own link. Its padding takes the target to 28px or more
    without making the line taller. */
 .score-list .result-download {
     position: relative;
     z-index: 1;
-    margin-left: var(--space-3);
+    display: inline;
+    min-height: 0;
+    margin-left: var(--space-2);
     padding: 0.25rem 0;
     white-space: nowrap;
     color: var(--muted);
@@ -986,7 +1039,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .handles-row { border-top: 1px solid var(--ink); }
 .year { border-top: 1px solid var(--hairline); }
 .year:first-child { border-top: 0; }
-.changelog { display: flex; flex-direction: column; margin: 0 0 var(--space-3) 2.25rem; border-top: 1px solid var(--hairline); }
+.changelog { display: flex; flex-direction: column; margin: 0 0 var(--space-3) 2rem; border-top: 1px solid var(--hairline); }
 .entry {
     display: grid;
     grid-template-columns: var(--rail) minmax(0, 1fr);
@@ -1000,7 +1053,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .entry > h2, .entry > h3 { position: sticky; top: var(--space-3); align-self: start; }
 }
 .entry .bullets { max-width: 68ch; gap: var(--space-2); }
-.handles-body, .month-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-1) var(--space-3) 2.25rem; max-width: calc(68ch + 2.25rem); }
+.changelog-list .bullets { padding-inline-start: 1.1em; }
+.handles-body, .month-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-1) var(--space-3) 2rem; max-width: calc(68ch + 2rem); }
 .month-body .bullets { gap: var(--space-2); }
 
 /* The homepage: the form, an example of a real score's opening bars, then the
@@ -1013,7 +1067,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 
 .open-body { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
 .open-body .field { gap: var(--space-1); }
-.open-body details > .field { padding: var(--space-2) 0 var(--space-2) 2.25rem; }
+.open-body details > .field { padding: var(--space-2) 0 var(--space-2) 2rem; }
 
 .dropzone {
     margin-top: var(--space-1);
@@ -1034,7 +1088,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 /* While a dragged file is over the field the border turns solid accent and
    thickens as well as the fill turning, so the change reads under a colour filter. */
 .field.drag-over .dropzone { border: 3px solid var(--accent); padding: calc(var(--space-3) - 2px); background: var(--sounding); }
-.field.invalid .dropzone { border: 3px solid var(--error); padding: calc(var(--space-3) - 2px); }
+.field.invalid .dropzone { border: 2px solid var(--error); padding: calc(var(--space-3) - 1px); }
 .submit-row { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .submit-row .hint { margin: 0; }
 #open-status:empty { display: none; }
@@ -1071,7 +1125,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     flex-wrap: wrap;
     align-items: center;
     gap: 0 var(--space-3);
-    padding: var(--space-2) var(--space-1);
+    padding: var(--space-2) 0;
     text-decoration: none;
 }
 .link-list a span { text-decoration: underline; text-decoration-color: var(--ink); text-decoration-thickness: 1px; text-underline-offset: 0.25em; overflow-wrap: anywhere; }
@@ -1104,17 +1158,27 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .changelog { margin-left: 0; }
     .entry { grid-template-columns: minmax(0, 1fr); gap: var(--space-1); }
     .entry > h2, .entry > h3 { padding: 0; }
-    .card { grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-1) var(--space-2); }
+    .card { grid-template-columns: 1.5rem minmax(0, 1fr); gap: var(--space-1) var(--space-2); padding: 0.75rem; }
+    .cards { gap: var(--space-2); }
     .card .sample { grid-column: 1 / -1; }
     .form.options .card input[type="radio"] { width: 1.5rem; height: 1.5rem; }
     .section-body > .setting { grid-template-columns: minmax(0, 1fr); }
     .section-body > .setting + .hint { padding-left: 0; }
-    .search-row .btn.primary { flex: 1 1 100%; }
     .toolbar .cluster { flex: 1 1 100%; }
     .toolbar .pos { order: -1; flex-basis: 100%; text-align: left; padding: 0; }
     .toolbar .btn { flex: 1 1 auto; }
     .disc-row { flex-direction: column; gap: 0; }
     .drop-hint { display: none; }
+}
+
+/* At 400px and under the sample runs the card's full width under a hairline. */
+@media (max-width: 25rem) {
+    .card .sample { padding: var(--space-2) 0 0; border-left: 0; border-top: 1px solid var(--hairline); }
+}
+
+/* Under 480px a lead fills each line instead of evening them out. */
+@media (max-width: 30rem) {
+    .lead { text-wrap: wrap; max-width: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

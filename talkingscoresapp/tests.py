@@ -188,7 +188,7 @@ class BasicFunctionalityTests(TestCase):
 
         # The file rules sit inside the drop zone, under the line beside the key.
         zone = content[content.index('class="dropzone"'):content.index('id="file-drop-status"')]
-        self.assertLess(zone.index('id="file-drop-hint"'), zone.index("up to 10 MB"))
+        self.assertLess(zone.index('id="file-drop-hint"'), zone.index("up to 10&nbsp;MB"))
         # The rules are attached to the control, so they are read out with it.
         self.assertIn('aria-describedby="file-rules"', content)
         # Dragging a file needs a mouse, so its hint is kept from screen readers.
@@ -244,6 +244,11 @@ class BasicFunctionalityTests(TestCase):
         self.assertTrue(all(not opened for opened, _ in rows[1:]))
         self.assertIn('October 2026', content[content.index('id="changes-2026"'):])
         self.assertLess(content.index('What it handles today'), content.index('November 2026'))
+        # Open all shares the intro line's row and opens every row of the one list.
+        head = content[content.index('class="list-head"'):content.index('id="changelog-list"')]
+        self.assertIn('class="lead"', head)
+        self.assertIn('data-expand-all="#changelog-list" hidden>Open all</button>', head)
+        self.assertLess(content.index('id="changelog-list"'), content.index('What it handles today'))
 
     def test_change_log_loads(self):
         response = self.client.get(reverse('change-log'))
@@ -254,6 +259,11 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse('contact-us'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'contact@davidbuik.com')
+
+    def test_contact_hint_sits_above_the_key_it_describes(self):
+        content = self.client.get(reverse('contact-us')).content.decode("utf-8")
+
+        self.assertLess(content.index('id="contact-hint"'), content.index('aria-describedby="contact-hint"'))
 
     def test_privacy_page_describes_what_the_site_actually_stores(self):
         """The page names the cookies that are set, so it has to track the code."""
@@ -339,6 +349,23 @@ class ErrorPageTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Open the new file")
         self.assertNotContains(response, "<form")
+
+
+class WaitingPageTests(TestCase):
+    """The waiting pages draw moving bars that screen readers skip and the script reveals."""
+
+    def test_each_waiting_page_has_a_hidden_activity_figure(self):
+        from django.template.loader import render_to_string
+        pages = (
+            ("processing.html", {"id": VALID_ID, "filename": "score.musicxml"}, "processing"),
+            ("reading.html", {"id": VALID_ID, "name": "page.png"}, "reading"),
+        )
+        for template, context, prefix in pages:
+            html = render_to_string(template, context)
+            self.assertIn(f'<div class="wait-bars" id="{prefix}-bars" aria-hidden="true" hidden>', html)
+            self.assertEqual(html.count("<span></span>"), 4)
+            self.assertIn(f"getElementById('{prefix}-bars').hidden = false", html)
+            self.assertIn(f"getElementById('{prefix}-bars').hidden = true", html)
 
 
 class SubmissionFormTests(TestCase):
@@ -2263,6 +2290,25 @@ class ReaderPageTests(TestCase):
                          ["go-to", "settings", "about", "download"])
         self.assertNotRegex(html, r"<summary>[^<]*(<svg.*?</svg>)?\s*<h2")
 
+    def test_stop_playback_has_a_foot_bar_after_the_score_only_where_music_plays(self):
+        html = self._render(self._formatter({"style": "standard"}), web_path="/midis/x/y.musicxml")
+        self.assertIn('<div class="stop-bar" id="stop-bar" hidden><button class="btn" type="button" id="stop-bar-key">', html)
+        self.assertGreater(html.index('id="stop-bar"'), html.index("</main>"))
+        self.assertIn("Stop playback</button>", html)
+
+        env = reader_environment(autoescape=False)
+        silent = env.get_template("talkingscore.html").render(reader_context(
+            score_data={"key": "Score", "firstBar": 1, "firstNumberedBar": 1, "lastBar": 8, "totalBars": 8,
+                        "pickupBar": None, "barsPerGroup": 2, "groupSizes": [1, 2, 4, 8], "midi": None}))
+        self.assertNotIn('id="stop-bar"', silent)
+
+    def test_the_facts_line_has_no_break_between_items(self):
+        html = self._render(self._formatter({"style": "standard"}), web_path="/midis/x/y.musicxml")
+        meta = html[html.index('<ul class="meta">'):]
+        meta = meta[:meta.index("</ul>")]
+        self.assertGreaterEqual(meta.count("<li"), 2)
+        self.assertNotRegex(meta, r"</li>\s+<li")
+
     def test_a_bar_or_catalogue_number_stays_on_the_line_of_its_word(self):
         from lib.talkingscoreslib import keep_number
         self.assertEqual(keep_number("Same rhythm as bar 12"), "Same rhythm as bar 12")
@@ -3232,7 +3278,8 @@ class FindAScorePageTests(TestCase):
 
         self.assertContains(response, "Ach Gott, vom Himmel sieh’ darein, BWV 2.6")
         self.assertNotContains(response, "AAch")
-        self.assertContains(response, "Johann Sebastian Bach, Bach chorales")
+        # The composer on one line, the collection on the next; a screen reader hears a comma between.
+        self.assertContains(response, '<span class="result-about">Johann Sebastian Bach</span><span class="visually-hidden">, </span><span class="result-where">Bach chorales')
         self.assertNotContains(response, "Chorales, Bach chorales")
 
     def test_the_order_shares_a_line_with_the_count(self):
@@ -4043,8 +4090,12 @@ class HomepageExampleTests(TestCase):
         # Each bar's words are one sentence in one element.
         sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words(?: simile)?">(.*?)</p>', content)]
         self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
-        # Each bar opens on a barline; the simile sign is drawn only before a repeated rhythm.
-        self.assertEqual(content.count('class="example-bar bar-frame"'), 4)
+        # Each bar opens on a barline, and each part's last bar ends on a double
+        # barline: the excerpt stops before the end of the score, so no final
+        # barline. The simile sign is drawn only before a repeated rhythm.
+        self.assertEqual(content.count('class="example-bar bar-frame'), 4)
+        self.assertEqual(content.count('class="example-bar bar-frame double-end"'), len(example["parts"]))
+        self.assertNotIn("bar-frame final", content)
         self.assertEqual(content.count('class="bar-words simile"'),
                          sum("Same rhythm as" in bar["text"] for part in example["parts"] for bar in part["bars"]))
         self.assertIn("Same rhythm as bar 1", content)
