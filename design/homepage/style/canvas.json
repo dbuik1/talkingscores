@@ -1,0 +1,176 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T12:30:00Z"
+ },
+ "title": "Talking Scores homepage \u2013 styles",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "S1-desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 2334,
+   "title": "S1 Stave, desktop"
+  },
+  "S1-phone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 2630,
+   "title": "S1 Stave, phone"
+  },
+  "S1-error.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 390,
+   "h": 1265,
+   "title": "S1 Stave, error"
+  },
+  "S2-desktop.dc.html": {
+   "x": 2460,
+   "y": 0,
+   "w": 1280,
+   "h": 2292,
+   "title": "S2 Concert hall, desktop"
+  },
+  "S2-phone.dc.html": {
+   "x": 3820,
+   "y": 0,
+   "w": 390,
+   "h": 2579,
+   "title": "S2 Concert hall, phone"
+  },
+  "S2-error.dc.html": {
+   "x": 4290,
+   "y": 0,
+   "w": 390,
+   "h": 1250,
+   "title": "S2 Concert hall, error"
+  },
+  "S3-desktop.dc.html": {
+   "x": 4920,
+   "y": 0,
+   "w": 1280,
+   "h": 2581,
+   "title": "S3 Braille cell, desktop"
+  },
+  "S3-phone.dc.html": {
+   "x": 6280,
+   "y": 0,
+   "w": 390,
+   "h": 2852,
+   "title": "S3 Braille cell, phone"
+  },
+  "S3-error.dc.html": {
+   "x": 6750,
+   "y": 0,
+   "w": 390,
+   "h": 1445,
+   "title": "S3 Braille cell, error"
+  },
+  "S4-desktop.dc.html": {
+   "x": 7380,
+   "y": 0,
+   "w": 1280,
+   "h": 2372,
+   "title": "S4 Conservatoire, desktop"
+  },
+  "S4-phone.dc.html": {
+   "x": 8740,
+   "y": 0,
+   "w": 390,
+   "h": 2585,
+   "title": "S4 Conservatoire, phone"
+  },
+  "S4-error.dc.html": {
+   "x": 9210,
+   "y": 0,
+   "w": 390,
+   "h": 1364,
+   "title": "S4 Conservatoire, error"
+  },
+  "S5-desktop.dc.html": {
+   "x": 9840,
+   "y": 0,
+   "w": 1280,
+   "h": 2219,
+   "title": "S5 Studio, desktop"
+  },
+  "S5-phone.dc.html": {
+   "x": 11200,
+   "y": 0,
+   "w": 390,
+   "h": 2541,
+   "title": "S5 Studio, phone"
+  },
+  "S5-error.dc.html": {
+   "x": 11670,
+   "y": 0,
+   "w": 390,
+   "h": 1279,
+   "title": "S5 Studio, error"
+  },
+  "S6-desktop.dc.html": {
+   "x": 12300,
+   "y": 0,
+   "w": 1280,
+   "h": 2410,
+   "title": "S6 Score sheet, desktop"
+  },
+  "S6-phone.dc.html": {
+   "x": 13660,
+   "y": 0,
+   "w": 390,
+   "h": 2631,
+   "title": "S6 Score sheet, phone"
+  },
+  "S6-error.dc.html": {
+   "x": 14130,
+   "y": 0,
+   "w": 390,
+   "h": 1288,
+   "title": "S6 Score sheet, error"
+  }
+ },
+ "order": [
+  "S1-desktop.dc.html",
+  "S1-phone.dc.html",
+  "S1-error.dc.html",
+  "S2-desktop.dc.html",
+  "S2-phone.dc.html",
+  "S2-error.dc.html",
+  "S3-desktop.dc.html",
+  "S3-phone.dc.html",
+  "S3-error.dc.html",
+  "S4-desktop.dc.html",
+  "S4-phone.dc.html",
+  "S4-error.dc.html",
+  "S5-desktop.dc.html",
+  "S5-phone.dc.html",
+  "S5-error.dc.html",
+  "S6-desktop.dc.html",
+  "S6-phone.dc.html",
+  "S6-error.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": -320,
+   "text": "Round 2: six visual styles of layout A2",
+   "kind": "title1",
+   "maxW": 12000
+  },
+  "s": {
+   "x": 0,
+   "y": -560,
+   "w": 520,
+   "text": "Layout A2 is on the layout canvas: https://claude.ai/artifact/6rZeu6pygQnSm79qUqV4wx"
+  }
+ },
+ "designSystems": []
+}

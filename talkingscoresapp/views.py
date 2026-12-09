@@ -21,7 +21,7 @@ import requests
 from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress
 from talkingscoresapp.models import RemoteAddressNotAllowed, RemoteHostNotFound, RemoteFetchRefused
 from talkingscoresapp.models import remove_file_quietly
-from talkingscoresapp import library, reading, sharing
+from talkingscoresapp import homepage_example, library, reading, sharing
 from lib.render_settings import DEFAULT_STYLE, STYLE_IDS, STYLE_NAMES, STYLE_SUMMARIES, RenderSettings
 from lib.style_samples import style_samples
 
@@ -821,6 +821,7 @@ def index(request):
     context = {
         'form': form,
         'examples': library.examples(),
+        'example': homepage_example.example(),
         'reads_images': reading.reader_is_set_up(),
         'accepted_extensions': ",".join(accepted_upload_extensions()),
     }

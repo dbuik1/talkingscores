@@ -3856,6 +3856,79 @@ class FingeringTests(TestCase):
                          "suggested")
 
 
+class HomepageExampleTests(TestCase):
+    """The homepage example reads the opening of Mozart's K. 545 as the engine
+    does, names the notes the score holds, and has a short clip to play."""
+
+    def setUp(self):
+        from talkingscoresapp import homepage_example
+        self.homepage_example = homepage_example
+        homepage_example.example.cache_clear()
+        self.addCleanup(homepage_example.example.cache_clear)
+
+    def test_the_words_are_what_the_engine_writes_for_those_bars(self):
+        from talkingscoreslib import HTMLTalkingScoreFormatter, Music21TalkingScore
+        example = self.homepage_example.example()
+        score = Music21TalkingScore(self.homepage_example.score_path())
+        formatter = HTMLTalkingScoreFormatter(score, options={"style": "standard", "bars_at_a_time": 2})
+        formatter.build()
+        engine_parts = [part for instrument in formatter.segments[0].instruments for part in instrument.parts]
+        self.assertEqual(example["tempo"], "Allegro")
+        self.assertEqual([part["name"] for part in example["parts"]], ["Right hand", "Left hand"])
+        self.assertEqual(len(example["parts"]), len(engine_parts))
+        for shown, written in zip(example["parts"], engine_parts):
+            self.assertEqual(shown["name"], score.part_names[written.part_index])
+            self.assertEqual([bar["label"] for bar in shown["bars"]], ["Bar 1", "Bar 2"])
+            for shown_bar, written_bar in zip(shown["bars"], written.bars):
+                lines = written_bar.text_lines()
+                self.assertEqual(lines[0], shown_bar["label"])
+                expected = ". ".join(line for line in lines[1:] if line and line != "Allegro")
+                self.assertEqual(shown_bar["text"], expected)
+                self.assertNotIn("Allegro", shown_bar["text"])
+        # The tempo word is in the engine's first bar, and shown once above the parts instead.
+        self.assertIn("Allegro", engine_parts[0].bars[0].text_lines())
+        self.assertTrue(example["parts"][1]["bars"][1]["text"].startswith("Same rhythm as bar 1. Beat 1"))
+
+    def test_the_score_holds_the_notes_the_words_name(self):
+        from music21 import converter
+        score = converter.parse(self.homepage_example.score_path())
+
+        def bars(part):
+            found = []
+            for number in (1, 2):
+                for element in part.measure(number).flatten().notesAndRests:
+                    name = "rest" if element.isRest else element.pitch.nameWithOctave
+                    found.append((number, name, float(element.quarterLength)))
+            return found
+
+        right, left = score.parts[0], score.parts[1]
+        self.assertEqual(bars(right), [
+            (1, "C5", 2.0), (1, "E5", 1.0), (1, "G5", 1.0),
+            (2, "B4", 1.5), (2, "C5", 0.25), (2, "D5", 0.25), (2, "C5", 1.0), (2, "rest", 1.0),
+        ])
+        alberti_1 = ["C4", "G4", "E4", "G4"] * 2
+        alberti_2 = ["D4", "G4", "F4", "G4", "C4", "G4", "E4", "G4"]
+        self.assertEqual(bars(left), [(1, name, 0.5) for name in alberti_1] + [(2, name, 0.5) for name in alberti_2])
+
+    def test_the_clip_is_in_the_tree_and_small(self):
+        example = self.homepage_example.example()
+        self.assertEqual(example["audio"], "sound/examples/mozart-k545-bars-1-2.mp3")
+        path = self.homepage_example.AUDIO_PATH
+        self.assertTrue(os.path.isfile(path))
+        self.assertLess(os.path.getsize(path), 100 * 1024)
+
+    def test_a_missing_score_leaves_the_example_out(self):
+        empty = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, empty, ignore_errors=True)
+        with patch("talkingscoresapp.homepage_example.common.getCorpusFilePath", return_value=empty):
+            self.assertIsNone(self.homepage_example.example())
+
+    def test_the_homepage_is_given_the_example(self):
+        response = self.client.get(reverse("index"))
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.context["example"]["entry_id"], "mozart-k545-movement1-exposition")
+
+
 class UserFacingCopyTests(TestCase):
     """The words a reader sees, and the comments beside them, stay free of the
     tells the copy scanner knows: rationale leaked into the interface, marketing
