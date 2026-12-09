@@ -13,6 +13,9 @@
     var GAP_BEFORE_REPEAT = 0.6;
     var REMEMBERED_RANGES = 4;
     var LATE_TOLERANCE = 0.02;
+    // A file that arrives sooner than this starts playing without "Loading" being
+    // spoken first, so one press is answered with one announcement.
+    var LOADING_SPOKEN_AFTER_MS = 400;
 
     /* Reading a standard MIDI file. */
 
@@ -526,6 +529,7 @@
         // the bar numbers as they arrive.
         var barTimes = [];
         var spokenTimers = [];
+        var loadingTimer = null;
 
         function label(item) {
             if (item.whole) {
@@ -865,8 +869,13 @@
             return promise;
         }
 
-        // The whole score is played with its repeats, the way it is performed; a
-        // group is played as written, so it sounds the bars on screen.
+        // The whole score is played with its repeats, the way it is performed, whichever
+        // button asks for every bar; a shorter range is played as written, so it
+        // sounds the bars on screen.
+        function followsRepeats(range) {
+            return Boolean(range.whole) || (range.start <= data.firstBar && range.end >= data.lastBar);
+        }
+
         function fetchRange(start, end, repeats) {
             var key = start + "-" + end + (repeats ? "r" : "");
             if (scores[key]) {
@@ -892,6 +901,7 @@
 
         function stop(spoken) {
             var wasSounding = playing || pending;
+            window.clearTimeout(loadingTimer);
             pending = false;
             playing = false;
             silence(true);
@@ -933,14 +943,27 @@
             target = range;
             pending = true;
             var loadingSounds = sampledWanted() && !synth && !synthFailed;
-            report(said + "Loading " + (loadingSounds ? "the instrument sounds and " : "") + label(range) + ".");
-            var loaded = fetchRange(range.start, range.end, Boolean(range.whole));
+            var loadingText = said + "Loading " + (loadingSounds ? "the instrument sounds and " : "") + label(range) + ".";
+            // The status line shows the loading at once; it is spoken only when the
+            // wait is long enough to need saying, and then the note has been heard.
+            reflectButtons();
+            status(loadingText);
+            loadingTimer = window.setTimeout(function () {
+                if (pending && wanted === target) {
+                    said = "";
+                    if (controls.announce) {
+                        controls.announce(loadingText);
+                    }
+                }
+            }, LOADING_SPOKEN_AFTER_MS);
+            var loaded = fetchRange(range.start, range.end, followsRepeats(range));
             // The browser holds the audio clock until a gesture releases it, so
             // playback waits for the resume as well as for the file.
             Promise.all([loaded, context.resume(), loadSampled()]).then(function (results) {
                 if (!pending || wanted !== target) {
                     return;
                 }
+                window.clearTimeout(loadingTimer);
                 pending = false;
                 if (context.state !== "running") {
                     settle(false);
@@ -964,8 +987,11 @@
                     toldFailed = true;
                     fell = "The instrument sounds could not be loaded, so the notes sound as simple tones. ";
                 }
-                start(results[0], fell);
+                start(results[0], said + fell);
             }, function (error) {
+                if (wanted === target) {
+                    window.clearTimeout(loadingTimer);
+                }
                 pending = false;
                 if (wanted === target) {
                     settle(false);
@@ -1032,16 +1058,20 @@
                 }
             });
         }
+        function playChosen() {
+            var chosen = controls.chosenRange && controls.chosenRange();
+            if (chosen) {
+                play({ start: chosen.start, end: chosen.end, chosen: true });
+            }
+        }
+
         if (controls.playRange && controls.chosenRange) {
             controls.playRange.addEventListener("click", function () {
                 if (soundingFrom(controls.playRange)) {
                     stop(true);
                     return;
                 }
-                var chosen = controls.chosenRange();
-                if (chosen) {
-                    play({ start: chosen.start, end: chosen.end, chosen: true });
-                }
+                playChosen();
             });
         }
         if (controls.playAll) {
@@ -1069,7 +1099,12 @@
             playOnce: function (range) {
                 return new Promise(function (resolve) { play(range, "", resolve); });
             },
-            stop: function () { stop(false); },
+            // A spoken stop says so and names what is ready to play next.
+            stop: function (spoken) { stop(Boolean(spoken)); },
+            // True while anything is playing or loading, whichever button started it.
+            sounding: function () { return playing || pending; },
+            // Plays the bars typed into From bar and To bar, or says what to type instead.
+            playChosen: playChosen,
             groupChanged: function (next) {
                 if (next === group) {
                     return;

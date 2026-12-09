@@ -277,6 +277,8 @@ function stubWindow(buffer, requested) {
     scope.window.AudioContext = stubAudioContext();
     scope.window.setInterval = () => 1;
     scope.window.clearInterval = () => {};
+    scope.window.setTimeout = setTimeout;
+    scope.window.clearTimeout = clearTimeout;
     globalThis.fetch = (url) => {
         requested.push(url);
         return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(buffer) });
@@ -325,9 +327,11 @@ test("the whole-score control loads and plays every bar of the score, with its r
     player.groupChanged({ start: 1, end: 2 });
     controls.playAll.fire("click");
     assert.deepEqual(requested, ["/midis/x/y.musicxml?start=1&end=8&repeats=1"]);
+    assert.equal(controls.status.textContent, "Loading the whole score.");
     await settle();
     assert.equal(controls.status.textContent, "Playing the whole score.");
-    assert.ok(controls.announcements.includes("Loading the whole score."));
+    // A file that arrives at once is announced only as playing.
+    assert.deepEqual(controls.announcements, ["Playing the whole score."]);
 });
 
 test("moving to another group while the whole score plays leaves it playing", async () => {

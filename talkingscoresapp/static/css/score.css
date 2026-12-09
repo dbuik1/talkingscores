@@ -29,7 +29,9 @@ html:not(.js) .group-toggle { cursor: default; }
 html:not(.js) .group .here { display: none; }
 .group-toggle .chev { width: 0.8em; height: 0.8em; stroke: currentColor; fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; flex: none; transition: transform 0.15s; }
 html:not(.js) .group-toggle .chev { display: none; }
-.group h2:focus-visible { outline: none; }
+/* The heading takes focus on every move between groups, so it carries the
+   same ring as any control, drawn in each theme's focus colour. */
+.group h2:focus-visible, .bar h3:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
 .group:not(.current) h2 { font-size: 1.5rem; font-weight: 400; }
 .group h2 .prev { color: var(--muted); font-family: var(--font-body); font-size: 1.0625rem; margin-left: auto; font-weight: 400; }
 .group.current h2 .prev, html:not(.js) .prev { display: none; }
