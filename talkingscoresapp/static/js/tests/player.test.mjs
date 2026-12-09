@@ -507,3 +507,37 @@ test("past fifteen parts a channel is shared with the same instrument", () => {
     assert.ok(!given.includes(9));
     assert.equal(given[15], given[3]);
 });
+
+test("a run written for the sequencer reads back with its notes and instruments", () => {
+    const { writeMidi, presetsFor } = scope.window.TalkingScoresPlayer.reading;
+    const music = {
+        parts: [[{ start: 0, end: 0.5, note: 67, velocity: 80 }, { start: 0.5, end: 1, note: 67, velocity: 80 }],
+            [{ start: 0.25, end: 1.5, note: 38, velocity: 100, percussion: true }]],
+        channels: [{ number: 0, program: 40 }, { number: 9, program: 0 }],
+        clicks: [{ start: 0, strong: true }, { start: 1, strong: false }],
+        duration: 2
+    };
+    const channels = assignChannels(music.channels, [15]);
+    assert.deepEqual(channels, [0, 9]);
+    const read = parseMidi(writeMidi(music, channels));
+    const notes = read.tracks[0].filter(e => e.kind === "on");
+    assert.deepEqual(notes.map(e => [e.channel, e.note]), [[0, 67], [15, 76], [9, 38], [0, 67], [15, 77]]);
+    assert.deepEqual(read.tracks[0].filter(e => e.kind === "program").map(e => [e.channel, e.program]), [[15, 0], [0, 40]]);
+    // The same pitch struck again stops before it starts, so the second note is not cut short.
+    const atHalf = read.tracks[0].filter(e => e.ticks === 960 && e.channel === 0).map(e => e.kind);
+    assert.deepEqual(atHalf, ["off", "on"]);
+    assert.deepEqual(presetsFor(music, channels, false).sort(), ["0:40", "128:0"]);
+    assert.deepEqual(presetsFor({ channels: [{ number: 0, program: 73 }] }, [0], false), ["0:73"]);
+    assert.deepEqual(presetsFor({ channels: [{ number: 0, program: 73 }] }, [0], true).sort(), ["0:73", "128:0"]);
+});
+
+test("a channel kept for the metronome click is given to no part", () => {
+    const written = [];
+    for (let index = 0; index < 16; index++) {
+        written.push({ number: 0, program: index });
+    }
+    const given = assignChannels(written, [15]);
+    assert.ok(!given.includes(15));
+    assert.ok(!given.includes(9));
+    assert.equal(new Set(given).size, 14);
+});

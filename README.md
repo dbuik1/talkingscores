@@ -184,11 +184,22 @@ node --test talkingscoresapp/static/js/tests/*.test.mjs
 The player sounds the notes with sampled instruments: the spessasynth_lib
 synthesizer, vendored under `talkingscoresapp/static/js/vendor/`, playing the
 GeneralUser GS sound bank in `talkingscoresapp/static/sound/`. Both are served
-from this site, and their licences sit beside them. To take a newer release of
-the synthesizer:
+from this site, and their licences sit beside them. Each run is written as a
+MIDI file in the browser and played by the synthesizer's own sequencer, so
+Stop, speed, parts, balance and the metronome click act on the notes still to
+come. The talking score page fetches only the instruments a score uses, from
+one file per General MIDI sound in `talkingscoresapp/static/sound/presets/`;
+the MIDI player page loads the whole bank. To take a newer release of the
+synthesizer:
 
 ```
 scripts/build_synth.sh
+```
+
+To write the per-instrument files again after changing the bank:
+
+```
+scripts/split_sound_bank.sh
 ```
 
 The words a reader sees, and the code comments, are checked for wording that

@@ -24,6 +24,8 @@
     var SOUNDS_WAIT_MS = 12000;
     // A request for a range that has not answered by now is reported as lost.
     var RANGE_WAIT_MS = 30000;
+    // A group passed through quickly is not fetched ahead.
+    var PREFETCH_AFTER_MS = 800;
 
     /* Reading a standard MIDI file. */
 
@@ -122,7 +124,9 @@
                     break;
                 }
             } else if (status === 0xf0 || status === 0xf7) {
-                reader.at += reader.variable();
+                // The length is read before the position it moves past is taken.
+                var skipped = reader.variable();
+                reader.at += skipped;
             } else if (status > 0xf0) {
                 // System messages carry no music. Their length is fixed by the status
                 // byte, and reading the wrong number of bytes would lose the track.
@@ -473,10 +477,10 @@
        channel; every other part takes a channel of its own while there are any
        left, and after that shares with an earlier part playing the same
        instrument, or else with the last part given one. */
-    function assignChannels(channels) {
+    function assignChannels(channels, kept) {
         var free = [];
         for (var number = 0; number < 16; number++) {
-            if (number !== PERCUSSION_CHANNEL) {
+            if (number !== PERCUSSION_CHANNEL && (!kept || kept.indexOf(number) === -1)) {
                 free.push(number);
             }
         }
@@ -496,6 +500,111 @@
             var same = given.filter(function (taken) { return taken.program === channel.program; })[0];
             return (same || given[given.length - 1]).number;
         });
+    }
+
+    /* Writing a run for the synthesizer's own sequencer. */
+
+    // The metronome click sounds on a channel no part is given, switched to the
+    // drum kit, so a part's level never changes the click's.
+    var CLICK_CHANNEL = 15;
+    var CLICK_STRONG = 76;
+    var CLICK_WEAK = 77;
+    // At 500,000 microseconds a crotchet and 960 ticks a crotchet, a second is
+    // 1,920 ticks. Every time in the run is already in seconds, so one fixed
+    // speed holds the file's own tempo changes.
+    var TICKS_PER_SECOND = 1920;
+
+    function variableLength(value) {
+        var bytes = [value & 0x7f];
+        value >>= 7;
+        while (value > 0) {
+            bytes.unshift((value & 0x7f) | 0x80);
+            value >>= 7;
+        }
+        return bytes;
+    }
+
+    // A standard MIDI file of one track holding every part on the channel it is
+    // given, with its instrument, and the metronome click on its own channel.
+    // The last event sits at the run's end, so a range that ends in rests keeps
+    // its length.
+    function writeMidi(music, channels) {
+        var events = [];
+        function at(seconds) {
+            return Math.max(0, Math.round(seconds * TICKS_PER_SECOND));
+        }
+        // GS "use for rhythm part" for the click channel.
+        var part = CLICK_CHANNEL === 9 ? 0 : CLICK_CHANNEL < 9 ? CLICK_CHANNEL + 1 : CLICK_CHANNEL;
+        var address = [0x40, 0x10 | part, 0x15, 0x02];
+        var sum = address.reduce(function (total, byte) { return total + byte; }, 0);
+        // The synthesizer takes part settings only once it is in GS mode, so the
+        // file opens with a GS reset.
+        events.push({ tick: 0, order: 0, bytes: [0xf0, 10, 0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7f, 0x00, 0x41, 0xf7] });
+        events.push({ tick: 0, order: 0, bytes: [0xf0, 10, 0x41, 0x10, 0x42, 0x12].concat(address, [(128 - sum % 128) % 128, 0xf7]) });
+        // The part setting takes effect at the channel's next program change.
+        events.push({ tick: 0, order: 1, bytes: [0xc0 | CLICK_CHANNEL, 0] });
+        var programmed = {};
+        music.channels.forEach(function (written, index) {
+            var number = channels[index];
+            if (number === -1 || number === PERCUSSION_CHANNEL || programmed[number]) {
+                return;
+            }
+            programmed[number] = true;
+            events.push({ tick: 0, order: 1, bytes: [0xc0 | number, written.program & 0x7f] });
+        });
+        music.parts.forEach(function (notes, index) {
+            var number = channels[index];
+            if (number === -1) {
+                return;
+            }
+            notes.forEach(function (note) {
+                var start = at(note.start);
+                var end = Math.max(start + 1, at(Math.max(note.end, note.start + 0.05)));
+                events.push({ tick: start, order: 3, bytes: [0x90 | number, note.note & 0x7f, Math.max(1, note.velocity & 0x7f)] });
+                // A stop goes ahead of a start in the same instant, so a note
+                // struck again is not cut off by the end of the one before.
+                events.push({ tick: end, order: 2, bytes: [0x80 | number, note.note & 0x7f, 0] });
+            });
+        });
+        music.clicks.forEach(function (click) {
+            var start = at(click.start);
+            var pitch = click.strong ? CLICK_STRONG : CLICK_WEAK;
+            events.push({ tick: start, order: 3, bytes: [0x90 | CLICK_CHANNEL, pitch, click.strong ? 120 : 90] });
+            events.push({ tick: start + 96, order: 2, bytes: [0x80 | CLICK_CHANNEL, pitch, 0] });
+        });
+        events.push({ tick: at(music.duration), order: 4, bytes: [0xb0, 110, 0] });
+        events.sort(function (a, b) { return a.tick - b.tick || a.order - b.order; });
+
+        var track = [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20];
+        var last = 0;
+        events.forEach(function (event) {
+            track = track.concat(variableLength(event.tick - last), event.bytes);
+            last = event.tick;
+        });
+        track = track.concat([0, 0xff, 0x2f, 0]);
+        var header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x03, 0xc0];
+        var length = track.length;
+        var bytes = header.concat([0x4d, 0x54, 0x72, 0x6b, (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff], track);
+        return Uint8Array.from(bytes).buffer;
+    }
+
+    var DRUM_KIT = "128:0";
+
+    // The sound files a run needs: the instrument of every part that plays on a
+    // melodic channel, and the drum kit for percussion or the metronome click.
+    function presetsFor(music, channels, click) {
+        var wanted = {};
+        if (click) {
+            wanted[DRUM_KIT] = true;
+        }
+        music.channels.forEach(function (written, index) {
+            if (channels[index] === PERCUSSION_CHANNEL) {
+                wanted[DRUM_KIT] = true;
+            } else if (channels[index] !== -1) {
+                wanted["0:" + (written.program & 0x7f)] = true;
+            }
+        });
+        return Object.keys(wanted);
     }
 
     window.TalkingScoresPlayer = function (data, controls) {
@@ -521,8 +630,19 @@
         var synthLoading = null;
         var synthFailed = false;
         var toldFailed = false;
-        var sampled = false;
-        var staleUntil = 0;
+        // The synthesizer's own sequencer plays a run in sampled instruments. It
+        // keeps time inside the audio thread, so a stop is heard at once and a
+        // change of speed or level applies to the notes still to come.
+        var sequencer = null;
+        var sequenced = false;
+        // The index of the one-instrument sound files, and each file once added.
+        var presetIndex = null;
+        var presetLoads = {};
+        var presetReady = {};
+        var wholeBank = null;
+        var wholeBankReady = false;
+        var repeatTimer = 0;
+        var prefetchTimer = 0;
         var scores = {};
         var order = [];
         var timer = null;
@@ -540,7 +660,6 @@
         // the bar numbers as they arrive.
         var barTimes = [];
         var spokenTimers = [];
-        var unmuteTimer = 0;
         var loadingTimer = 0;
         // Counts every play and stop, so an answer that arrives for a run already
         // replaced or stopped is dropped rather than starting or reporting it.
@@ -703,9 +822,8 @@
             }
             spokenTimers.forEach(function (id) { window.clearTimeout(id); });
             spokenTimers = [];
-            // An unmute still waiting would let the notes this stop drops sound.
-            window.clearTimeout(unmuteTimer);
-            unmuteTimer = 0;
+            window.clearTimeout(repeatTimer);
+            repeatTimer = 0;
             if (master && context) {
                 master.disconnect();
                 master = context.createGain();
@@ -713,20 +831,15 @@
                 master.connect(limiter);
             }
             partGains = [];
-            // Notes already handed to the sampled instruments for the next second
-            // or so would still sound after a stop. A muted channel drops them, and
-            // stays muted until the last of them has come and gone.
-            if (cut && synth && sampled) {
-                synth.stopAll(true);
-                muteSampled(true);
-                staleUntil = context.currentTime + LOOKAHEAD_SECONDS;
+            if (sequenced) {
+                sequenced = false;
+                sequencer.pause();
+                // A stop cuts every note short; the end of a run lets the last
+                // notes ring out.
+                if (cut) {
+                    synth.stopAll(true);
+                }
             }
-        }
-
-        function muteSampled(muted) {
-            synth.midiChannels.forEach(function (channel) {
-                channel.setSystemParameter("isMuted", muted);
-            });
         }
 
         function sampledWanted() {
@@ -734,32 +847,27 @@
                 && (!controls.sampled || controls.sampled.checked));
         }
 
-        // Loads the sampled instruments once. Never rejects: a failure leaves the
+        // Starts the synthesizer and its sequencer once, with no sounds yet: each
+        // run adds the instruments it needs. Never rejects: a failure leaves the
         // simple tones in place, and is reported the first time they stand in.
         function loadSampled() {
             if (synth || synthFailed || !sampledWanted()) {
                 return Promise.resolve(synth);
             }
             if (!synthLoading) {
-                var sounds = data.midi.sounds;
-                synthLoading = Promise.all([
-                    context.audioWorklet.addModule(sounds.processor),
-                    fetch(sounds.bank).then(function (response) {
-                        if (!response.ok) {
-                            throw new Error("the sound bank was refused");
-                        }
-                        return response.arrayBuffer();
-                    })
-                ]).then(function (results) {
+                synthLoading = context.audioWorklet.addModule(data.midi.sounds.processor).then(function () {
                     var made = new window.SpessaSynth.WorkletSynthesizer(context);
                     made.connect(synthOut);
                     // Enough voices for a full score at once, well under the library's
                     // default, which is sized for dense MIDI files.
                     made.setSystemParameter("voiceCap", 128);
-                    return made.soundBankManager.addSoundBank(results[1], "main").then(function () {
-                        return made.isReady;
-                    }).then(function () {
+                    return made.isReady.then(function () {
                         synth = made;
+                        // A run that opens with rests keeps them, so its bars line up
+                        // with the bar numbers.
+                        sequencer = new window.SpessaSynth.Sequencer(made, { skipToFirstNoteOn: false });
+                        sequencer.loopCount = 0;
+                        sequencer.eventHandler.addEvent("songEnded", "talking-scores", ended);
                         return synth;
                     });
                 }).catch(function () {
@@ -771,48 +879,161 @@
             return synthLoading;
         }
 
-        function openGains() {
-            sampled = Boolean(synth) && sampledWanted();
-            var voice = chosenVoice();
+        function presetFolder() {
+            var sounds = data.midi.sounds;
+            return sounds.presets || sounds.bank.replace(/[^\/]*$/, "presets/");
+        }
+
+        function fetchBuffer(url) {
+            return fetch(url).then(function (response) {
+                if (!response.ok) {
+                    throw new Error("the sound file was refused");
+                }
+                return response.arrayBuffer();
+            });
+        }
+
+        // The synthesizer answers one sound file at a time, and a second added
+        // before the first is answered would leave the first waiting for ever. The
+        // files download together and are added in turn.
+        var adding = Promise.resolve();
+        function addBank(buffer, id) {
+            var added = adding.then(function () {
+                return synth.soundBankManager.addSoundBank(buffer, id);
+            });
+            adding = added.catch(function () {});
+            return added;
+        }
+
+        // Adds the one-instrument sound files a run needs, each once. Without
+        // those files beside the bank, the whole bank is added instead.
+        function loadPresets(keys) {
+            if (wholeBank) {
+                return wholeBank;
+            }
+            if (!presetIndex) {
+                presetIndex = fetchBuffer(presetFolder() + "index.json").then(function (buffer) {
+                    return JSON.parse(new TextDecoder().decode(buffer));
+                });
+            }
+            return presetIndex.then(function (index) {
+                return Promise.all(keys.map(function (key) {
+                    var entry = index.presets[key];
+                    if (!entry) {
+                        return null;
+                    }
+                    if (!presetLoads[key]) {
+                        presetLoads[key] = fetchBuffer(presetFolder() + entry.file).then(function (buffer) {
+                            return addBank(buffer, key);
+                        }).then(function () {
+                            presetReady[key] = true;
+                        }).catch(function (error) {
+                            delete presetLoads[key];
+                            throw error;
+                        });
+                    }
+                    return presetLoads[key];
+                }));
+            }, function () {
+                presetIndex = null;
+                wholeBank = fetchBuffer(data.midi.sounds.bank).then(function (buffer) {
+                    return addBank(buffer, "main");
+                }).then(function () {
+                    wholeBankReady = true;
+                }).catch(function (error) {
+                    wholeBank = null;
+                    throw error;
+                });
+                return wholeBank;
+            });
+        }
+
+        function clicking() {
+            return Boolean(controls.click && controls.click.checked);
+        }
+
+        function kitLoaded() {
+            return Boolean(wholeBankReady || presetReady[DRUM_KIT]);
+        }
+
+        // How loud a part plays: silent when the chosen parts leave it out, and
+        // quieter than the part brought forward.
+        function partLevel(index) {
             var forward = forwardPart();
+            if (chosenVoice().parts.indexOf(index) === -1) {
+                return 0;
+            }
+            if (forward === -1) {
+                return 1;
+            }
+            return index === forward ? 1 : 0.32;
+        }
+
+        function openGains() {
             partGains = music.parts.map(function (notes, index) {
                 var gain = context.createGain();
-                if (voice.parts.indexOf(index) === -1) {
-                    gain.gain.value = 0;
-                } else if (forward === -1) {
-                    gain.gain.value = 1;
-                } else {
-                    gain.gain.value = index === forward ? 1 : 0.32;
-                }
+                gain.gain.value = partLevel(index);
                 gain.connect(master);
                 return gain;
             });
-            if (!sampled) {
+        }
+
+        // Sets each sampled part's level and the click's, which take effect on the
+        // notes still to come without starting the run again.
+        function setLevels() {
+            music.parts.forEach(function (notes, index) {
+                var number = partChannels[index];
+                if (number !== -1) {
+                    synth.midiChannels[number].setSystemParameter("gain", partLevel(index));
+                }
+            });
+            // Until the drum kit has arrived the click channel would sound the first
+            // instrument loaded, so it stays silent.
+            var click = clicking() && kitLoaded();
+            synth.midiChannels[CLICK_CHANNEL].setSystemParameter("gain", click ? 1 : 0);
+        }
+
+        function startSequenced() {
+            sequencer.loadNewSongList([{ binary: writeMidi(music, partChannels), fileName: "bars.mid" }]);
+            sequencer.playbackRate = 1 / speedFactor();
+            setLevels();
+            sequenced = true;
+            cursor = { part: [], click: 0, bar: 0 };
+            sequencer.play();
+            timer = window.setInterval(follow, 50);
+        }
+
+        // Says each bar number as the sequencer reaches it. A bar passed while
+        // the page was held up is skipped rather than said late.
+        function follow() {
+            if (!playing || !sequenced) {
                 return;
             }
-            // Each part plays on its own channel with the instrument it was written
-            // for, at the level its balance setting gives it. The file can put
-            // several parts on one channel, where one part's level would set them all.
-            partChannels = assignChannels(music.channels);
-            music.channels.forEach(function (channel, index) {
-                var number = partChannels[index];
-                if (number === -1) {
-                    return;
+            var now = sequencer.currentTime;
+            var saying = controls.sayBars && controls.sayBars.checked && controls.sayBar;
+            while (cursor.bar < barTimes.length && barTimes[cursor.bar].at <= now + 0.03) {
+                if (saying && now - barTimes[cursor.bar].at < 0.25) {
+                    controls.sayBar(barTimes[cursor.bar].number);
                 }
-                if (number !== PERCUSSION_CHANNEL) {
-                    synth.programChange(number, channel.program);
-                }
-                synth.midiChannels[number].setSystemParameter("gain", partGains[index].gain.value);
-            });
-            var wait = staleUntil - context.currentTime;
-            if (wait > 0) {
-                unmuteTimer = window.setTimeout(function () {
-                    unmuteTimer = 0;
-                    muteSampled(false);
-                }, wait * 1000 + 30);
-            } else {
-                muteSampled(false);
+                cursor.bar++;
             }
+        }
+
+        function ended() {
+            if (!playing || !sequenced) {
+                return;
+            }
+            if (repeating() && !once) {
+                repeatTimer = window.setTimeout(function () {
+                    if (playing && sequenced) {
+                        cursor.bar = 0;
+                        sequencer.currentTime = 0;
+                        sequencer.play();
+                    }
+                }, GAP_BEFORE_REPEAT * 1000);
+                return;
+            }
+            finish();
         }
 
         function scheduleUpTo(until) {
@@ -829,11 +1050,7 @@
                     // clock runs on. Notes whose moment has passed are let go rather
                     // than sounded together on the next pass.
                     if (partGains[part].gain.value > 0 && start >= now - LATE_TOLERANCE) {
-                        if (sampled && partChannels[part] !== -1) {
-                            var channel = partChannels[part];
-                            synth.noteOn(channel, note.note, note.velocity, { time: Math.max(start, now) });
-                            synth.noteOff(channel, note.note, { time: end });
-                        } else if (note.percussion) {
+                        if (note.percussion) {
                             makeTap(context, partGains[part], note, Math.max(start, now));
                         } else {
                             makeNote(context, partGains[part], note, Math.max(start, now), end);
@@ -921,6 +1138,10 @@
                 restart();
                 return;
             }
+            finish();
+        }
+
+        function finish() {
             playing = false;
             silence(false);
             // The read-aloud carries on by itself after a run it asked for.
@@ -997,14 +1218,18 @@
             }
         }
 
-        function start(parsed, said) {
+        // Sampled instruments play when their channels are given; simple tones otherwise.
+        function start(parsed, said, channels) {
             music = parsed;
             barTimes = timesOfBars(target, parsed);
             playing = true;
-            // The sampled instruments stay muted while notes from a stopped run are
-            // still due, so a fresh run begins once those have passed.
-            origin = Math.max(context.currentTime + 0.15, synth && sampledWanted() ? staleUntil + 0.1 : 0);
-            restart();
+            if (channels) {
+                partChannels = channels;
+                startSequenced();
+            } else {
+                origin = context.currentTime + 0.15;
+                restart();
+            }
             report(said + "Playing " + label(target) + ".");
         }
 
@@ -1063,14 +1288,38 @@
                     report("The audio for " + label(range) + " does not match the bars on this page. Reload the page and try again.");
                     return;
                 }
-                var fell = "";
-                if (synthFailed && sampledWanted() && !toldFailed) {
-                    toldFailed = true;
-                    fell = "Instrument sounds did not load. Playing simple tones instead. ";
-                } else if (!synth && !synthFailed && sampledWanted()) {
-                    fell = "Instrument sounds are still loading. Playing simple tones for now. ";
+                var parsed = results[0];
+                if (!synth || !sampledWanted()) {
+                    var fell = "";
+                    if (synthFailed && sampledWanted() && !toldFailed) {
+                        toldFailed = true;
+                        fell = "Instrument sounds did not load. Playing simple tones instead. ";
+                    } else if (!synth && !synthFailed && sampledWanted()) {
+                        fell = "Instrument sounds are still loading. Playing simple tones for now. ";
+                    }
+                    start(parsed, said + fell, null);
+                    return;
                 }
-                start(results[0], said + fell);
+                var channels = assignChannels(parsed.channels, [CLICK_CHANNEL]);
+                pending = true;
+                // An instrument still arriving after the wait is left to finish in
+                // the background while this run plays in simple tones.
+                within(loadPresets(presetsFor(parsed, channels, clicking())).then(function () { return "ready"; },
+                    function () { return "failed"; }), SOUNDS_WAIT_MS, function (resolve) { resolve("late"); })
+                    .then(function (outcome) {
+                        if (mine !== run) {
+                            return;
+                        }
+                        window.clearTimeout(loadingTimer);
+                        pending = false;
+                        if (outcome === "ready") {
+                            start(parsed, said, channels);
+                        } else if (outcome === "failed") {
+                            start(parsed, said + "Instrument sounds did not load. Playing simple tones instead. ", null);
+                        } else {
+                            start(parsed, said + "Instrument sounds are still loading. Playing simple tones for now. ", null);
+                        }
+                    });
             }, function (error) {
                 if (mine !== run) {
                     return;
@@ -1167,11 +1416,34 @@
         if (controls.stop) {
             controls.stop.addEventListener("click", function () { stop(true); });
         }
-        [controls.speed, controls.voice, controls.forward, controls.click, controls.sampled].forEach(function (control) {
+        // Speed, parts, balance and the click change the sampled run as it plays;
+        // the simple tones start the run again with the new setting.
+        [controls.speed, controls.voice, controls.forward, controls.click].forEach(function (control) {
             if (control) {
-                control.addEventListener("change", replayIfPlaying);
+                control.addEventListener("change", function () {
+                    if (!(sequenced && playing)) {
+                        replayIfPlaying();
+                        return;
+                    }
+                    var said = reflectBalance() ? "Balance set to all parts equal. " : "";
+                    sequencer.playbackRate = 1 / speedFactor();
+                    setLevels();
+                    if (clicking() && !kitLoaded()) {
+                        loadPresets([DRUM_KIT]).then(function () {
+                            if (sequenced) {
+                                setLevels();
+                            }
+                        }, function () {});
+                    }
+                    if (said) {
+                        report(said + "Playing " + label(target) + ".");
+                    }
+                });
             }
         });
+        if (controls.sampled) {
+            controls.sampled.addEventListener("change", replayIfPlaying);
+        }
         reflectBalance();
 
         return {
@@ -1191,6 +1463,14 @@
                     return;
                 }
                 group = next;
+                // A group the reader stays on is fetched ahead, so Play starts at
+                // once; on a long score each new range takes the server seconds.
+                window.clearTimeout(prefetchTimer);
+                prefetchTimer = window.setTimeout(function () {
+                    if (group && !followsRepeats(group)) {
+                        fetchRange(group.start, group.end, false).catch(function () {});
+                    }
+                }, PREFETCH_AFTER_MS);
                 // The whole score and a chosen range play on while the reader moves
                 // through the bars, so only a group of its own stops when the page leaves it.
                 if (target && (target.whole || target.chosen) && (playing || pending)) {
@@ -1208,5 +1488,6 @@
     };
     // Reading a file, laying its tracks against the parts and giving each part a
     // channel are checked on their own.
-    window.TalkingScoresPlayer.reading = { parseMidi: parseMidi, collect: collect, assignChannels: assignChannels };
+    window.TalkingScoresPlayer.reading = { parseMidi: parseMidi, collect: collect, assignChannels: assignChannels,
+        writeMidi: writeMidi, presetsFor: presetsFor };
 })();
