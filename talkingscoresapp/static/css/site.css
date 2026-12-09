@@ -35,14 +35,15 @@
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Light: the white keyboard. Contrast on --paper: ink 17.7:1, muted 7.5:1,
-   felt 7.1:1, rule 4.6:1 as a graphic. */
+/* Light: the white keyboard. Contrast on --paper: ink 17.7:1, muted 8.8:1,
+   felt 7.1:1, rule 4.6:1 as a graphic. Muted stays above 7:1 on every surface
+   a hint sits on, the darkest being --panel2 at 7.4:1. */
 :root {
     --note: 28px;
     --paper: #fafaf8;
     --card: #ffffff;
     --ink: #17130f;
-    --muted: #57514a;
+    --muted: #4d4741;
     /* Rules a reader needs to see: 3:1 or more on every surface they sit on. */
     --rule: #77726a;
     /* Separators the page still reads without. */
@@ -90,12 +91,13 @@
 }
 
 /* Dark: Mozart's keyboard, dark naturals and bone sharps. Felt fills are #c42539;
-   felt lines and the focus ring are #f07583, 6.9:1 on the ground. */
+   felt lines and the focus ring are #f07583, 6.9:1 on the ground. Muted is
+   10.1:1 on the ground and 8.5:1 or more on every raised surface. */
 html[data-theme="dark"] {
     --paper: #12100e;
     --card: #1b1815;
     --ink: #f3f0ea;
-    --muted: #b3aba0;
+    --muted: #c4bcb1;
     --rule: #857c72;
     --hairline: #38322c;
     --edge: #e6e0d4;
@@ -131,7 +133,7 @@ html[data-theme="dark"] {
         --paper: #12100e;
         --card: #1b1815;
         --ink: #f3f0ea;
-        --muted: #b3aba0;
+        --muted: #c4bcb1;
         --rule: #857c72;
         --hairline: #38322c;
         --edge: #e6e0d4;
@@ -741,7 +743,10 @@ input[type="checkbox"]:checked:disabled { opacity: 0.6; }
 /* The pages either side of the reading page: opening a score, setting it up,
    waiting for it and being told when it could not be read. */
 
-body:not(.reader) main { display: flex; flex-direction: column; gap: 48px; padding-top: 48px; }
+/* --head-space is the space from the key strip to the heading, and between the
+   blocks of a page, on every page. */
+:root { --head-space: 48px; }
+body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-space); padding-top: var(--head-space); }
 
 .lead { font-size: 1.375rem; line-height: 1.55; margin-top: 24px; max-width: 34em; }
 
@@ -774,7 +779,7 @@ input[type="url"].input, input[type="search"].input { width: 100%; max-width: 52
 .noscript { border: 1px solid var(--rule); padding: 12px 16px; font-size: 1.125rem; background: var(--panel); }
 
 @media (max-width: 640px) {
-    body:not(.reader) main { gap: 24px; }
+    :root { --head-space: 24px; }
     .lead { font-size: 1.25rem; }
 }
 
@@ -790,6 +795,11 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
    lower, the lip shrinks, the top edge turns felt and doubles, an ink ring closes
    round it and the drawn radio fills, so the choice reads without colour. */
 .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+/* Two keys a row on a wide window, filled row by row, so the reading order is
+   the order on screen. */
+@media (min-width: 1024px) {
+    .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+}
 .card,
 .form.options .size-choices .check {
     border: 2px solid var(--edge);
@@ -952,9 +962,9 @@ html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(
     grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 4px 24px;
-    padding: 14px 12px;
+    padding: 24px 12px;
     border-bottom: 0;
-    border-top: 1px solid var(--hairline);
+    border-top: 1px solid var(--rule);
     border-radius: 0 0 10px 10px;
 }
 .results .score-list li:first-child { border-top: 0; }
@@ -963,16 +973,22 @@ html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(
 .score-list .result-open { display: block; width: fit-content; min-height: 0; font-size: 1.1875rem; line-height: 1.35; }
 /* The title's link covers the whole row; the download link sits above it. */
 .score-list .result-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
-.score-list .result-meta { line-height: 1.45; overflow-wrap: anywhere; }
+/* One line under the title: who and where from, then the download at the
+   line's right end, so every download link sits in the same column. */
+.score-list .result-meta { display: flex; align-items: center; gap: 4px 24px; line-height: 1.45; }
+.score-list .result-about { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 /* The download: a muted text link at the end of the meta line, above the row's
    own link, named in full for a screen reader. Felt marks it under the pointer
-   or in focus. */
+   or in focus. Its 44px target overhangs the line instead of making it taller. */
 .score-list .result-download {
     position: relative;
     z-index: 1;
-    display: inline-block;
-    margin-left: 16px;
-    padding: 2px 0;
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    min-height: 44px;
+    margin: -10px 0 -10px auto;
+    padding: 0;
     color: var(--muted);
     text-decoration-color: var(--rule);
     text-decoration-thickness: 1px;
@@ -1014,6 +1030,10 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
 .entry .bullets li::marker { color: var(--muted); }
 .entry .bullets .bullets { list-style: circle; margin-top: 6px; }
 
+/* What it handles today is the first row of the ruled list the newest month
+   continues, so the page gap between them is taken back. */
+.handles-row { margin-bottom: calc(-1 * var(--head-space)); }
+.handles-row + .changelog { border-top: 0; }
 .handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 24px 48px; max-width: calc(68ch + 60px); }
 
 .changelog-years { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
@@ -1030,7 +1050,24 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
     .section-body > .setting + .hint { padding-left: 0; }
     .search-card { padding: var(--gutter); }
     .search-row .btn.primary { flex: 1 1 100%; }
-    .results .score-list li { gap: 0 12px; padding: 12px 4px 12px 0; }
+    .results .score-list li { gap: 4px 12px; padding: 24px 4px 24px 0; }
+    /* Browse: each collection a small key, 44px tall, 8px apart. */
+    .collections { flex-direction: column; align-items: flex-start; gap: 8px; }
+    .collections ul { gap: 8px; }
+    .collections a, .collections [aria-current] {
+        min-height: 44px;
+        margin: 0;
+        padding: 0 14px 4px;
+        border: 2px solid var(--edge);
+        border-top: 0;
+        border-radius: 0 0 10px 10px;
+        background: var(--natural);
+        color: var(--ink);
+        text-decoration: none;
+        box-shadow: inset 0 3px 0 var(--edge), inset 0 -4px 0 var(--key-side);
+    }
+    .collections a:hover { background: var(--key-hover); }
+    .collections [aria-current] { background: var(--lit); box-shadow: inset 0 6px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side); padding-top: 3px; }
     .score-list .result-open { max-width: 100%; font-size: 1.125rem; overflow-wrap: anywhere; }
     .entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 24px; }
     .entry > h2, .entry > h3 { padding: 0; }
@@ -1199,9 +1236,9 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .slur path { fill: none; stroke: var(--ink); stroke-width: 1.75; }
 
 /* The keyboard under the example: C3 to B5, the low, mid and high the words name. */
-/* Three octaves centred in the five-octave column, so its Cs fall on the Cs of
-   the strip in the header. */
-.mini-keys { position: relative; margin-top: 48px; max-width: 504px; width: 100%; margin-inline: auto; padding-top: 30px; }
+/* Three octaves from the column's left edge, where an octave of the strip in
+   the header also starts, so its Cs fall on the strip's Cs. */
+.mini-keys { position: relative; margin-top: 48px; max-width: 504px; width: 100%; padding-top: 30px; }
 .middle-c-label { position: absolute; top: 0; margin-left: 5px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; color: var(--muted); white-space: nowrap; }
 .ring, .mk.middle-c::after { width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; flex: none; }
 .mini-keybed { position: relative; height: 112px; background: var(--bed); border-top: 3px solid var(--felt); }
@@ -1238,9 +1275,13 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .octave-names span { position: absolute; top: 0; width: calc(33.333% - 4px); border-top: 2px solid var(--ink); padding-top: 4px; font-weight: 700; font-size: 1rem; }
 .octave-names .octave-low { border-top-color: var(--rule); color: var(--muted); }
 
-.example-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; }
-.example-actions a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
+/* The play key sits under the heading, above the bars it plays, with its
+   status line under it. */
+.example-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
+.example-actions a, .example-next a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
 .example-actions .btn { min-height: 56px; padding-left: 18px; }
+.example-actions .status { margin: 0; }
+.example-next { margin-top: 24px; }
 
 /* The close of the homepage: one heading over the three closed references and
    the example scores, as one ruled list that ends on Find a score. */
@@ -1286,7 +1327,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .toolbar .pos { order: -1; flex-basis: 100%; text-align: left; padding: 0; }
     .toolbar .btn { flex: 1 1 auto; }
     .disc-row { flex-direction: column; gap: 0; }
-    body:not(.reader) main { gap: 24px; padding-top: 24px; }
     .lead { font-size: 1.25rem; margin-top: 20px; }
     .site-foot { margin-top: 48px; }
     .site-foot-inner { gap: 0 24px; padding-top: 24px; font-size: 1rem; }
@@ -1321,7 +1361,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .beat-cell + .beat-cell { border-left: 0; }
     .beat-strip, .bar-words { border-right: 0; }
     .beat-strip { margin-right: 4px; }
-    .example-actions { flex-direction: column; align-items: stretch; gap: 16px; }
+    .example-actions { flex-direction: column; align-items: stretch; gap: 8px; }
     .example-actions a { align-self: flex-start; }
     .mini-keybed { height: 96px; }
 

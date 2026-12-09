@@ -46,49 +46,57 @@ body.reader .toolbar {
 body.reader .toolbar .btn svg { width: 1.125em; height: 1.125em; }
 @media (min-width: 641px) {
     body.reader .toolbar .cluster { gap: 6px; flex-wrap: nowrap; }
-    body.reader .toolbar .btn {
+    body.reader .toolbar .btn,
+    body.reader .toolbar .pos {
         min-height: 48px;
-        padding: 2px 11px 5px;
-        gap: 8px;
-        font-size: 1.0625rem;
+        padding: 2px 10px 5px;
+        gap: 6px;
+        font-size: 1rem;
         white-space: nowrap;
     }
-    body.reader .toolbar:has(#read-aloud:not([hidden])):has(#play-whole-score) :is(#previous-group, #next-group) { width: 46px; padding: 0 0 3px; }
+    body.reader .toolbar:has(#read-aloud:not([hidden])):has(#play-whole-score) :is(#previous-group, #next-group) { width: 44px; padding: 0 0 3px; }
 }
-/* Where the column is full width the keys keep one row, and a long position
-   such as "Bars 100 to 120 of 340" takes two lines between the arrows instead. */
+/* The status line takes a row of its own and the two clusters share the next.
+   A position too long for one row moves the playing keys to a row below,
+   still at the right, so the position is never broken over two lines. */
 @media (min-width: 900px) {
-    body.reader .toolbar { display: grid; grid-template-columns: minmax(0, max-content) max-content; justify-content: space-between; align-items: center; }
-    body.reader .toolbar .cluster:first-of-type { min-width: 0; }
-    body.reader .toolbar .pos { flex: 0 1 auto; min-width: 0; white-space: normal; text-wrap: balance; line-height: 1.2; text-align: center; }
-    body.reader .toolbar .status { grid-column: 1 / -1; }
+    body.reader .toolbar .status { flex-basis: 100%; }
+    body.reader .toolbar .cluster + .cluster { margin-inline-start: auto; }
 }
-/* The position takes the reader to the top of the group's text, so it is a
-   flat key: a rule outline open at the top, ink words and a down arrow, with no
-   lift and no felt, quieter than the keys either side of it. */
+/* The position takes the reader to the top of the group's text. It is built as
+   the keys either side of it are: a card face, ink sides, an ink top edge and a
+   lip at the front, at the same height. Its words never wrap, and score.js sets
+   the label's least width from the longest position in the score, so moving
+   between groups never moves the keys beside it. At 840px the row holds
+   "Bars 100 to 120 of 340" beside all three playing keys. */
 body.reader .pos {
     font-weight: 700;
     font-size: 1.0625rem;
+    line-height: 1.2;
     font-variant-numeric: lining-nums tabular-nums;
-    min-width: 0;
     min-height: 44px;
-    padding: 0 6px 2px 10px;
+    padding: 2px 10px 5px;
     display: inline-flex;
+    flex: none;
     align-items: center;
     justify-content: center;
-    gap: 2px;
+    gap: 4px;
     white-space: nowrap;
     color: var(--ink);
     text-decoration: none;
-    background: transparent;
-    border: 1px solid var(--rule);
+    background: var(--card);
+    border: 2px solid var(--edge);
     border-top: 0;
-    border-radius: 0 0 10px 10px;
-    transition: background-color 120ms ease-out;
+    border-radius: 0 0 12px 12px;
+    box-shadow: inset 0 4px 0 var(--edge), inset 0 -5px 0 var(--key-side), var(--lift);
+    transition: transform 90ms var(--ease-key), box-shadow 90ms var(--ease-key), background-color 120ms ease-out;
 }
-body.reader .pos:hover { color: var(--ink); background: var(--key-hover); border-color: var(--edge); }
-body.reader .pos:active { background: var(--panel2); }
-body.reader .pos svg { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
+body.reader .pos .pos-text { display: inline-block; text-align: center; }
+body.reader .pos:hover { color: var(--ink); background: var(--key-hover); }
+body.reader .pos:active {
+    transform: translateY(3px);
+    box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
+}
 /* The status line is read with each play key, so it is set as body text in full ink. */
 body.reader .status { font-size: 1rem; line-height: 1.4; color: var(--ink); padding-top: 2px; }
 /* A bottom margin of the height the status line gave up keeps the bars below
@@ -118,25 +126,26 @@ body.reader .toolbar.pinned .status {
 }
 
 /* Previous at the first group and Next at the last stay focusable and say where
-   the reader is, so they are dimmed rather than disabled: the same key outline in
-   the rule colour, 3:1 or more on the ground, with muted words, a flat lip and
-   no lift or felt. */
+   the reader is, so they are dimmed rather than disabled: the same key, top edge
+   and lip in the rule colour, 3:1 or more on the ground, with muted words and no
+   lift. */
 body.reader .toolbar .btn[aria-disabled="true"],
 body.reader .toolbar .btn[aria-disabled="true"]:hover,
 body.reader .toolbar .btn[aria-disabled="true"]:active {
     color: var(--muted);
-    background: var(--paper);
+    background: var(--card);
     border: 2px solid var(--rule);
     border-top: 0;
-    box-shadow: inset 0 -2px 0 var(--key-side);
+    box-shadow: inset 0 4px 0 var(--rule), inset 0 -5px 0 var(--key-side);
     transform: none;
+    opacity: 1;
     cursor: default;
 }
 
 /* The word "group" stays in Previous and Next for a screen reader and leaves
-   the screen, so the moving keys and the playing keys share one row. With Read
-   aloud in the row as well, Previous and Next show their arrows alone on a wide
-   screen, either side of the position. */
+   the screen. On a phone, and on a wider screen with Read aloud in the row as
+   well, both keys show their arrows alone either side of the position, which
+   then has room for its longest label. */
 .toolbar .key-more {
     position: absolute;
     width: 1px;
@@ -145,6 +154,17 @@ body.reader .toolbar .btn[aria-disabled="true"]:active {
     overflow: hidden;
     clip: rect(0, 0, 0, 0);
     white-space: nowrap;
+}
+@media (max-width: 640px) {
+    .toolbar .key-word {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
 }
 @media (min-width: 641px) {
     .toolbar:has(#read-aloud:not([hidden])):has(#play-whole-score) .key-word {
@@ -169,12 +189,13 @@ body.reader .btn:not(.primary, .listen).sounding {
 }
 body.reader .btn:disabled { box-shadow: none; }
 
-/* Each play key is as wide as the longer of its two labels, so Play and Stop
-   swap in place without moving the keys beside them. Read aloud is the first
-   key of a right-aligned row, so its label changes move nothing. */
+/* Each play key and Read aloud is as wide as the longer of its two labels, so
+   Play and Stop, and Read aloud and Stop reading, swap in place without moving
+   the keys beside them or wrapping the row. */
 @media (min-width: 641px) {
-    .toolbar #play-group { min-width: 10.25em; }
-    .toolbar #play-whole-score { min-width: 13em; }
+    .toolbar #read-aloud { min-width: 9em; }
+    .toolbar #play-group { min-width: 10em; }
+    .toolbar #play-whole-score { min-width: 12.75em; }
     #play-range { min-width: 10em; }
 }
 
@@ -453,6 +474,26 @@ html[data-size="xlarge"] .bar h3 { font-size: 3rem; }
     font-weight: 700;
 }
 .endline p { flex: 1 1 16rem; }
+/* Read next group is a line, not a key: ink words underlined in felt beside a
+   speaker, on a 44px target, so Next group stays the one key at the end of a group. */
+.endline .line-key {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 4px;
+    background: none;
+    border: 0;
+    border-radius: 4px;
+    color: var(--ink);
+    font: inherit;
+    font-weight: 700;
+    text-decoration: underline 2px var(--felt-edge);
+    text-underline-offset: 5px;
+    cursor: pointer;
+}
+.endline .line-key:hover { text-decoration-thickness: 3px; background: var(--key-hover); }
+.endline .line-key svg { width: 1.25em; height: 1.25em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 
 /* Colour from the options page lands in a separate style block. High contrast is one colour on one
    ground, so it overrides those rules and the print block does the same.
@@ -470,9 +511,11 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     body.reader .wrap { padding-top: 12px; gap: 28px; }
     body.reader h1 { font-size: 2rem; line-height: 1.1; }
     .title { gap: 6px; }
-    /* About this score lists every fact on this line, so on a phone the line
-       gives its room to the first bar, which then starts on the first screen. */
-    .meta { display: none; }
+    /* On a phone the line keeps the composer and the length, one line, and the
+       rest stays in About this score, so the first bar starts on the first screen. */
+    .meta { font-size: 0.9375rem; }
+    .meta li:not(.composer, .length) { display: none; }
+    .meta li.composer { white-space: normal; }
     /* Two names to a row in cells of equal width, so no name is left alone on a line. */
     body.reader .disc-row { flex-direction: row; gap: 0 8px; }
     body.reader .disc-row > details > summary { font-size: 1rem; }
@@ -502,9 +545,8 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     body.reader .toolbar { gap: 6px; padding: 6px 0 4px; }
     .toolbar .cluster { gap: 6px; }
     .toolbar .cluster:first-of-type { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-    .toolbar .cluster:first-of-type .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
-    .toolbar .cluster:first-of-type .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; padding: 0 4px 2px; font-size: 1.0625rem; font-variant-numeric: lining-nums proportional-nums; }
-    .toolbar .cluster:first-of-type .pos svg { display: none; }
+    .toolbar .cluster:first-of-type .btn { width: 48px; padding: 0 0 3px; }
+    .toolbar .cluster:first-of-type .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; min-height: 44px; padding: 2px 6px 5px; font-size: 1.0625rem; }
     .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
     .toolbar .cluster .btn { min-width: 0; min-height: 44px; padding: 2px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
     .toolbar .cluster + .cluster .btn { flex: 1 1 auto; }
@@ -515,6 +557,7 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .endline { flex-direction: column; align-items: stretch; }
     .endline p { flex: none; }
     .endline .btn { width: 100%; }
+    .endline .line-key { align-self: center; }
     body.reader main { gap: 12px; }
     body[data-playing] .group.current::after { left: -12px; }
 }

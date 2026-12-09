@@ -234,6 +234,7 @@ class BasicFunctionalityTests(TestCase):
         latest = content[content.index('aria-label="Latest changes"'):content.index('class="changelog-years"')]
         self.assertEqual(latest.count('class="entry"'), 1)
         self.assertIn('October 2026', content[content.index('class="changelog-years"'):])
+        self.assertLess(content.index('What it handles today'), content.index('November 2026'))
 
     def test_change_log_loads(self):
         response = self.client.get(reverse('change-log'))
@@ -4007,6 +4008,9 @@ class HomepageExampleTests(TestCase):
         self.assertIn('style="left:0.0%;width:50.0%"><path', content)
         # Without script the clip can still be downloaded.
         self.assertIn('id="example-download"', content)
+        # The play key and its status line come before the bars it plays.
+        self.assertIn('id="example-status" aria-live="polite"', content)
+        self.assertLess(content.index('id="example-play"'), content.index('class="example-parts"'))
 
     def test_the_clip_is_in_the_tree_and_small(self):
         example = self.homepage_example.example()
@@ -4329,6 +4333,8 @@ class ImageReadingTests(TestCase):
         page = self.client.get(response.url).content.decode()
         self.assertIn("Reading the printed music", page)
         self.assertIn("Minuet", page)
+        from talkingscoresapp.reading import READING_MESSAGE
+        self.assertIn(f'role="status">{READING_MESSAGE}</p>', page)
 
     def test_a_read_page_becomes_a_score_marked_as_read_from_an_image(self):
         from talkingscoresapp.reading import ImageReading

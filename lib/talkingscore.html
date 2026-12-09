@@ -61,7 +61,7 @@
     <main id="main">
     <div class="title">
         <h1>{{ shown_title }}</h1>
-        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li><b>{{ basic_information.composer }}</b></li> {% endif %}{% for item in meta_line %}<li>{{ item }}</li> {% endfor %}</ul>
+        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li class="composer"><b>{{ basic_information.composer }}</b></li> {% endif %}{% for item in meta_line %}<li{% if loop.last %} class="length"{% endif %}>{{ item }}</li> {% endfor %}</ul>
     </div>
 
     {% if read_from_image %}
@@ -75,7 +75,7 @@
         <p class="status" id="status-text">{% if score_data.midi %}Nothing is playing.{% endif %}</p>
         <div class="cluster">
             <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="key-word">Previous</span> <span class="key-more">group</span></button>
-            <a class="pos" id="position" href="#score"><span class="pos-text"></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></a>
+            <a class="pos" id="position" href="#score"><span class="pos-text"></span></a>
             <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">

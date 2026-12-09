@@ -84,6 +84,13 @@
             <h2 id="example-title">Example: {{ example.title }}</h2>
             <p class="hint">The first two bars, where mid is the octave from middle C and high the octave above</p>
         </div>
+        {% if example.audio %}
+        <div class="example-actions">
+            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
+            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
+            <p class="status" id="example-status" aria-live="polite"></p>
+        </div>
+        {% endif %}
         <div class="example-parts">
             {% for part in example.parts %}
             <div class="example-part">
@@ -115,13 +122,7 @@
                 {% for octave in example.keyboard.octaves %}<span class="octave-{{ octave.name }}" style="left:{{ octave.left }}%">{{ octave.name }}</span>{% endfor %}
             </div>
         </div>
-        <div class="example-actions">
-            {% if example.audio %}
-            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
-            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
-            {% endif %}
-            <a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a>
-        </div>
+        <p class="example-next"><a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a></p>
         {% if example.audio %}
         <script>
             // The clip is fetched and decoded with Web Audio: the content security
@@ -136,6 +137,7 @@
                 var section = document.getElementById("example");
                 var button = document.getElementById("example-play");
                 var link = document.getElementById("example-download");
+                var status = document.getElementById("example-status");
                 var AudioContextClass = window.AudioContext || window.webkitAudioContext;
                 if (!AudioContextClass || !window.fetch || !window.Promise) {
                     return;
@@ -223,7 +225,8 @@
                     }
                 }
 
-                function settle() {
+                function settle(said) {
+                    status.textContent = (typeof said === "string" ? said : "Playback finished. ") + "Bars 1 and 2 ready to play.";
                     playing = false;
                     source = null;
                     window.cancelAnimationFrame(frame);
@@ -261,7 +264,7 @@
                             source.onended = null;
                             source.stop();
                         }
-                        settle();
+                        settle("Playback stopped. ");
                         return;
                     }
                     context = context || new AudioContextClass();
@@ -270,6 +273,7 @@
                     section.classList.add("sounding");
                     button.classList.add("sounding");
                     label.textContent = "Stop playback";
+                    status.textContent = "Playing bars 1 and 2.";
                     load().then(function (decoded) {
                         if (!playing) {
                             return;
@@ -284,6 +288,7 @@
                         frame = window.requestAnimationFrame(tick);
                     }).catch(function () {
                         settle();
+                        status.textContent = "This browser cannot play the clip. Download it to hear it.";
                         button.hidden = true;
                         link.hidden = false;
                         link.focus();
@@ -292,6 +297,7 @@
 
                 button.hidden = false;
                 link.hidden = true;
+                status.textContent = "Bars 1 and 2 ready to play.";
             })();
         </script>
         {% endif %}

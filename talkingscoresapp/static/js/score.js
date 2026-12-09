@@ -236,17 +236,8 @@
                 var next = groups[index + 1];
                 text.textContent = positionText(group) + (next ? " Next: " + rangeLabel(next.start, next.end, false) + "." : " This is the last group.");
                 endline.appendChild(text);
-                if (next && speechReady()) {
-                    var readNext = document.createElement("button");
-                    readNext.type = "button";
-                    readNext.className = "btn";
-                    readNext.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
-                    readNext.addEventListener("click", function () {
-                        show(index + 1, true);
-                        readAloud();
-                    });
-                    endline.appendChild(readNext);
-                }
+                // The end of a group holds one key, Next group; Read next group
+                // follows it as a line, drawn without a key face.
                 if (next) {
                     var button = document.createElement("button");
                     button.type = "button";
@@ -255,10 +246,22 @@
                     button.addEventListener("click", function () { show(index + 1, true); });
                     endline.appendChild(button);
                 }
+                if (next && speechReady()) {
+                    var readNext = document.createElement("button");
+                    readNext.type = "button";
+                    readNext.className = "line-key";
+                    readNext.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
+                    readNext.addEventListener("click", function () {
+                        show(index + 1, true);
+                        readAloud();
+                    });
+                    endline.appendChild(readNext);
+                }
                 group.body.appendChild(endline);
                 main.appendChild(group.section);
             });
             buildContents();
+            sizePosition();
         }
 
         function previewText(bar) {
@@ -279,6 +282,32 @@
                 return "Pickup bar.";
             }
             return rangeLabel(group.start, group.end, true) + " of " + data.totalBars + ".";
+        }
+
+        // The position label is held at the width of the longest position in the
+        // score, in em so it grows with larger buttons, and the keys either side of
+        // it stay put from group to group. Only the longest few labels are laid out.
+        function sizePosition() {
+            var label = position && position.querySelector(".pos-text");
+            if (!label || !toolbar || toolbar.hidden || !groups.length) {
+                return;
+            }
+            var texts = groups.map(function (group) { return positionText(group).replace(/\.$/, ""); });
+            var longest = Math.max.apply(null, texts.map(function (text) { return text.length; }));
+            var shown = label.textContent;
+            var widest = 0;
+            label.style.minWidth = "";
+            texts.filter(function (text, i) {
+                return text.length >= longest - 1 && texts.indexOf(text) === i;
+            }).slice(0, 6).forEach(function (text) {
+                label.textContent = text;
+                widest = Math.max(widest, label.getBoundingClientRect().width);
+            });
+            label.textContent = shown;
+            var size = parseFloat(window.getComputedStyle(label).fontSize) || 16;
+            if (widest) {
+                label.style.minWidth = (Math.ceil(widest) / size).toFixed(3) + "em";
+            }
         }
 
         function buildContents() {
@@ -1297,6 +1326,9 @@
             announce(said);
         }
         buildGroups(barsPerGroup);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(sizePosition);
+        }
 
         function barFromHash() {
             var match = /^#(?:group|bar)-(\d+)$/.exec(window.location.hash);

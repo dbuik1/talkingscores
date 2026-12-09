@@ -26,13 +26,15 @@
     </form>
 
     <div class="toolbar" id="midi-controls" role="group" aria-label="Playback controls" hidden>
+        <p class="status"><span id="midi-status-text">Nothing is playing.</span></p>
         <p class="hint midi-play-hint" id="midi-play-hint">The first playback downloads 8 MB of instrument sounds</p>
         <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-play-hint midi-status-text">Play</button>
-        <button class="btn" type="button" id="midi-restart">Back to the start</button>
-        <label class="goto"><span>Speed</span><select class="input" id="midi-speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
-        <label class="check"><input type="checkbox" id="midi-repeat">Repeat playback</label>
-        <label class="goto wide"><span>Position</span><input type="range" id="midi-position" min="0" max="0" step="1" value="0"></label>
-        <p class="status"><span id="midi-status-text">Nothing is playing.</span></p>
+        <button class="btn" type="button" id="midi-restart" aria-disabled="true">Back to the start</button>
+        <div class="midi-settings">
+            <label class="goto"><span>Speed</span><select class="input" id="midi-speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+            <label class="check"><input type="checkbox" id="midi-repeat">Repeat playback</label>
+        </div>
+        <label class="goto wide"><span>Position</span><input type="range" id="midi-position" min="0" max="0" step="1" value="0" aria-valuetext="0 seconds"><span class="midi-time" id="midi-time" aria-hidden="true">0:00</span></label>
     </div>
 </section>
 

@@ -13,6 +13,7 @@
     var position = document.getElementById("midi-position");
     var repeat = document.getElementById("midi-repeat");
     var status = document.getElementById("midi-status-text");
+    var timeLine = document.getElementById("midi-time");
     var sounds = window.TalkingScoresSounds;
 
     var context = null;
@@ -51,6 +52,25 @@
         return parts.join(" ");
     }
 
+    // The slider fills to the point reached; the time beside it is the same
+    // value as the slider's spoken text, so it is hidden from screen readers.
+    function showTime(seconds, total) {
+        var known = total > 0;
+        position.setAttribute("aria-valuetext", spokenLength(seconds) + (known ? " of " + spokenLength(total) : ""));
+        timeLine.textContent = minutesAndSeconds(seconds) + (known ? " of " + minutesAndSeconds(total) : "");
+        var end = Number(position.max);
+        position.style.setProperty("--played", (end > 0 ? Math.min(100, Number(position.value) / end * 100) : 0) + "%");
+    }
+
+    // At the start there is nowhere to go back to, so the key stays focusable but does nothing.
+    function showRestart(seconds) {
+        if (seconds < 0.25) {
+            restartButton.setAttribute("aria-disabled", "true");
+        } else {
+            restartButton.removeAttribute("aria-disabled");
+        }
+    }
+
     function showPosition() {
         if (!sequencer || !loaded) {
             return;
@@ -58,9 +78,9 @@
         var now = Math.min(sequencer.currentTime, sequencer.duration);
         if (!dragging) {
             position.value = String(Math.floor(now));
+            showTime(Math.floor(now), sequencer.duration);
         }
-        position.setAttribute("aria-valuetext", spokenLength(now) + " of " + spokenLength(sequencer.duration));
-        nameLine.textContent = song.name + ", " + minutesAndSeconds(now) + " of " + minutesAndSeconds(sequencer.duration);
+        showRestart(now);
     }
 
     function setPlaying(now) {
@@ -120,8 +140,8 @@
                     say("Playing " + song.name + " again from the start.");
                     return;
                 }
-                setPlaying(false);
                 sequencer.currentTime = 0;
+                setPlaying(false);
                 say("Finished. Press Play to hear it again.");
             });
         }).catch(function (error) {
@@ -166,7 +186,7 @@
     });
 
     restartButton.addEventListener("click", function () {
-        if (!sequencer || !loaded) {
+        if (!sequencer || !loaded || restartButton.getAttribute("aria-disabled") === "true") {
             return;
         }
         sequencer.currentTime = 0;
@@ -182,8 +202,7 @@
 
     position.addEventListener("input", function () {
         dragging = true;
-        var target = Number(position.value);
-        position.setAttribute("aria-valuetext", spokenLength(target) + (sequencer ? " of " + spokenLength(sequencer.duration) : ""));
+        showTime(Number(position.value), sequencer && loaded ? sequencer.duration : 0);
     });
     position.addEventListener("change", function () {
         dragging = false;
@@ -214,6 +233,8 @@
             position.value = "0";
             position.max = "0";
             nameLine.textContent = song.name;
+            showTime(0, 0);
+            showRestart(0);
             controls.hidden = false;
             if (sequencer) {
                 song.fresh = false;
