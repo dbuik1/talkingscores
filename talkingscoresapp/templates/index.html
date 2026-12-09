@@ -71,7 +71,7 @@
                 </div>
             </details>
             <div class="submit-row">
-                <p class="hint">On the next page you choose how the notes are described</p>
+                <p class="hint">The next page sets how the notes are described</p>
                 <button class="btn primary" type="submit" id="open-submit">Make talking score</button>
                 <p class="hint" id="open-status" aria-live="polite"></p>
             </div>
@@ -82,7 +82,7 @@
     <section class="example" id="example" aria-labelledby="example-title" data-bpm="{{ example.tempo_bpm }}">
         <div class="section-head">
             <h2 id="example-title">Example: {{ example.title }}</h2>
-            <p class="hint">The first two bars. Mid means the octave starting at middle C, and high the octave above.</p>
+            <p class="hint">The first two bars, where mid is the octave from middle C and high the octave above</p>
         </div>
         <div class="example-parts">
             {% for part in example.parts %}
@@ -298,7 +298,25 @@
     {% endif %}
 
     <section class="more" aria-labelledby="more-title">
-        <h2 id="more-title">Example scores</h2>
+        <h2 id="more-title">More scores and help</h2>
+        <div class="references disclosures">
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>What a talking score includes</h3></summary>
+                <p>Notes, rests, rhythm, dynamics and repeats for every bar. It downloads as a web page, a text file or braille.</p>
+            </details>
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Getting a MusicXML file</h3></summary>
+                <p>Download one from <a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> or <a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a>, or open one from <a href="{% url 'find-a-score' %}">Find a score</a>. MuseScore, Sibelius and Dorico export it from File, Export.</p>
+            </details>
+            <details class="reference">
+                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Limits</h3></summary>
+                {% if reads_images %}
+                <p>Handwritten music cannot be read. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
+                {% else %}
+                <p>PDFs and scans have to be converted to MusicXML first. Lyrics and chord symbols appear only when the file includes them.</p>
+                {% endif %}
+            </details>
+        </div>
         <ul class="link-list">
             {% for entry in examples %}{% if entry.id != example.entry_id %}
             <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{% if entry.composer %}{{ entry.composer.split|last }}, {% endif %}{{ entry.title }}</span></a></li>
@@ -306,25 +324,6 @@
             <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: {{ library_size }} free scores</span></a></li>
         </ul>
     </section>
-
-    <div class="references disclosures">
-        <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>What a talking score includes</h2></summary>
-            <p>Notes, rests, rhythm, dynamics and repeats for every bar. You can download it as a web page, a text file or braille.</p>
-        </details>
-        <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>Getting a MusicXML file</h2></summary>
-            <p>Download one from <a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> or <a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a>, or open one from <a href="{% url 'find-a-score' %}">Find a score</a>. MuseScore, Sibelius and Dorico export it from File, Export.</p>
-        </details>
-        <details class="reference">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h2>Limits</h2></summary>
-            {% if reads_images %}
-            <p>Handwritten music cannot be read. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
-            {% else %}
-            <p>PDFs and scans have to be converted to MusicXML first. Lyrics and chord symbols appear only when the file includes them.</p>
-            {% endif %}
-        </details>
-    </div>
 </div>
 {% endblock content %}
 

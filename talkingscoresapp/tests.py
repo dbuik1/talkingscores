@@ -2138,6 +2138,18 @@ class ReviewedEngineTests(TestCase):
         playback_only = tempo.MetronomeMark(numberSounding=72)
         self.assertEqual(score.describe_tempo(playback_only), "72 crotchet beats a minute")
 
+    def test_a_bar_lists_one_tempo_and_prefers_the_written_mark(self):
+        from music21 import note, tempo
+        score = self._score_of_bars([[note.Note("C4") for _ in range(4)] for _ in range(2)])
+        bar_two = score.parts[0].getElementsByClass("Measure")[1]
+        bar_two.insert(0, tempo.MetronomeMark(numberSounding=66))
+        bar_two.insert(2, tempo.MetronomeMark(text="Lento", number=40))
+        bar_two.insert(3, tempo.MetronomeMark(numberSounding=30))
+        text = self._text(score, {"style": "standard"})
+        changes = [line for line in text.splitlines() if line.startswith("Tempo") and "from bar" in line]
+        self.assertEqual(changes, ["Tempo 40 crotchet beats a minute from bar 2"])
+        self.assertIn("Time signature: 4/4", text)
+
     def test_braille_octave_marks_count_letter_steps(self):
         from lib.description import DescriptionBuilder
         from lib.events import TSPitch
@@ -3174,6 +3186,14 @@ class FindAScorePageTests(TestCase):
         self.assertContains(second, "Showing 51 to 100")
         self.assertContains(second, "Previous: scores 1 to 50")
         self.assertContains(second, "Next: scores 101 to 150")
+
+    def test_results_are_in_the_order_the_page_states(self):
+        from talkingscoresapp.views import by_composer
+        response = self.client.get(reverse("find-a-score"), {"collection": "Piano"})
+
+        results = list(response.context["results"])
+        self.assertEqual(results, sorted(results, key=by_composer))
+        self.assertContains(response, "Sorted by composer's last name, then title")
 
     def test_an_unknown_collection_shows_the_scores_to_try(self):
         response = self.client.get(reverse("find-a-score"), {"collection": "<script>"})

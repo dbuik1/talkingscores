@@ -18,6 +18,7 @@
 .page-head.wide-lead .lead { max-width: none; text-wrap: pretty; }
 .page-head h1 + * { margin-top: 12px; }
 .page-head .meta { font-size: 1.125rem; overflow-wrap: anywhere; }
+.page-head .score-name { font-size: 1.25rem; color: var(--ink); }
 
 /* The working surface of a page: square, under a heavy ink rule, like the
    homepage form. */
@@ -73,6 +74,8 @@
     gap: 16px 24px;
 }
 .midi-card .toolbar .status { padding-top: 4px; }
+/* The download note sits on its own line directly above Play. */
+.midi-card .toolbar .midi-play-hint { flex-basis: 100%; margin: 0 0 -8px; }
 /* Play, Back to the start, Speed and Repeat share one row at one key height,
    centred on its line; Position takes the full width under them. */
 .midi-card .toolbar .btn, .midi-card .toolbar select.input, .midi-card .toolbar .check { min-height: 56px; }
@@ -154,7 +157,8 @@
 .next-card { gap: 16px; }
 .next-step { font-size: 1.375rem; line-height: 1.3; max-width: 32em; }
 .next-card .btn.primary { align-self: flex-start; }
-.next-card .hint { margin-top: 8px; }
+.next-card > .hint { margin-top: 8px; }
+.next-head { display: flex; flex-direction: column; gap: 8px; }
 
 /* Listing: each choice is pressed to choose, so it is key-shaped; the chosen
    one has a felt top edge, the lit fill and a filled radio. */
@@ -220,6 +224,7 @@
 .contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .contact-key .btn.primary { text-align: center; }
 .contact-address { font-size: 1.125rem; overflow-wrap: anywhere; user-select: all; }
+.contact-address + .hint { margin-top: -8px; }
 
 @media (max-width: 640px) {
     .page-head h1 { font-size: 2.25rem; }

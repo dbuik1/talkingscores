@@ -10,8 +10,13 @@
 </div>
 
 <div class="k-card next-card">
-    <h2 class="next-step">Export the score again as uncompressed MusicXML</h2>
+    <div class="next-head">
+        <h2 class="next-step">Export the score again as uncompressed MusicXML</h2>
+        <p class="hint">In MuseScore, choose File, Export, then MusicXML, uncompressed (.musicxml)</p>
+    </div>
     <a class="btn primary" href="{% url 'index' %}">Open the new file</a>
     <p class="hint">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
 </div>
+
+<p class="page-note">Or <a href="{% url 'find-a-score' %}">find a score in the library</a></p>
 {% endblock content %}

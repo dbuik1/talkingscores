@@ -1511,21 +1511,39 @@ class HTMLTalkingScoreFormatter:
         # decide where the reader is before they decide what the notes mean.
         self._add_structure_notes(part, first_bar)
 
-        def note(bar, text):
+        def note(bar, text, listed=None):
             if bar is None or bar <= first_bar:
                 return
             self.time_and_keys.setdefault(bar, []).append(text)
-            self.signature_changes.append(f"{text} from bar {bar}")
+            self.signature_changes.append(f"{listed or text} from bar {bar}")
 
         for ts in part.flatten().getElementsByClass('TimeSignature'):
-            note(ts.measureNumber, f"Time signature {self.score.describe_time_signature(ts)}")
+            note(ts.measureNumber, f"Time signature {self.score.describe_time_signature(ts)}",
+                 f"Time signature {ts.ratioString}")
         for ks in part.flatten().getElementsByClass('KeySignature'):
             note(ks.measureNumber, f"Key signature {self.score.describe_key_signature(ks)}")
-        for mark in self.score.score.flatten().getElementsByClass('MetronomeMark'):
-            note(mark.measureNumber, f"Tempo {self.score.describe_tempo(mark)}")
+        for bar, mark in self._tempo_per_bar().items():
+            note(bar, f"Tempo {self.score.describe_tempo(mark)}")
 
         if self.settings.directions:
             self._add_written_directions(part)
+
+    def _tempo_per_bar(self):
+        """One tempo mark for each bar that has any: the first written one, else the first.
+
+        A slowing written as words carries a playback-only mark at each word, and
+        the parts of one instrument can each repeat the same mark; one per bar
+        keeps the list of changes to what a player reads there.
+        """
+        chosen = {}
+        for mark in self.score.score.flatten().getElementsByClass('MetronomeMark'):
+            bar = mark.measureNumber
+            if bar is None:
+                continue
+            written = (mark.text and not mark.textImplicit) or mark.numberSounding is None
+            if bar not in chosen or (written and not chosen[bar][1]):
+                chosen[bar] = (mark, bool(written))
+        return {bar: mark for bar, (mark, _) in sorted(chosen.items())}
 
     def _direction_word(self, expression):
         """A written word, or the note it names where a music font draws it as a symbol."""
@@ -1697,7 +1715,8 @@ class HTMLTalkingScoreFormatter:
             Fact("Title", self.score.get_title()),
             Fact("Composer", self.score.get_composer()),
             Fact("Key", preamble['key_signature']),
-            Fact("Time signature", preamble['time_signature']),
+            Fact("Time signature", self.score.get_initial_time_signature_as_written().removesuffix(" time")
+                 or preamble['time_signature']),
         ]
         if preamble['tempo']:
             facts.piece.append(Fact("Tempo", preamble['tempo']))

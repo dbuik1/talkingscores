@@ -21,7 +21,7 @@ import requests
 from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress
 from talkingscoresapp.models import RemoteAddressNotAllowed, RemoteHostNotFound, RemoteFetchRefused
 from talkingscoresapp.models import remove_file_quietly
-from talkingscoresapp import homepage_example, library, reading, sharing
+from talkingscoresapp import homepage_example, library, openscore, reading, sharing
 from lib.render_settings import DEFAULT_STYLE, STYLE_IDS, STYLE_NAMES, STYLE_SUMMARIES, RenderSettings
 from lib.style_samples import style_samples
 
@@ -71,7 +71,8 @@ CHORD_SYMBOL_READINGS = ("name", "notes", "written", "none")
 # The options page reads this rather than naming the styles itself, so a style
 # added to the engine reaches the page with the words that describe it. The
 # samples are read out of the engine on first use, not at import, so starting
-# the site does not wait on a score being parsed five times.
+# the site does not wait on a score being parsed five times. A summary shows
+# as the hint on its card, so it loses its full stop.
 @lru_cache(maxsize=1)
 def style_choices():
     samples = style_samples()
@@ -79,7 +80,7 @@ def style_choices():
         {
             "id": style_id,
             "name": STYLE_NAMES[style_id],
-            "summary": STYLE_SUMMARIES[style_id],
+            "summary": STYLE_SUMMARIES[style_id].rstrip("."),
             "sample": samples.get(style_id, ""),
             "mono": style_id == "braille40",
         }
@@ -902,6 +903,15 @@ def grouped(number):
 SEARCH_QUERY_MAX_LENGTH = 100
 
 
+def by_composer(entry):
+    """Sort key: composer's last name, then title, case- and accent-insensitively;
+    a score with no composer goes after every named one. The page states this
+    order above the results, so the two change together."""
+    composer = entry.get("composer") or ""
+    surname = composer.split()[-1] if composer else ""
+    return (not composer, openscore._fold(surname), openscore._fold(composer), openscore._fold(entry.get("title") or ""))
+
+
 def find_a_score(request):
     query = request.GET.get('q', '').strip()[:SEARCH_QUERY_MAX_LENGTH]
     collection = request.GET.get('collection', '')
@@ -914,6 +924,8 @@ def find_a_score(request):
         matches = library.in_collection(collection)
     else:
         matches = None
+    if matches is not None:
+        matches = sorted(matches, key=by_composer)
 
     try:
         page = max(1, int(request.GET.get('page', '1')))
@@ -1129,7 +1141,7 @@ def score_listing_status(request, name):
     })
 
 
-LISTING_RIGHTS_ERROR = "Tick the box to confirm this score can be shared."
+LISTING_RIGHTS_ERROR = "Tick the box to list this score."
 
 
 def score_listing(request, name):

@@ -45,7 +45,7 @@
             {% endfor %}
             <div class="card own" id="own-card" hidden>
                 <input type="radio" name="style" value="{{ chosen_style }}" id="style-own" aria-describedby="own-changes">
-                <label for="style-own"><span class="name" id="own-name">Your own</span><span class="who" id="own-changes"></span></label>
+                <label for="style-own"><span class="name" id="own-name">With changes</span><span class="who" id="own-changes"></span></label>
             </div>
         </div>
     </fieldset>
@@ -302,7 +302,7 @@
     <details class="section appearance">
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
         <div class="section-body">
-            <p class="hint">Applies to every score on this device, and to this page as you choose</p>
+            <p class="hint">Applies to every score on this device, and to this page at once</p>
             <fieldset class="field">
                 <legend>Text size</legend>
                 <div class="row size-choices">
@@ -318,8 +318,11 @@
     </details>
 
     <div class="actions options-submit">
-        <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
-        <button class="btn primary" type="submit">Make talking score</button>
+        <label class="check"><input type="checkbox" id="remember-setup" checked>Remember on this device</label>
+        <div class="submit-key">
+            <button class="btn primary" type="submit" aria-describedby="submit-next">Make talking score</button>
+            <p class="hint" id="submit-next">Opens the talking score</p>
+        </div>
     </div>
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>
@@ -413,10 +416,10 @@
         ownRadio.value = base;
         ownRadio.checked = true;
         ownCard.hidden = false;
-        ownName.textContent = "Your own, starting from " + styleName(base);
+        ownName.textContent = styleName(base) + ", with changes";
         ownChanges.textContent = "Changed: " + changes.join(", ").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); });
         if (announceIt) {
-            say("Your own wording, starting from " + styleName(base) + ".");
+            say(styleName(base) + ", with changes.");
         }
     }
 

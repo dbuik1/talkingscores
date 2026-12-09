@@ -7,8 +7,7 @@
 {% block content %}
 <div class="page-head">
     <h1>MIDI player</h1>
-    <p class="lead">Plays a MIDI file on this device with instrument sounds, such as one saved from a talking score.</p>
-    <p class="page-note">The file stays on this device. Choosing it shows the playback controls; the first playback downloads 8 MB of instrument sounds. To read the notes as words, <a href="{% url 'index' %}">open the MusicXML file</a> the MIDI file was made from.</p>
+    <p class="lead">Plays a MIDI file with instrument sounds. The file stays on this device.</p>
 </div>
 
 <noscript><p class="callout">The MIDI player needs JavaScript. Turn it on for this site, or open the file in a music app on this device.</p></noscript>
@@ -27,7 +26,8 @@
     </form>
 
     <div class="toolbar" id="midi-controls" role="group" aria-label="Playback controls" hidden>
-        <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-status-text">Play</button>
+        <p class="hint midi-play-hint" id="midi-play-hint">The first playback downloads 8 MB of instrument sounds</p>
+        <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-play-hint midi-status-text">Play</button>
         <button class="btn" type="button" id="midi-restart">Back to the start</button>
         <label class="goto"><span>Speed</span><select class="input" id="midi-speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
         <label class="check"><input type="checkbox" id="midi-repeat">Repeat playback</label>
@@ -35,6 +35,8 @@
         <p class="status"><span id="midi-status-text">Nothing is playing.</span></p>
     </div>
 </section>
+
+<p class="page-note">To read the notes as words, <a href="{% url 'index' %}">open the MusicXML file</a> the MIDI file was made from.</p>
 {% endblock content %}
 
 {% block javascript %}

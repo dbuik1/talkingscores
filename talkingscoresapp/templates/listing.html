@@ -6,6 +6,7 @@
 {% block content %}
 <div class="page-head">
     <h1>Library listing</h1>
+    <p class="meta score-name"><b>{% if record.title %}{{ record.title }}{% else %}{% with filename=record.filename|default:"" %}{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}{% endwith %}{% endif %}</b>{% if record.composer %}, {{ record.composer }}{% endif %}</p>
     <p class="lead">Choose who can find this talking score.</p>
 </div>
 
@@ -17,7 +18,7 @@
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% else %}
 {% if error %}
-<div class="callout error-callout" id="listing-error" tabindex="-1"><p><a href="#rights">Tick I can share this score</a></p></div>
+<div class="callout error-callout" id="listing-error" tabindex="-1"><p><a href="#rights">Tick &ldquo;I can share this score&rdquo;</a></p></div>
 <script>document.getElementById("listing-error").focus();</script>
 {% endif %}
 <form class="k-card form" method="post">

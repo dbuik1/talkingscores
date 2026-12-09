@@ -47,15 +47,14 @@
 {% endif %}
 
 {% if results %}
-<p class="small muted">A score opens as a talking score straight away. Change its wording under Options on its page.</p>
+<p class="small muted results-hint">{% if total %}Sorted by composer's last name, then title{% else %}Each score opens as a talking score, with Options on its page to change the wording{% endif %}</p>
 <ol class="contents score-list">
     {% for item in results %}
     <li>
         <div class="result">
             <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted result-meta">{% if item.composer %}{{ item.composer }}{% endif %}{% if item.set and item.set != item.title %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title %}, {% endif %}{{ item.collection }}</span>
+            <span class="small muted result-meta"><span>{% if item.composer %}{{ item.composer }}{% endif %}{% if item.set and item.set != item.title %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title %}, {% endif %}{{ item.collection }}</span>{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span>
         </div>
-        {% if item.download %}<a class="result-download" href="{{ item.download }}"><span class="dl-key"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg></span><span class="dl-caption" aria-hidden="true">MusicXML</span><span class="visually-hidden">Download {{ item.title }} as MusicXML</span></a>{% endif %}
     </li>
     {% endfor %}
 </ol>

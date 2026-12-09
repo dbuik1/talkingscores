@@ -907,8 +907,11 @@ html:has(.options-submit) { scroll-padding-bottom: 176px; }
     box-shadow: 0 0 0 100vmax var(--paper);
     clip-path: inset(0 -100vmax);
 }
-.options-submit .check { min-height: 44px; }
-.options-submit .btn.primary { order: -1; min-height: 56px; }
+.options-submit .check { min-height: 44px; margin-left: auto; }
+/* The key with what it does next beside it, at the start of the bar. */
+.submit-key { order: -1; display: flex; align-items: center; gap: 4px 20px; }
+.options-submit .btn.primary { min-height: 56px; flex: none; }
+.submit-key .hint { margin: 0; line-height: 1.3; }
 
 /* Find a score: the search is the square working surface; the results are rows,
    each opened by its title, with the download as a quieter link at the end. */
@@ -938,13 +941,14 @@ html:has(.options-submit) { scroll-padding-bottom: 176px; }
 
 .results { display: flex; flex-direction: column; gap: 12px; }
 .results > p#search-status { font-size: 1.1875rem; font-weight: 700; }
+.results-hint { margin-bottom: -4px; }
 /* Focus is moved here so the count is read first; it is not a control, so it takes no ring. */
 #search-status:focus { outline: none; }
 .score-list { margin-top: 4px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--hairline); }
 .results .score-list li {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     align-items: center;
     gap: 4px 24px;
     padding: 14px 12px;
@@ -959,36 +963,23 @@ html:has(.options-submit) { scroll-padding-bottom: 176px; }
 /* The title's link covers the whole row; the download link sits above it. */
 .score-list .result-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .score-list .result-meta { line-height: 1.45; overflow-wrap: anywhere; }
-/* The download: a quiet 24px icon in a 44px target at the row's right edge,
-   named in full for a screen reader. */
-/* The download: a 44px white key holding the icon, its format named under it,
-   and the whole link named in full for a screen reader. */
+/* The download: a muted text link at the end of the meta line, above the row's
+   own link, named in full for a screen reader. Felt marks it under the pointer
+   or in focus. */
 .score-list .result-download {
     position: relative;
     z-index: 1;
-    display: inline-flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 2px;
-    color: var(--ink);
-    text-decoration: none;
+    display: inline-block;
+    margin-left: 16px;
+    padding: 2px 0;
+    color: var(--muted);
+    text-decoration-color: var(--rule);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+    white-space: nowrap;
 }
-.dl-key {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border: 2px solid var(--edge);
-    border-top: 0;
-    border-radius: 0 0 8px 8px;
-    background: var(--card);
-    box-shadow: inset 0 3px 0 var(--edge), inset 0 -4px 0 var(--key-side);
-}
-.dl-caption { font-size: 0.9375rem; line-height: 1.2; color: var(--muted); }
-.score-list .result-download .icon { width: 22px; height: 22px; stroke-width: 2; }
-.score-list .result-download:hover .dl-key { background: var(--key-hover); box-shadow: inset 0 3px 0 var(--felt-edge), inset 0 -4px 0 var(--key-side); }
-.score-list .result-download:hover .dl-caption { color: var(--ink); }
+.score-list .result-download:hover,
+.score-list .result-download:focus-visible { color: var(--ink); text-decoration-color: var(--felt-edge); text-decoration-thickness: 3px; }
 .pager { margin-top: 12px; gap: 12px 24px; }
 .pager-count { color: var(--muted); font-size: 1.0625rem; }
 
@@ -1019,7 +1010,6 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
 .entry .bullets li::marker { color: var(--muted); }
 .entry .bullets .bullets { list-style: circle; margin-top: 6px; }
 
-.handles { border-top: 0; }
 .handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 24px 48px; max-width: calc(68ch + 60px); }
 
 .changelog-years { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
@@ -1036,10 +1026,8 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
     .section-body > .setting + .hint { padding-left: 0; }
     .search-card { padding: var(--gutter); }
     .search-row .btn.primary { flex: 1 1 100%; }
-    /* The title and the composer line wrap in full beside the download key. */
     .results .score-list li { gap: 0 12px; padding: 12px 4px 12px 0; }
     .score-list .result-open { max-width: 100%; font-size: 1.125rem; overflow-wrap: anywhere; }
-    .dl-caption { display: none; }
     .entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 24px; }
     .entry > h2, .entry > h3 { padding: 0; }
     .handles-body, .disclosure-body, details > summary + p { padding-left: 12px; }
@@ -1061,8 +1049,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .tab[aria-selected="true"] { border-bottom-color: var(--felt-edge); }
 
 /* The homepage: the form to make a talking score, the engine's own words for the
-   opening of a real score drawn over its beats and keys, then more examples and
-   three closed references. */
+   opening of a real score drawn over its beats and keys, then the references
+   and more scores. */
 
 .home { display: flex; flex-direction: column; gap: 0; }
 
@@ -1231,8 +1219,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .example-actions a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
 .example-actions .btn { min-height: 56px; padding-left: 18px; }
 
-/* More examples: the heading over its rows. */
-.more { margin-top: 96px; display: flex; flex-direction: column; gap: 24px; }
+/* The close of the homepage: one heading over the three closed references and
+   the example scores, as one ruled list that ends on Find a score. */
+.more { margin-top: 96px; display: flex; flex-direction: column; gap: 0; }
+.more > h2 { margin-bottom: 24px; }
+.more .disclosures { border-bottom: 0; }
 .more h2 { font-size: 1.75rem; line-height: 1.1; }
 .link-list { border-bottom: 1px solid var(--hairline); }
 .link-list li { border-top: 1px solid var(--hairline); }
@@ -1252,7 +1243,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .link-list .strong { font-weight: 700; }
 .link-list .icon.go { color: var(--felt-edge); stroke-width: 2; }
 
-.references { margin-top: 48px; }
 
 /* Set while a score is opening; the button keeps focus, so it is dimmed rather than disabled. */
 .btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
@@ -1276,10 +1266,16 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .lead { font-size: 1.25rem; margin-top: 20px; }
     .site-foot { margin-top: 48px; }
     .site-foot-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 4px 16px; padding-top: 24px; }
-    /* The credit reads as one sentence in its cell, its first line level with the link beside it. */
-    .site-foot-inner > span { display: block; padding-top: 9px; line-height: 1.6; }
+    /* The credit takes a full row of its own above the links, so it reads as one
+       sentence on one or two lines instead of three in a half-width cell. */
+    .site-foot-inner > span { grid-column: 1 / -1; display: block; padding: 9px 0 8px; line-height: 1.6; }
     .site-foot-inner > span a { display: inline; min-height: 0; }
-    .options-submit { gap: 8px 24px; padding-top: 12px; padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    /* The remember box over the key and its next step: 120px of bar at most. */
+    .options-submit { gap: 0; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    .options-submit .check { order: -2; margin-left: 0; flex-basis: 100%; }
+    .submit-key { flex: 1 1 100%; flex-wrap: nowrap; gap: 16px; }
+    .options-submit .btn.primary { flex: 1 1 auto; width: auto; min-width: 0; padding: 0 16px 5px; }
+    .submit-key .hint { flex: 0 1 7.5em; font-size: 1rem; }
 
     .home-intro h1 { font-size: 3.5rem; }
     .open-card { padding: var(--gutter); margin-top: 24px; }

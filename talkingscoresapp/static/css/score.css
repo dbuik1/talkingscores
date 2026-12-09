@@ -8,9 +8,6 @@
    so it widens with "Make buttons and menus larger too". */
 body.reader { --reader-column: 52.5rem; --bar-gutter: 6rem; --part-gutter: 7.5rem; }
 body.reader .wrap { max-width: calc(var(--reader-column) + 2 * var(--gutter)); padding-top: 32px; gap: 32px; }
-body.reader .fallboard-inner,
-body.reader .site-foot-inner { max-width: calc(var(--reader-column) + 2 * var(--gutter)); }
-body.reader .site-foot { margin-top: 96px; }
 
 /* Title and the facts line */
 
@@ -99,6 +96,10 @@ body.reader .toolbar.pinned .status {
    and links to a bar stop below it. */
 @media (min-width: 641px) and (min-height: 600px) {
     html.pin-controls { scroll-padding-top: calc(var(--toolbar-height, 0px) + 12px); }
+    /* The padding above already clears the row; a margin on top of it would add
+       a second toolbar height of empty page above the group. */
+    html.pin-controls body.reader .group,
+    html.pin-controls body.reader .bar h3 { scroll-margin-top: 0; }
 }
 
 /* Previous at the first group and Next at the last stay focusable and say where
@@ -139,14 +140,6 @@ body.reader .toolbar .btn[aria-disabled="true"]:active {
         clip: rect(0, 0, 0, 0);
         white-space: nowrap;
     }
-}
-
-/* The current page in the site links: a 3px underline in felt. */
-body.reader .fallboard nav a[aria-current] {
-    font-weight: 700;
-    text-decoration-line: underline;
-    text-decoration-thickness: 3px;
-    text-decoration-color: var(--board-focus);
 }
 
 /* Secondary keys take an ink top edge; felt is kept for the primary key and for
@@ -461,8 +454,9 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     body.reader .wrap { padding-top: 12px; gap: 28px; }
     body.reader h1 { font-size: 2rem; line-height: 1.1; }
     .title { gap: 6px; }
-    .meta { font-size: 1rem; line-height: 1.45; }
-    .meta li { margin-inline-end: 12px; }
+    /* About this score lists every fact on this line, so on a phone the line
+       gives its room to the first bar, which then starts on the first screen. */
+    .meta { display: none; }
     /* Two names to a row in cells of equal width, so no name is left alone on a line. */
     body.reader .disc-row { flex-direction: row; gap: 0 8px; }
     body.reader .disc-row > details > summary { font-size: 1rem; }
@@ -471,12 +465,11 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
         body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
     }
     .group.current h2 { min-height: 48px; }
-    body.reader .site-foot { margin-top: 72px; }
     /* The text size stays as the reader set it: a narrow window is as often a
        magnified one as it is a phone, and the note text is the reason to be here. */
     .bar { grid-template-columns: minmax(0, 1fr); }
     .bar h3, .bar .parts { grid-column: 1; }
-    .bar h3, .score.dense .bar h3 { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 10px 0 4px; font-size: 2rem; }
+    .bar h3, .score.dense .bar h3 { display: flex; align-items: baseline; gap: 10px; text-align: left; padding: 6px 0 4px; font-size: 2rem; }
     .bar h3 small { margin: 0; }
     .bar .parts, .score.dense .bar .parts { padding: 4px 0 20px 14px; }
     .part:has(> .label) { display: block; }
@@ -490,7 +483,7 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     /* Previous, the position and Next share one row, and the play keys fill rows
        of their own, wrapping where a row runs out, so the first bar is reached in
        one screen. The word "group" stays in each key's name for a screen reader. */
-    body.reader .toolbar { gap: 6px; padding: 8px 0 4px; }
+    body.reader .toolbar { gap: 6px; padding: 6px 0 4px; }
     .toolbar .cluster { gap: 6px; }
     .toolbar .cluster:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
     .toolbar .cluster:first-child .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
