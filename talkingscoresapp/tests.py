@@ -153,7 +153,7 @@ class BasicFunctionalityTests(TestCase):
         self.assertIn("talkingscores.middleware.ProductionSecurityHeadersMiddleware", score_settings.MIDDLEWARE)
         self.assertEqual(
             score_settings.STORAGES["staticfiles"]["BACKEND"],
-            "whitenoise.storage.CompressedStaticFilesStorage",
+            "talkingscores.storage.StaticFilesStorage",
         )
         self.assertTrue(score_settings.STATIC_ROOT.endswith("staticfiles"))
 
@@ -4528,3 +4528,82 @@ class BrailleTests(TestCase):
                     self.assertEqual(score.export_braille_music(), first)
                 transcribe.assert_not_called()
         self.assertIn(",split bar", first)
+class ScorePageDeliveryTests(TestCase):
+    """The score page is compressed on request and names static files by their hashed URLs."""
+
+    PAGE = ('<!DOCTYPE html>\n<html lang="en-GB"><head>'
+            '<link href="/static/css/score.css" rel="stylesheet">'
+            '<script src="/static/js/score.js"></script>'
+            '<script type="application/json" id="score-data">'
+            '{"sounds": {"bank": "/static/sound/GeneralUserGS.sf3"}}</script>'
+            '</head><body>' + "<p>Bar 1</p>" * 200 + '<p>"/static/css/score.css"</p></body></html>')
+
+    def setUp(self):
+        views_module.hashed_static_urls.cache_clear()
+        self.addCleanup(views_module.hashed_static_urls.cache_clear)
+
+    def _serve(self, **headers):
+        request = RequestFactory().get("/score/x/y.musicxml", **headers)
+        with patch("talkingscoresapp.views.TSScore") as score_class:
+            score_class.return_value.state.return_value = None
+            score_class.return_value.html.return_value = self.PAGE
+            return views_module.score(request, VALID_ID, "y.musicxml")
+
+    def test_the_page_is_compressed_when_the_browser_asks(self):
+        import gzip
+        compressed = self._serve(HTTP_ACCEPT_ENCODING="gzip, br")
+        self.assertEqual(compressed["Content-Encoding"], "gzip")
+        self.assertIn("Accept-Encoding", compressed["Vary"])
+        self.assertEqual(gzip.decompress(compressed.content).decode(), self.PAGE)
+        self.assertLess(len(compressed.content), len(self.PAGE) // 4)
+        self.assertFalse(self._serve().has_header("Content-Encoding"))
+
+    def test_static_urls_stay_plain_without_a_manifest(self):
+        with tempfile.TemporaryDirectory() as static_root, self.settings(STATIC_ROOT=static_root):
+            self.assertEqual(self._serve().content.decode(), self.PAGE)
+
+    def test_static_urls_are_hashed_in_the_head_when_a_manifest_exists(self):
+        manifest = {"paths": {"css/score.css": "css/score.0123456789ab.css",
+                              "sound/GeneralUserGS.sf3": "sound/GeneralUserGS.0123456789ab.sf3"},
+                    "version": "1.1"}
+        with tempfile.TemporaryDirectory() as static_root:
+            with open(os.path.join(static_root, "staticfiles.json"), "w") as manifest_file:
+                json.dump(manifest, manifest_file)
+            with self.settings(STATIC_ROOT=static_root):
+                html = self._serve().content.decode()
+        head, body = html.split("</head>")
+        self.assertIn('href="/static/css/score.0123456789ab.css"', head)
+        self.assertIn('"bank": "/static/sound/GeneralUserGS.0123456789ab.sf3"', head)
+        # A file missing from the manifest keeps its plain URL.
+        self.assertIn('src="/static/js/score.js"', head)
+        self.assertIn('"/static/css/score.css"', body)
+
+    def test_templates_fall_back_to_plain_urls_without_a_manifest(self):
+        from django.templatetags.static import static
+        with tempfile.TemporaryDirectory() as static_root, self.settings(STATIC_ROOT=static_root):
+            self.assertEqual(static("css/site.css"), "/static/css/site.css")
+
+
+class HairpinAndSlurPlacementTests(TestCase):
+    """Hairpins and slurs are placed from the note's own bar, whichever stream last reached it."""
+
+    def _text(self, name):
+        from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
+        formatter = HTMLTalkingScoreFormatter(
+            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", name)), options={"style": "standard"})
+        with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
+            formatter.generateHTML(web_path="/midis/x/y")
+        return formatter.render_text()
+
+    def test_a_hairpin_is_read_at_the_beat_of_its_first_note(self):
+        text = self._text("macdowell-to-a-wild-rose.xml")
+        self.assertIn("Beat 1 mezzopiano, diminuendo starts, dotted crotchet high E", text)
+
+    def test_no_event_is_read_past_the_last_beat_of_its_bar(self):
+        for name in ("macdowell-to-a-wild-rose.xml", "G1A1-flute-part.xml", "Paganini - Le Streghe mvt 2.xml"):
+            beats = [int(beat) for beat in re.findall(r"Beat (\d+)", self._text(name))]
+            self.assertLessEqual(max(beats), 12, name)
+
+    def test_slurs_are_read_in_every_group_not_only_the_first(self):
+        text = self._text("G1A1-flute-part.xml")
+        self.assertIn("Beat 1 crotchet high F slur starts, Beat 2 D, Beat 3 mid B slur ends", text)

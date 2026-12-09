@@ -117,9 +117,6 @@ class RenderSettings:
     def __contains__(self, name):
         return hasattr(self, name)
 
-    def as_dict(self):
-        return {f.name: getattr(self, f.name) for f in fields(self)}
-
     @property
     def style_name(self):
         return STYLE_NAMES.get(self.style, STYLE_NAMES[DEFAULT_STYLE])

@@ -293,11 +293,25 @@ def chord_symbol_event(symbol):
                          chord_kind=symbol.chordKind or "", modifications=modifications, notes=notes)
 
 
+def _home(element):
+    """The bar or voice that holds a note. A note's active site is whichever stream
+    last reached it, which can be a flattened copy of the part, so it is not used."""
+    for site in element.sites.get():
+        if isinstance(site, (stream.Measure, stream.Voice)):
+            return site
+    return element.activeSite
+
+
 def slur_key(element):
     """Bar, offset and pitches: two voices start notes at the same moment, so
     the offset alone would hang one voice's slur on the other voice's note too."""
     pitches = tuple(pitch.nameWithOctave for pitch in getattr(element, 'pitches', ()))
-    return (element.measureNumber, element.offset, pitches)
+    home = _home(element)
+    offset = element.getOffsetBySite(home) if home is not None else element.offset
+    bar = home.activeSite if isinstance(home, stream.Voice) else home
+    # measureNumber searches the whole part; the bar holding the note answers the same.
+    number = bar.number if isinstance(bar, stream.Measure) else element.measureNumber
+    return (number, offset, pitches)
 
 
 def take_chord_symbols(events_by_bar, chord_symbols):
@@ -423,10 +437,13 @@ def get_accidental_steps(num_accidentals, symbols=True):
 
 def _offset_in_bar(element):
     """Offset from the start of the bar, for a note inside a voice or directly in the bar."""
-    site = element.activeSite
+    site = _home(element)
+    if site is None:
+        return element.offset
+    offset = element.getOffsetBySite(site)
     if isinstance(site, stream.Voice):
-        return site.offset + element.offset
-    return element.offset
+        return site.offset + offset
+    return offset
 
 
 def _readable_part_name(instrument, part_id):
@@ -466,6 +483,13 @@ class Music21TalkingScore(TalkingScoreBase):
         self.unselected_instruments = []
         self.selected_part_names = []
         self.slur_edges = {}
+        # Finding where a spanner starts and ends walks the whole part, so it is
+        # done once per part rather than once for every group of bars.
+        self._slur_edges_by_part = {}
+        self._hairpins_by_part = {}
+        self._bars_by_part = {}
+        self._signatures_in_force = {}
+        self._parts = None
         self.unpitched_names = self._read_unpitched_names()
         self.current_part_index = None
         self.suggested_fingers = {}
@@ -740,14 +764,24 @@ class Music21TalkingScore(TalkingScoreBase):
         self.get_instruments()
         return len(self.part_instruments)
 
-    def get_bar_range(self, range_start, range_end):
-        measures = self.score.measures(range_start, range_end)
-        bars_for_parts = {}
-        for part in measures.parts:
-            bars_for_parts.setdefault(part.id, []).extend(part.getElementsByClass('Measure'))
-        return bars_for_parts
-
     # Events
+
+    def part(self, part_index):
+        """The part at this index. score.parts gathers the parts afresh on every call."""
+        if self._parts is None:
+            self._parts = list(self.score.parts)
+        return self._parts[part_index]
+
+    def bar(self, part_index, number):
+        """The part's bar with this number, or None. Asking music21 for one bar walks
+        the whole part, so each part's bars are listed by number once."""
+        bars = self._bars_by_part.get(part_index)
+        if bars is None:
+            bars = {}
+            for measure in self.part(part_index).getElementsByClass('Measure'):
+                bars.setdefault(measure.number, measure)
+            self._bars_by_part[part_index] = bars
+        return bars.get(number)
 
     def _pickup_measure_stream(self, part_index):
         """A copy of the first measure numbered 0, when it is shorter than the bar."""
@@ -825,8 +859,7 @@ class Music21TalkingScore(TalkingScoreBase):
         if is_pickup:
             measures = self._pickup_measure_stream(part_index)
         else:
-            measures = self.score.parts[part_index].measures(start_bar, end_bar)
-            first = measures.measure(start_bar)
+            first = self.bar(part_index, start_bar)
             if (first is not None and not first.getElementsByClass(meter.TimeSignature)
                     and start_bar in self.timeSigs and self.timeSigs[start_bar] is not None):
                 first.insert(0, self.timeSigs[start_bar])
@@ -838,7 +871,7 @@ class Music21TalkingScore(TalkingScoreBase):
                 found = measures.getElementsByClass('Measure')
                 measure = found[0] if found else None
             else:
-                measure = measures.measure(bar_index)
+                measure = self.bar(part_index, bar_index)
             if measure is None:
                 logger.warning(f'No measure found for bar {bar_index} in part {part_index}')
                 continue
@@ -858,13 +891,13 @@ class Music21TalkingScore(TalkingScoreBase):
     def bar_lengths(self, start_bar, end_bar, part_index, is_pickup=False):
         """{bar: (written bar length, actual length)} in quarter notes."""
         lengths = {}
-        part = self.score.parts[part_index]
+        part = self.part(part_index)
         for bar_index in range(start_bar, end_bar + 1):
             if is_pickup:
                 found = part.getElementsByClass('Measure')
                 measure = found[0] if found else None
             else:
-                measure = part.measure(bar_index)
+                measure = self.bar(part_index, bar_index)
             if measure is None:
                 continue
             ts = self.timeSigs.get(bar_index) or measure.timeSignature
@@ -874,49 +907,77 @@ class Music21TalkingScore(TalkingScoreBase):
 
     def _slur_edges(self, part_index):
         """{(bar, offset): start, stop or both} for the notes a slur begins or ends on."""
+        if part_index not in self._slur_edges_by_part:
+            self._slur_edges_by_part[part_index] = self._find_slur_edges(part_index)
+        return self._slur_edges_by_part[part_index]
+
+    def _find_slur_edges(self, part_index):
         edges = {}
         for spanner in self.score.parts[part_index].spanners.stream():
             if type(spanner).__name__ != 'Slur':
                 continue
             for element, edge in ((spanner.getFirst(), 'start'), (spanner.getLast(), 'stop')):
-                if element is None or element.measureNumber is None:
+                if element is None:
                     continue
                 key = slur_key(element)
+                if key[0] is None:
+                    continue
                 # One note can close one slur and open the next.
                 edges[key] = edge if edges.get(key, edge) == edge else 'both'
         return edges
 
-    def _add_dynamic_spanners(self, part_index, start_bar, end_bar, intermediate_events):
-        names = {'Crescendo': ('Crescendo starts', 'Crescendo ends'),
-                 'Diminuendo': ('Diminuendo starts', 'Diminuendo ends')}
+    HAIRPIN_NAMES = {'Crescendo': ('Crescendo starts', 'Crescendo ends'),
+                     'Diminuendo': ('Diminuendo starts', 'Diminuendo ends')}
+
+    def _hairpins(self, part_index):
+        """[(kind, first, last)] for the part's hairpins, each end as (bar, offset in bar, beat)."""
+        if part_index in self._hairpins_by_part:
+            return self._hairpins_by_part[part_index]
+        hairpins = []
         for spanner in self.score.parts[part_index].spanners.stream():
             spanner_type = type(spanner).__name__
-            if spanner_type not in names:
+            if spanner_type not in self.HAIRPIN_NAMES:
                 continue
+            elements = spanner.getSpannedElements()
+            for element in elements:
+                # The beat is counted from the active site, so it is set to the note's own bar or voice.
+                home = _home(element)
+                if home is not None and home is not element.activeSite:
+                    element.activeSite = home
             # A hairpin across voices lists its notes in file order, not time order.
-            spanned = [element for element in spanner.getSpannedElements() if element.measureNumber is not None]
+            spanned = [(element.measureNumber, _offset_in_bar(element), element) for element in elements]
+            spanned = [entry for entry in spanned if entry[0] is not None]
             if not spanned:
                 continue
-            spanned.sort(key=lambda element: (element.measureNumber, _offset_in_bar(element)))
+            spanned.sort(key=lambda entry: entry[:2])
             first = spanned[0]
             last = spanned[-1]
-            if first.measureNumber > end_bar or last.measureNumber < start_bar:
+            hairpins.append((spanner_type,
+                             (first[0], first[1], self._beat(first[2])),
+                             None if last[2] is first[2] else (last[0], last[1], self._beat(last[2]))))
+        self._hairpins_by_part[part_index] = hairpins
+        return hairpins
+
+    def _add_dynamic_spanners(self, part_index, start_bar, end_bar, intermediate_events):
+        for spanner_type, first, last in self._hairpins(part_index):
+            last_bar = first[0] if last is None else last[0]
+            if first[0] > end_bar or last_bar < start_bar:
                 continue
-            start_name, end_name = names[spanner_type]
-            if first.measureNumber >= start_bar:
+            start_name, end_name = self.HAIRPIN_NAMES[spanner_type]
+            if first[0] >= start_bar:
                 event = TSDynamic(long_name=start_name)
-                event.start_offset = _offset_in_bar(first)
-                event.beat = first.beat
-                intermediate_events.setdefault(first.measureNumber, {}).setdefault(
+                event.start_offset = first[1]
+                event.beat = first[2]
+                intermediate_events.setdefault(first[0], {}).setdefault(
                     event.start_offset, {}).setdefault(1, []).append(event)
-            if last.measureNumber <= end_bar and last is not first:
+            if last is not None and last[0] <= end_bar:
                 # The hairpin closes on its last note, so the ending is read with that note.
                 # A wedge the file never closes has nothing to end.
                 event = TSDynamic(long_name=end_name)
                 event.trailing = True
-                event.start_offset = _offset_in_bar(last)
-                event.beat = last.beat
-                intermediate_events.setdefault(last.measureNumber, {}).setdefault(
+                event.start_offset = last[1]
+                event.beat = last[2]
+                intermediate_events.setdefault(last[0], {}).setdefault(
                     event.start_offset, {}).setdefault(1, []).append(event)
 
     def _organize_events_by_time_point(self, intermediate_events, start_bar, end_bar):
@@ -931,9 +992,14 @@ class Music21TalkingScore(TalkingScoreBase):
             final_events_by_bar[bar_num] = sorted_time_points
         return final_events_by_bar
 
-    def update_events_for_measure(self, measure_stream, events, voice=1, state=None):
+    def update_events_for_measure(self, measure_stream, events, voice=1, state=None, bar_number=None):
         if state is None:
             state = {}
+        if bar_number is None:
+            # A voice finds its bar's number by a search of the whole part, so the
+            # bar's own number is handed down to its voices.
+            bar_number = (measure_stream.number if isinstance(measure_stream, stream.Measure)
+                          else measure_stream.measureNumber)
         mark_tuplet_brackets(measure_stream)
         for element in measure_stream.elements:
             event = self._create_event_from_element(element, state)
@@ -943,10 +1009,11 @@ class Music21TalkingScore(TalkingScoreBase):
                         voice_number = int(element.id)
                     except (TypeError, ValueError):
                         voice_number = voice + 1
-                    self.update_events_for_measure(element, events, voice_number, state=state)
+                    self.update_events_for_measure(element, events, voice_number, state=state,
+                                                   bar_number=bar_number)
                 continue
             self._set_event_timing_and_duration(event, element)
-            events.setdefault(measure_stream.measureNumber, {}) \
+            events.setdefault(bar_number, {}) \
                   .setdefault(element.offset, {}) \
                   .setdefault(voice, []) \
                   .append(event)
@@ -956,14 +1023,41 @@ class Music21TalkingScore(TalkingScoreBase):
         if is_pickup:
             return 0.0
         try:
-            return float(measure.getOffsetBySite(self.score.parts[part_index]))
+            return float(measure.getOffsetBySite(self.part(part_index)))
         except Exception:
             return None
 
-    @staticmethod
-    def _key_signature_alters(measure):
+    def _signatures_before(self, measure):
+        """(time signature, key signature) in force where the bar starts, from the bars
+        before it in its part, or None for a bar outside the score's parts.
+
+        music21 finds a signature by building a search tree of the whole part, and
+        any change to a bar throws that tree away, so each part is walked once here.
+        """
+        found = self._signatures_in_force.get(id(measure))
+        if found is None:
+            for part in self.score.parts:
+                time_signature = key_signature = None
+                for bar in part.getElementsByClass(stream.Measure):
+                    self._signatures_in_force[id(bar)] = (bar, time_signature, key_signature)
+                    for element in bar.recurse().getElementsByClass((meter.TimeSignature, key.KeySignature)):
+                        if isinstance(element, meter.TimeSignature):
+                            time_signature = element
+                        else:
+                            key_signature = element
+            found = self._signatures_in_force.get(id(measure))
+        if found is None or found[0] is not measure:
+            return None
+        return found[1:]
+
+    def _key_signature_alters(self, measure):
         """{step: alter} for the key signature in force, plus the key itself under "key"."""
-        ks = measure.keySignature or measure.getContextByClass(key.KeySignature)
+        ks = measure.keySignature
+        if ks is None:
+            before = None
+            if not measure.recurse().getElementsByClass(key.KeySignature):
+                before = self._signatures_before(measure)
+            ks = before[1] if before and before[1] is not None else measure.getContextByClass(key.KeySignature)
         alters = {}
         if ks is not None:
             alters = {p.step: p.alter for p in ks.alteredPitches}
@@ -1049,9 +1143,44 @@ class Music21TalkingScore(TalkingScoreBase):
             return TSDynamic(long_name=element.longName, short_name=element.value)
         return None
 
+    def _beat(self, element):
+        """element.beat, with the time signature found without a search of the whole part."""
+        home = _home(element)
+        measure = home
+        if isinstance(home, stream.Voice):
+            measure = home.activeSite
+        if not isinstance(measure, stream.Measure):
+            return element.beat
+        written = measure.recurse().getElementsByClass(meter.TimeSignature)
+        if written:
+            # A signature part way through the bar governs only what follows it.
+            if any(measure.elementOffset(ts) != 0 for ts in written if ts.activeSite is measure) \
+                    or any(ts.activeSite is not measure for ts in written):
+                return element.beat
+            ts = written[0]
+        else:
+            before = self._signatures_before(measure)
+            ts = before[0] if before else None
+            if ts is None:
+                return element.beat
+        # The same sums music21 makes in beat: a note in a voice is counted from the
+        # start of its voice, and only a note directly in the bar gets the bar's padding.
+        try:
+            if home is measure:
+                bar_offset = measure.elementOffset(element) + measure.paddingLeft
+            else:
+                bar_offset = home.elementOffset(element)
+            ts_offset = ts._getMeasureOffset(includeMeasurePadding=False)
+            bar_length = ts.barDuration.quarterLength
+            if bar_offset + ts_offset >= bar_length:
+                bar_offset = (bar_offset - ts_offset) % bar_length
+            return ts.getBeatProportion(bar_offset)
+        except Exception:
+            return element.beat
+
     def _set_event_timing_and_duration(self, event, element):
         event.start_offset = element.offset
-        event.beat = element.beat
+        event.beat = self._beat(element)
         event.quarter_length = float(element.duration.quarterLength)
         event.duration_type = element.duration.type
         event.dots = element.duration.dots
@@ -1515,10 +1644,6 @@ class HTMLTalkingScoreFormatter:
 
     # Score structure
 
-    def _get_score_range(self):
-        measures = self.score.score.parts[0].getElementsByClass('Measure')
-        return measures[0].number, measures[-1].number
-
     def _process_time_and_key_changes(self):
         """What is announced at a bar: the marks that steer playing, signatures and tempo."""
         self.time_and_keys = {}
@@ -1620,7 +1745,7 @@ class HTMLTalkingScoreFormatter:
         initial = first_measure.getTimeSignatures()
         previous_ts = initial[0] if initial else self.score._get_initial_time_signature_object()
         for measure_num in range(first_measure.number, measures[-1].number + 1):
-            measure = part.measure(measure_num)
+            measure = self.score.bar(0, measure_num)
             if measure is not None and measure.getElementsByClass(meter.TimeSignature):
                 previous_ts = measure.getElementsByClass(meter.TimeSignature)[0]
             self.score.timeSigs[measure_num] = previous_ts

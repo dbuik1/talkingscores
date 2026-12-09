@@ -1,8 +1,5 @@
 __author__ = 'PMarchant'
 
-import json
-import math
-import pprint
 import logging
 import logging.handlers
 import logging.config
@@ -56,20 +53,13 @@ class MusicAnalyser:
     def __init__(self):
         self.score = None
         self.analyse_parts = []
-        self.summary = ""
-        self.repetition_parts = []
-        self.repetition_right_hand = ""
-        self.repetition_left_hand = ""
 
     def setScore(self, ts):
         self.ts = ts
         self.score = ts.score
         part_index = 0
         self.analyse_parts = []
-        self.repetition_parts = []
-        self.summary_parts = []
         self.repetition_in_contexts = {}  # key = part index
-        self.general_summary = ""
         self.immediate_repetition_contexts = {}
 
         analyse_index = 0
@@ -81,63 +71,13 @@ class MusicAnalyser:
                     self.analyse_parts.append(AnalysePart())
                     self.analyse_parts[analyse_index].set_part(
                         self.score.parts[part_index], ts.bar_labels)
-                    summary = self.analyse_parts[analyse_index].describe_summary()
-                    summary += self.analyse_parts[analyse_index].describe_repetition_summary()
                     self.repetition_in_contexts[part_index] = (self.analyse_parts[analyse_index].describe_repetition_in_context())
-                    self.summary_parts.append(summary)
 
                     self.immediate_repetition_contexts[part_index] = self.analyse_parts[analyse_index].describe_immediate_repetition()
 
-                    # self.repetition_parts.append(self.analyse_parts[analyse_index].describe_repetition())
                     analyse_index = analyse_index + 1
 
-        self.general_summary += self.describe_general_summary()
 
-    # summarise time / key / tempo changes
-    def describe_general_summary(self):
-        num_measures = len(self.score.parts[0].getElementsByClass('Measure'))
-        generalSummary = ""
-        generalSummary += "There are " + str(num_measures) + " bars...  "
-
-        timesigs = self.score.parts[0].flatten().getElementsByClass('TimeSignature')
-        generalSummary += self.summarise_key_and_time_changes(timesigs, "time signature")
-        keysigs = self.score.parts[0].flatten().getElementsByClass('KeySignature')
-        generalSummary += self.summarise_key_and_time_changes(keysigs, "key signature")
-        tempos = self.score.flatten().getElementsByClass('MetronomeMark')
-        generalSummary += self.summarise_key_and_time_changes(tempos, "tempo")
-
-        return generalSummary
-
-    # if there are only a couple of changes - list them out with their bar number.
-    # if there are more - just say the number
-    def summarise_key_and_time_changes(self, changes_dictionary: dict, changes_name: str):
-
-        changes = ""
-        numchanges = len(changes_dictionary) - 1  # the first one isn't a change!
-        if numchanges > 4:
-            changes = "There are " + str(numchanges) + " " + changes_name + " changes..."
-        elif numchanges > 0:
-            changes = "The " + changes_name + " changes to "
-            index = 0
-            for ch in changes_dictionary:
-                if (index > 0):
-                    if (changes_name == "time signature"):
-                        changes += self.ts.describe_time_signature(ch)
-                    elif (changes_name == "key signature"):
-                        changes += self.ts.describe_key_signature(ch)
-                    elif (changes_name == "tempo"):
-                        changes += self.ts.describe_tempo(ch)
-
-                    changes += " at bar " + self.ts.bar_label(ch.measureNumber)
-                    if index == numchanges-1:
-                        changes += " and "
-                    elif index < numchanges-1:
-                        changes += ", "
-                index += 1
-
-        if (changes != ""):
-            changes += ".  "
-        return changes
 
 
 class AnalysePart:
@@ -372,8 +312,59 @@ class AnalysePart:
                 return True
         return False
 
+    # What compare_indexes, compare_indexes_rhythm and compare_indexes_intervals
+    # each look at, so that two events match exactly when their keys are equal.
+    @staticmethod
+    def index_key(ai: AnalyseIndex, compare_type=0):
+        if compare_type == 1:
+            return (ai.event_type == 'r', ai.rhythm_chord_index[0], ai.rhythm_note_index[0], ai.rhythm_rest_index[0])
+        if compare_type == 2:
+            return (ai.event_type, ai.interval_index[0] if ai.event_type == 'n' else None)
+        if ai.event_type == 'n':
+            return ('n', ai.rhythm_note_index[0], ai.pitch_number_index[0])
+        if ai.event_type == 'c':
+            return ('c', ai.rhythm_chord_index[0], ai.chord_pitches_index[0])
+        if ai.event_type == 'r':
+            return ('r', ai.rhythm_rest_index[0])
+        return (ai.event_type,)
+
+    def _first_matches(self, entries, key, kind=0):
+        """{key: index of the first entry with that key}, kept up to date as entries are appended.
+
+        Comparing a new bar with every bar before it grows with the square of the
+        score's length, so each list is looked up by key instead.
+        """
+        caches = self.__dict__.setdefault("_match_caches", {})
+        cache = caches.get((id(entries), kind))
+        if cache is None or cache[0] is not entries:
+            cache = caches[(id(entries), kind)] = [entries, 0, {}]
+        first = cache[2]
+        if first is None:
+            return None
+        for i in range(cache[1], len(entries)):
+            entry_key = key(entries[i])
+            if entry_key is None:
+                # An entry the keys cannot stand for: every lookup in this list compares one by one.
+                first = cache[2] = None
+                break
+            first.setdefault(entry_key, i)
+        cache[1] = len(entries)
+        return first
+
+    def section_key(self, section: AnalyseSection, compare_type):
+        """None for a bar holding an event other than a note, chord or rest, which
+        compare_indexes_rhythm does not match both ways round."""
+        if any(ai.event_type not in ('n', 'c', 'r') for ai in section.analyse_indexes):
+            return None
+        return tuple(self.index_key(ai, compare_type) for ai in section.analyse_indexes)
+
     # compare_type - 0 = all, 1=rhythm, 2=intervals
     def find_section(self, section_to_find: AnalyseSection, sections_to_search, compare_type):
+        wanted = self.section_key(section_to_find, compare_type)
+        first = self._first_matches(sections_to_search, lambda s: self.section_key(s, compare_type),
+                                    kind=compare_type)
+        if wanted is not None and first is not None:
+            return first.get(wanted, -1)
         i = 0
         for s in sections_to_search:
             if self.compare_sections(s, section_to_find, compare_type):
@@ -382,12 +373,8 @@ class AnalysePart:
         return -1
 
     def find_analyse_index(self, ai):
-        ai_index = 0
-        for a in self.analyse_indexes_list:
-            if self.compare_indexes(ai, a):
-                return ai_index
-            ai_index += 1
-        return -1
+        first = self._first_matches(self.analyse_indexes_list, self.index_key)
+        return first.get(self.index_key(ai), -1)
 
     # find chord (based on midi pitches) in self.chord_pitches_list
     def find_chord(self, chord):
@@ -426,14 +413,6 @@ class AnalysePart:
             return mia[from_all[measure_index][1]+1]
         else:
             return -1
-
-    # from_list = list of lists where measure (eg rhythm) is repeated - eg [[1, 3, 6], [2, 4]] ie measure 1 is used at 3 and 6.  Measure 2 is used at 4.
-    # basically depending which list is passed in - see if two measures have the same rhythm / intervals etc
-    def are_measures_in(self, group_list, measure_index1, measure_index2):
-        for group in group_list:
-            if measure_index1 in group and measure_index2 in group:
-                return True
-        return False
 
     # do two measures have matching pitch / rhythm / intervals etc
     def is_measure_used_at(self, indexes_all, current_measure_index, check_measure_index):
@@ -497,14 +476,6 @@ class AnalysePart:
                     return True
         return False
 
-    # are both measures already in the same group.  Ie 1 to 4 is used at 5 to 8.  So 2 to is used at 6 to 8 - but you don't want to say that.
-    def are_measures_in_same_group(self, measure_index1, measure_index2, groups_list):
-        for mgl in groups_list:
-            for mg in mgl:
-                if measure_index1 >= mg[0] and measure_index1 <= mg[1] and measure_index2 >= mg[0] and measure_index2 <= mg[1]:
-                    return True
-        return False
-
     # from_indexes_all eg self.measure_analyse_indexes_all - {meausre_index, [index from measure_analyse_indexes_list, index from measure_analyse_indexes_dictionary]}
     # from_indexes_dictionary eg measure_analyse_indexes_dictionary - {index in measure_analyse_indexes_list, [list of measure indexes]}
     # returns eg self.measure_groups_list = [] #groups of repeated measures [ [[1, 4], [9, 12]], [[5, 6], [7,8]] ]
@@ -546,282 +517,8 @@ class AnalysePart:
                         skip = group_size  # not great as it overlooks possible smaller gruops within large groups eg it will find 1 t 8 being used at 9 to 16 but miss 1 to 4 being used at 17 to 20.
         return to_list
 
-    def describe_repetition_percentage(self, percent):
-        if percent > 99:
-            return "all"
-        elif percent > 85:
-            return "almost all"
-        elif percent > 75:
-            return "over three quarters"
-        elif percent > 50:
-            return "over half"
-        elif percent > 33:
-            return "over a third"
-        else:
-            return ""
-
-    # return a list with commas plus an and in the right place
-    # eg [1,4,6] = "1, 4 and 6"
-    def comma_and_list(self, l):
-        output = ""
-        for index, v in enumerate(l):
-            if index == len(l)-1 and index > 0:
-                output += " and "
-            elif index < len(l)-1 and index > 0:
-                output += ", "
-            output += str(v)
-        return output
-
     # count_in_measures = a dictionary {measure index, number of eg rests accidentals in that measure}
     # total = the total number of rests / accidentals
-
-    def describe_distribution(self, count_in_measures, total):
-        distribution = ""
-
-        # make a dictionary of percentages for each measure then sort by percent descending
-        measure_percents = {}
-        for k, c in count_in_measures.items():
-            if c > 0:
-                measure_percents[k] = (c/total)*100
-        sorted_percent = dict(sorted(measure_percents.items(), reverse=True, key=lambda item: item[1]))
-
-        # get any measures with more than a high percent (eg 20%) to name individually
-        ms = []
-        to_pop = []  # can't pop during for loop
-        for m, p in sorted_percent.items():
-            if p > 20:
-                ms.append(m)
-                to_pop.append(m)
-        percent_remaining = 100
-        for tp in to_pop:
-            percent_remaining -= measure_percents[tp]
-            measure_percents.pop(tp)
-
-        if len(ms) > 0:
-            distribution += " mostly in bar"
-            if len(ms) > 1:
-                distribution += "s"
-            distribution += " "
-            distribution += self.comma_and_list(ms)
-
-        # now see if the remaining measures are mostly in a particular quarter
-        if len(measure_percents) > 0:
-            if not distribution == "":
-                distribution += " and "
-            dist = {0: 0, 1: 0, 2: 0, 3: 0}
-            for index, mp in measure_percents.items():
-                if (index > len(count_in_measures)*0.75):
-                    dist[3] += (mp/percent_remaining)*100
-                elif (index > len(count_in_measures)*0.5):
-                    dist[2] += (mp/percent_remaining)*100
-                elif (index > len(count_in_measures)*0.25):
-                    dist[1] += (mp/percent_remaining)*100
-                else:
-                    dist[0] += (mp/percent_remaining)*100
-            sorted_dist = sorted(dist.items(), reverse=True, key=lambda item: item[1])
-            positions = " "
-            # if over half are in one quarter - mention it
-            if sorted_dist[0][1] > 50:
-                positions += self._position_map[sorted_dist[0][0]]
-            # if over 70% are in two quarters - name them
-            elif sorted_dist[0][1] + sorted_dist[1][1] > 70:
-                positions += self._position_map[sorted_dist[0][0]] + " and " + self._position_map[sorted_dist[1][0]]
-            else:
-                # not in any two quarters - so just say how many bars
-                positions += "in " + str(len(measure_percents)) + " bars throughout"
-
-            distribution += positions
-
-        return distribution.strip()
-
-    # eg notes or chords as a percentage of events
-    def describe_percentage(self, percent):
-        if percent > 99:
-            return "all"
-        elif percent > 90:
-            return "almost all"
-        elif percent > 75:
-            return "most"
-        elif percent > 45:
-            return "lots of"
-        elif percent > 30:
-            return "some"
-        elif percent > 10:
-            return "a few"
-        elif percent > 1:
-            return "very few"
-        else:
-            return ""
-
-    # an event that is uncommon - like accidentals - so the descriptions are weighted differently
-    def describe_percentage_uncommon(self, percent):
-        if percent > 5:
-            return "many"
-        elif percent > 2:
-            return "a lot of"
-        elif percent > 1:
-            return "quite a few"
-        elif percent > 0.5:
-            return "a few"
-        else:
-            return "some"
-
-    def describe_count_list(self, count_list, total):
-        description = ""
-        if total > 0:
-            for index, count_item in enumerate(count_list):
-                if count_item[1]/total > 0.98:
-                    description += "all " + str(count_item[0]) + ", "
-                elif count_item[1]/total > 0.90:
-                    description += "almost all " + str(count_item[0]) + ", "
-                elif count_item[1]/total > 0.6:
-                    description += "mostly " + str(count_item[0]) + ", "
-                elif count_item[1]/total > 0.3:
-                    description += "some " + str(count_item[0]) + ", "
-
-        description = self.replace_end_with(description, ", ", "")
-
-        return description
-
-    # if no single item is over 30% for describe_count_list - then we might want to
-    def describe_count_list_several(self, count_list, total, item_name):
-        description = ""
-        if total > 0:
-            upto_percent = []
-            remaining_count = 0
-            progress_percent = 0
-            for index, count_item in enumerate(count_list):
-                if progress_percent < 40:
-                    upto_percent.append(count_item[0])
-                    progress_percent += (count_item[1]/total)*100
-                else:
-                    if count_item[1] > 0:
-                        remaining_count += 1
-
-            if len(upto_percent) <= 4:
-                description = "mostly " + self.comma_and_list(upto_percent)
-                if remaining_count > 1:
-                    description += "; plus " + str(remaining_count) + " other " + item_name
-            else:
-                description = str(len(upto_percent)) + " " + item_name
-                description += ", the most common is " + str(count_list[0][0])
-        return description
-
-    def describe_summary(self):
-        summary = ""
-        event_count = self.chord_count + self.note_count + self.rest_count
-        event_duration = self.total_chord_duration + self.total_note_duration + self.total_rest_duration
-
-        # lower weighting to number of items than to duration - ie 1 bar of semiquavers vs 8 bars of minims!
-        percent_dictionary = {}
-        percent_dictionary["chords"] = ((self.chord_count/event_count*50) + (self.total_chord_duration/event_duration*150)) / 2
-        percent_dictionary["individual notes"] = ((self.note_count/event_count*50) + (self.total_note_duration/event_duration*150)) / 2
-        percent_dictionary["rests"] = ((self.rest_count/event_count*50) + (self.total_rest_duration/event_duration*150)) / 2
-
-        for k, v in sorted(percent_dictionary.items(), key=lambda item: item[1], reverse=True):
-            if v > 1:
-                summary += self.describe_percentage(v) + " " + k
-                if k == "chords":
-                    describe_count = self.describe_count_list(self.count_chord_common_names, self.chord_count)
-                    if describe_count != "":
-                        describe_count += ", "
-                    chord_count = self.describe_count_list(self.count_rhythm_chord, self.chord_count)
-                    if chord_count != "":
-                        describe_count += chord_count + ", "
-                    count_notes_in_chords_list = sorted(self.count_notes_in_chords.items(), reverse=True, key=lambda item: item[1])
-                    note_count = self.describe_count_list(count_notes_in_chords_list, self.chord_count)
-                    if note_count != "":
-                        describe_count += note_count + " notes, "
-                    if describe_count != "":
-                        describe_count = self.replace_end_with(describe_count, ", ", "")
-                        summary += " (" + describe_count + ")"
-                elif k == "individual notes":
-                    describe_count = ""
-                    temp = self.describe_count_list(self.count_rhythm_note, self.note_count)
-                    if temp != "":
-                        describe_count += temp + ", "
-
-                    temp = self.describe_count_list(self.count_pitch_names, self.note_count)
-                    if temp != "":
-                        describe_count += temp + ", "
-
-                    sorted_abs_intervals = dict(sorted(enumerate(self.count_intervals_abs), reverse=True, key=lambda item: item[1]))
-                    named_abs_intervals = {}
-                    for index, count in sorted_abs_intervals.items():
-                        named_abs_intervals[self._interval_map[index]] = count
-                    temp = self.describe_count_list(named_abs_intervals.items(), self.interval_count)
-                    temp = self.replace_end_with(temp, ", ", "")
-                    if temp == "":
-                        temp = self.describe_count_list_several(named_abs_intervals.items(), self.interval_count, "intervals")
-
-                    # mostly ascending or descending
-                    if self.interval_ascending_count > self.interval_descending_count*2:
-                        temp += ", mostly ascending"
-                    elif self.interval_descending_count > self.interval_ascending_count*2:
-                        temp += ", mostly descending"
-
-                    if temp != "":
-                        describe_count += temp
-
-                    summary += " (" + describe_count + ")"
-                elif k == "rests":
-                    describe_count = self.describe_count_list(self.count_rhythm_rest, self.rest_count)
-                    dist = (self.describe_distribution(self.count_rests_in_measures, self.rest_count))
-                    if describe_count != "":
-                        summary += " (" + describe_count + " - " + dist + ")"
-                summary += ", "
-
-        dist = ""
-        # describe the number of accidentals and where they mostly occur
-        if self.accidental_count > 1:
-            accidental_percent = (self.accidental_count/self.possible_accidental_count)*100
-            summary += self.describe_percentage_uncommon(accidental_percent) + " accidentals"
-            dist = (self.describe_distribution(self.count_accidentals_in_measures, self.accidental_count))
-            if not dist == "":
-                summary += " (" + dist + "), "
-
-        # describe the number of grace notes and where they mostly occur
-        if self.gracenote_count > 1:
-            gracenote_percent = (self.gracenote_count/self.possible_accidental_count)*100
-            summary += self.describe_percentage_uncommon(gracenote_percent) + " grace notes"
-            dist = (self.describe_distribution(self.count_gracenotes_in_measures, self.gracenote_count))
-            if not dist == "":
-                summary += " (" + dist + ")."
-
-        summary = self.replace_end_with(summary, ", ", ".  ")
-        summary = summary[:1].upper() + summary[1:]
-        return summary
-
-    def replace_end_with(self, original: str, remove: str, add: str):
-        to_return = original
-        if original.endswith(remove):
-            to_return = original[0:original.rfind(remove)]
-            to_return += add
-        return to_return
-
-    def describe_measure_repeated_many(self, measures_dictionary: dict, description: str):
-        repetition = ""
-        for key, ms in measures_dictionary.items():
-            percent_usage = len(ms) / len(self.measure_indexes)*100
-            if percent_usage > 33:
-                repetition += "The " + description + " in bar " + self.bar_label(key) + " is used "
-                repetition += self.describe_percentage(percent_usage)
-                repetition += " of the way through.  "
-        return repetition
-
-    def describe_measure_group_repeated_many(self, measure_group_list: list, description: str):
-        repetition = ""
-        for group in measure_group_list:
-            group_repetition_percent = ((group[0][1]-group[0][0]+1)*len(group)/len(self.measure_indexes))*100
-            if group_repetition_percent > 33:
-                if (group[0][1]-group[0][0] == 1):  # x and y or x to y.
-                    repetition += "The " + description + " in bars " + self.bar_number(group[0][0]) + " and " + self.bar_number(group[0][1])
-                else:
-                    repetition += "The " + description + " in bars " + self.bar_number(group[0][0]) + " to " + self.bar_number(group[0][1])
-                repetition += " are used "
-                repetition += self.describe_repetition_percentage(group_repetition_percent)
-                repetition += " of the way through.  "
-        return repetition
 
     # eg bars 1-4 are repeated all the way through...
     # eg a few individual bars repeated several times...
@@ -829,110 +526,6 @@ class AnalysePart:
     # how many individual bars out of the total - are unique?
     # how many have the same rhythm / intervals ?
     # don't list out every time that every bar is used.
-
-    def describe_repetition_summary(self):
-        repetition = ""
-
-        # see if a group of bars repetition is over a third of the score
-        repetition += self.describe_measure_group_repeated_many(self.measure_groups_list, "pitch and rhythm")
-        # see if an individual bar is used in over a thrid of the score
-        repetition += self.describe_measure_repeated_many(self.repeated_measures_not_in_groups_dictionary, "pitch and rhythm")
-
-        # see if a group of bars (just rhythm - not full match) is over a third of the score
-        repetition += self.describe_measure_group_repeated_many(self.measure_rhythm_not_full_match_groups_list, "rhythm")
-        # see if an individual bar (just rhythm - not full match) is used in over a thrid of the score
-        repetition += self.describe_measure_repeated_many(self.repeated_rhythm_measures_not_full_match_not_in_groups_dictionary, "rhythm")
-
-        # see if a group of bars (just intervals - not full match) is over a third of the score
-        repetition += self.describe_measure_group_repeated_many(self.measure_intervals_not_full_match_groups_list, "intervals")
-        # see if an individual bar (just intervals - not full match) is used in over a thrid of the score
-        repetition += self.describe_measure_repeated_many(self.repeated_intervals_measures_not_full_match_not_in_groups_dictionary, "intervals")
-
-        # at this point if you have some bars that are the same pitch and rhythm - and some bars that are the same rhythm and also the same rhythm as the previous full matches - but neither is more than 33% - then nothing gets mentioned...
-        if repetition == "":
-            check_rhythm_match = self.calculate_repeated_measures_lists(self.measure_rhythm_analyse_indexes_dictionary, False)
-            check_rhythm_match.sort(reverse=True, key=lambda item: len(item))
-            for check in check_rhythm_match:
-                percent_usage = (len(check) / len(self.measure_indexes))*100
-                if percent_usage > 33:
-                    repetition += "The rhythm in bar " + self.bar_label(check[0]) + " is used "
-                    repetition += self.describe_percentage(percent_usage)
-                    repetition += " of the way through.  "
-                else:
-                    break
-
-            # check intervals too
-            check_intervals_match = self.calculate_repeated_measures_lists(self.measure_intervals_analyse_indexes_dictionary, False)
-            check_intervals_match.sort(reverse=True, key=lambda item: len(item))
-            for check in check_intervals_match:
-                percent_usage = (len(check) / len(self.measure_indexes))*100
-                if percent_usage > 33:
-                    repetition += "The intervals in bar " + self.bar_label(check[0]) + " is used "
-                    repetition += self.describe_percentage(percent_usage)
-                    repetition += " of the way through.  "
-                else:
-                    break
-
-        # look at number of each repetition length
-        # todo - maybe repetition_lengths should be {[section length, number of usages]}
-        repetition_lengths = {}  # full match.  key = length. {number of individual sections of that length.  Not the number of times they are repeated}
-        rhythm_interval_repetition_lengths = {}  # full match - just rhythm or interval.  key = length. {number of individual sections of that length.  Not the number of times they are repeated}
-        total_lengths = 0
-        for group in self.measure_groups_list:
-            length = group[0][1]-group[0][0]+1
-            if length in repetition_lengths:
-                repetition_lengths[length] = repetition_lengths[length] + 1
-            else:
-                repetition_lengths[length] = 1
-
-        for group in self.measure_rhythm_not_full_match_groups_list:
-            length = group[0][1]-group[0][0]+1
-            if length in repetition_lengths:
-                rhythm_interval_repetition_lengths[length] = repetition_lengths[length] + 1
-            else:
-                rhythm_interval_repetition_lengths[length] = 1
-
-        for group in self.measure_intervals_not_full_match_groups_list:
-            length = group[0][1]-group[0][0]+1
-            if length in repetition_lengths:
-                rhythm_interval_repetition_lengths[length] = repetition_lengths[length] + 1
-            else:
-                rhythm_interval_repetition_lengths[length] = 1
-
-        repetition_lengths[1] = len(self.repeated_measures_not_in_groups_dictionary)
-        rhythm_interval_repetition_lengths[1] = len(self.repeated_rhythm_measures_not_full_match_not_in_groups_dictionary)
-        rhythm_interval_repetition_lengths[1] += len(self.repeated_intervals_measures_not_full_match_not_in_groups_dictionary)
-
-        for k, v in repetition_lengths.items():
-            total_lengths += v
-        sorted_repetition_lengths = sorted(repetition_lengths.items(), reverse=False, key=lambda item: item)
-        temp = self.describe_count_list(sorted_repetition_lengths, total_lengths)
-        temp = self.replace_end_with(temp, ", ", "")
-        if temp == "":
-            temp = self.describe_count_list_several(sorted_repetition_lengths, total_lengths, "lengths")
-        if temp != "":
-            repetition += "The repeated sections are " + temp + " measures long.  "
-
-        # rhythm or interval
-        total_lengths = 0
-        for k, v in rhythm_interval_repetition_lengths.items():
-            total_lengths += v
-        sorted_repetition_lengths = sorted(rhythm_interval_repetition_lengths.items(), reverse=False, key=lambda item: item)
-        temp = self.describe_count_list(sorted_repetition_lengths, total_lengths)
-        temp = self.replace_end_with(temp, ", ", "")
-        if temp == "":
-            temp = self.describe_count_list_several(sorted_repetition_lengths, total_lengths, "lengths")
-        if temp != "":
-            repetition += "The repeated sections of just rhythm / intervals are " + temp + " measures long.  "
-
-        if (len(self.part.getElementsByClass('Measure')) > 1):
-            repetition += "There are " + str(len(self.measure_analyse_indexes_list)) + " unique measures - "
-            repetition += " of these, " + str(len(self.measure_rhythm_analyse_indexes_list)) + " measures have unique rhythm "
-            repetition += " and " + str(len(self.measure_intervals_analyse_indexes_list)) + " measures have unique intervals...  "
-
-        if repetition != "":
-            repetition = repetition[:1].upper() + repetition[1:]
-        return repetition
 
     # you get a KeyError if you do dict[key] += value if the key doesn't already exist...
     def insert_or_plus_equals(self, dict, key, value):
@@ -1016,119 +609,6 @@ class AnalysePart:
     # describes groups of measures and individual measures where the notes pitches and / or rhythm are the same
     # but puts them all in one long string - which isn't very useful
 
-    def describe_repetition(self):
-        repetition = ""
-        if len(self.measure_groups_list) > 0:
-            for group in self.measure_groups_list:
-                # see if a group repetition is over half the score
-                group_repetition_percent = ((group[0][1]-group[0][0]+1)*len(group)/len(self.measure_indexes))*100
-                if group_repetition_percent > 50:
-                    if (group[0][1]-group[0][0] == 1):  # x and y or x to y.
-                        repetition += "Bars " + self.bar_number(group[0][0]) + " and " + self.bar_number(group[0][1])
-                    else:
-                        repetition += "Bars " + self.bar_number(group[0][0]) + " to " + self.bar_number(group[0][1])
-                    repetition += " are used "
-                    repetition += self.describe_repetition_percentage(group_repetition_percent)
-                    repetition += " of the way through.  "
-                else:
-                    # just describe where the group is repeated
-                    if (group[0][1]-group[0][0] == 1):  # x and y or x to y.
-                        repetition += "Bars " + self.bar_number(group[0][0]) + " and " + self.bar_number(group[0][1])
-                    else:
-                        repetition += "Bars " + self.bar_number(group[0][0]) + " to " + self.bar_number(group[0][1])
-                    repetition += " are used at "
-                    for index, ms in enumerate(group[1:]):
-                        if index == len(group)-2 and index > 0:
-                            repetition += " and "
-                        elif index < len(group)-1 and index > 0:
-                            repetition += ", "
-                        repetition += self.bar_number(ms[0])
-                    repetition += ".  "
-
-        # individual bars repeated
-        for key, ms in self.repeated_measures_not_in_groups_dictionary.items():
-            repetition += "Bar " + self.bar_label(key) + " is used at "
-            for index, m in enumerate(ms):
-                if index == len(ms)-1 and index > 0:
-                    repetition += " and "
-                elif index < len(ms)-1 and index > 0:
-                    repetition += ", "
-                repetition += self.bar_number(m)
-            repetition += ".  "
-
-        if repetition == "":
-            repetition += "There are no repeated bars...  "
-
-        # just rhythm
-        rhythm_repetition = ""
-        if len(self.measure_rhythm_not_full_match_groups_list) > 0:
-            for group in self.measure_rhythm_not_full_match_groups_list:
-                if (group[0][1]-group[0][0] == 1):  # x and y or x to y.
-                    rhythm_repetition += "The rhythm in bars " + self.bar_number(group[0][0]) + " and " + self.bar_number(group[0][1])
-                else:
-                    rhythm_repetition += "The rhythm in bars " + self.bar_number(group[0][0]) + " to " + self.bar_number(group[0][1])
-                rhythm_repetition += " are used at "
-                for index, ms in enumerate(group[1:]):
-                    if index == len(group)-1 and index > 0:
-                        rhythm_repetition += " and "
-                    elif index < len(group)-1 and index > 0:
-                        rhythm_repetition += ", "
-
-                    rhythm_repetition += self.bar_number(ms[0])
-                rhythm_repetition += ".  "
-
-        # individual measures with repeated rhythm
-        for key, ms in self.repeated_rhythm_measures_not_full_match_not_in_groups_dictionary.items():
-            rhythm_repetition += "The rhythm in bar " + self.bar_label(key) + " is used at "
-            for index, m in enumerate(ms):
-                if index == len(ms)-1 and index > 0:
-                    rhythm_repetition += " and "
-                elif index < len(ms)-1 and index > 0:
-                    rhythm_repetition += ", "
-                rhythm_repetition += self.bar_number(m)
-            rhythm_repetition += ".  "
-
-        if rhythm_repetition == "":
-            rhythm_repetition = "There are no bars with just the same rhythm...  "
-
-        repetition += rhythm_repetition
-
-        # intervals
-        interval_repetition = ""
-        if len(self.measure_intervals_not_full_match_groups_list) > 0:
-            for group in self.measure_intervals_not_full_match_groups_list:
-                if (group[0][1]-group[0][0] == 1):  # x and y or x to y.
-                    interval_repetition += "The intervals in bars " + self.bar_number(group[0][0]) + " and " + self.bar_number(group[0][1])
-                else:
-                    interval_repetition += "The intervals in bars " + self.bar_number(group[0][0]) + " to " + self.bar_number(group[0][1])
-                interval_repetition += " are used at "
-                for index, ms in enumerate(group[1:]):
-                    if index == len(group)-1 and index > 0:
-                        interval_repetition += " and "
-                    elif index < len(group)-1 and index > 0:
-                        interval_repetition += ", "
-
-                    interval_repetition += self.bar_number(ms[0])
-                interval_repetition += ".  "
-
-        # individual measures with repeated intervals
-        for key, ms in self.repeated_intervals_measures_not_full_match_not_in_groups_dictionary.items():
-            interval_repetition += "The intervals in bar " + self.bar_label(key) + " are used at "
-            for index, m in enumerate(ms):
-                if index == len(ms)-1 and index > 0:
-                    interval_repetition += " and "
-                elif index < len(ms)-1 and index > 0:
-                    interval_repetition += ", "
-                interval_repetition += self.bar_number(m)
-            interval_repetition += ".  "
-
-        if interval_repetition == "":
-            interval_repetition = "There are no bars with just the same intervals...  "
-
-        repetition += interval_repetition
-
-        return repetition
-
     # analyse each part
 
     def wedge_edges(self):
@@ -1190,12 +670,21 @@ class AnalysePart:
         measure_accidentals = 0
         measure_gracenotes = 0
         measure_rests = 0
+        # A note's measureNumber is found by a search of the whole part, so each
+        # note's bar is listed once from the bars themselves.
+        bar_of = {}
+        for measure in self.part.getElementsByClass("Measure"):
+            for element in measure.recurse().notesAndRests:
+                bar_of.setdefault(id(element), measure.number)
         for n in self.part.flatten().notesAndRests:
+            bar_number = bar_of.get(id(n))
+            if bar_number is None:
+                bar_number = n.measureNumber
             # the start of a new measure
-            if (n.measureNumber > current_measure):
+            if (bar_number > current_measure):
                 # todo - if a measure doesn't have any notes or rests then it won't be added to measure_indexes etc and will cause errors later when looking for groups etc
-                self.measure_indexes[n.measureNumber] = event_index
-                current_measure = n.measureNumber
+                self.measure_indexes[bar_number] = event_index
+                current_measure = bar_number
                 if (len(measure_analyse_indexes.analyse_indexes) > 0):  # first time through will be empty
                     self.count_accidentals_in_measures[current_measure-1] = measure_accidentals
                     measure_accidentals = 0
