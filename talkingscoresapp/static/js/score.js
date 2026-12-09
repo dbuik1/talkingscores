@@ -82,6 +82,7 @@
         var perGroup = document.getElementById("bars-per-group");
         var contents = document.getElementById("contents-list");
         var live = document.getElementById("reader-live");
+        var openAll = document.getElementById("open-all-groups");
         var clearLive = 0;
         var groups = [];
         var current = 0;
@@ -195,13 +196,6 @@
                 section.id = "group-" + start;
                 var heading = document.createElement("h2");
                 heading.tabIndex = -1;
-                // The open group's heading is plain text: only one group is open at
-                // a time, so its own button would have nothing to do.
-                var here = document.createElement("span");
-                here.className = "here";
-                here.innerHTML = '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
-                here.appendChild(document.createTextNode(rangeLabel(start, end, true)));
-                heading.appendChild(here);
                 var toggle = document.createElement("button");
                 toggle.type = "button";
                 toggle.className = "group-toggle";
@@ -210,7 +204,9 @@
                 toggle.innerHTML = '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
                 toggle.appendChild(document.createTextNode(rangeLabel(start, end, true)));
                 toggle.addEventListener("click", function () {
-                    if (index === current) {
+                    if (groups[index].open) {
+                        setOpen(groups[index], false);
+                        updateOpenAll();
                         return;
                     }
                     show(index, true);
@@ -226,8 +222,11 @@
                 body.className = "body";
                 body.id = section.id + "-body";
                 members.forEach(function (bar) { body.appendChild(bar); });
+                // Find in page opens a closed group at the match and makes it the
+                // current one; a browser without hidden="until-found" hides it fully.
+                body.addEventListener("beforematch", function () { show(index, false); });
                 section.appendChild(body);
-                return {section: section, heading: heading, body: body, toggle: toggle, preview: preview, start: start, end: end, members: members};
+                return {section: section, heading: heading, body: body, toggle: toggle, preview: preview, start: start, end: end, members: members, open: true};
             });
             groups.forEach(function (group, index) {
                 var endline = document.createElement("div");
@@ -260,8 +259,39 @@
                 group.body.appendChild(endline);
                 main.appendChild(group.section);
             });
+            // Every group starts closed; show() opens the one the reader is on.
+            groups.forEach(function (group) { setOpen(group, false); });
             buildContents();
             sizePosition();
+            if (openAll) {
+                openAll.hidden = groups.length < 2;
+            }
+        }
+
+        function setOpen(group, open) {
+            group.open = open;
+            group.section.classList.toggle("closed", !open);
+            group.toggle.setAttribute("aria-expanded", open ? "true" : "false");
+            if (open) {
+                group.body.removeAttribute("hidden");
+            } else {
+                group.body.setAttribute("hidden", "until-found");
+            }
+        }
+
+        function openCount() {
+            return groups.filter(function (group) { return group.open; }).length;
+        }
+
+        // The key reads "Close all" once every group is open, and aria-expanded
+        // follows the same state.
+        function updateOpenAll() {
+            if (!openAll) {
+                return;
+            }
+            var allOpen = groups.length > 1 && openCount() === groups.length;
+            openAll.textContent = allOpen ? "Close all" : "Open all";
+            openAll.setAttribute("aria-expanded", allOpen ? "true" : "false");
         }
 
         function previewText(bar) {
@@ -349,15 +379,21 @@
 
         function show(index, focus, keepTyped, bar) {
             current = Math.max(0, Math.min(groups.length - 1, index));
+            // With one group open, moving replaces it; with several open, the
+            // reader opened them, so they stay open and the new one joins them.
+            var single = openCount() <= 1;
             groups.forEach(function (group, i) {
-                var open = i === current;
-                group.section.classList.toggle("current", open);
+                var here = i === current;
+                group.section.classList.toggle("current", here);
                 // A long score has one toggle per group, and tabbing back through
                 // all of them to reach the toolbar costs more than it saves: the
-                // contents list, Previous, Next and the bar box all reach a group.
+                // contents list, Previous, Next, Open all and the bar box all reach a group.
                 group.toggle.tabIndex = -1;
-                group.toggle.hidden = open;
+                if (here || single) {
+                    setOpen(group, here || (group.open && !single));
+                }
             });
+            updateOpenAll();
             var group = groups[current];
             // Previous and Next stay focusable at the ends, so a press still says
             // "This is the first group" rather than doing nothing.
@@ -536,6 +572,10 @@
                 position.addEventListener("click", function (event) {
                     event.preventDefault();
                     var group = groups[current];
+                    if (!group.open) {
+                        setOpen(group, true);
+                        updateOpenAll();
+                    }
                     // A group runs to hundreds of characters, and a live region reads
                     // them out in one piece that cannot be paused or skipped. The
                     // link puts the reader at the top of the group's text instead,
@@ -543,6 +583,13 @@
                     group.body.setAttribute("tabindex", "-1");
                     group.body.focus({preventScroll: true});
                     group.section.scrollIntoView({block: "start", behavior: reducedMotion() ? "auto" : "smooth"});
+                });
+            }
+            if (openAll) {
+                openAll.addEventListener("click", function () {
+                    var close = openCount() === groups.length;
+                    groups.forEach(function (group) { setOpen(group, !close); });
+                    updateOpenAll();
                 });
             }
             wireShortcuts();
@@ -563,15 +610,15 @@
 
         // While the toolbar is pinned to the top of the window, CSS takes the status
         // line off the screen. The height it gave up becomes a bottom margin, so the
-        // bars below stay where they were.
+        // bars below stay where they were. The query matches the CSS that makes the
+        // row sticky: a window under 641px wide or 600px tall never pins it.
+        var PIN_QUERY = "(min-width: 641px) and (min-height: 600px)";
         function watchPinned() {
             if (!window.IntersectionObserver) {
                 return;
             }
-            new window.IntersectionObserver(function (entries) {
-                var entry = entries[entries.length - 1];
-                var pinned = entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1 &&
-                    window.getComputedStyle(toolbar).position === "sticky";
+            var roomy = window.matchMedia ? window.matchMedia(PIN_QUERY) : null;
+            function setPinned(pinned) {
                 if (pinned === toolbar.classList.contains("pinned")) {
                     return;
                 }
@@ -585,7 +632,20 @@
                     toolbar.classList.remove("pinned");
                     toolbar.style.removeProperty("--status-room");
                 }
+            }
+            new window.IntersectionObserver(function (entries) {
+                var entry = entries[entries.length - 1];
+                setPinned(entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1 &&
+                    (!roomy || roomy.matches) && window.getComputedStyle(toolbar).position === "sticky");
             }, {rootMargin: "-1px 0px 0px 0px", threshold: [0, 1]}).observe(toolbar);
+            // A window made smaller while the row is pinned leaves it in place at once.
+            if (roomy && roomy.addEventListener) {
+                roomy.addEventListener("change", function () {
+                    if (!roomy.matches) {
+                        setPinned(false);
+                    }
+                });
+            }
         }
 
         function openGoTo() {

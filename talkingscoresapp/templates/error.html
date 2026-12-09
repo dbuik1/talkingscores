@@ -9,7 +9,7 @@
     <p class="lead">Talking Scores opened <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b> but could not finish writing out the bars.</p>
 </div>
 
-<div class="k-card next-card">
+<div class="page-body next">
     <div class="next-head">
         <h2 class="next-step">Export the score again as uncompressed MusicXML</h2>
         <p class="hint">In MuseScore, choose File, Export, then MusicXML, uncompressed (.musicxml)</p>

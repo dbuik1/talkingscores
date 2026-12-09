@@ -9,15 +9,14 @@
     <p class="lead">From the file <b>{{ name }}</b></p>
 </div>
 
-<div class="k-card wait-card">
-    <div class="ticks" aria-hidden="true"><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span></div>
+<div class="page-body wait">
     <p id="reading-status" class="wait-status" role="status">Finding the notes on the page</p>
+    <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <div id="reading-next" class="wait-next" tabindex="-1" hidden>
         <p id="reading-next-message"></p>
         <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
     <p class="hint" id="reading-wait">A page can take a few minutes. Options open here when the music has been read.</p>
-    <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <p class="wait-out" id="reading-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 

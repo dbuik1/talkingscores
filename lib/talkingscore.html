@@ -39,23 +39,19 @@
 </head>
 <body class="reader {{ colour_root_class }}">
 <a class="skip" href="#score">Skip to the talking score</a>
-<header class="fallboard">
-    <div class="fallboard-bar">
-        <div class="fallboard-inner">
-            {% if export_mode %}
-            <span class="brand"><svg class="brand-mark" viewBox="0 0 34 30" width="34" height="30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span></span>
-            {% else %}
-            <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 34 30" width="34" height="30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
-            <nav aria-label="Site">
-                <a href="/find-a-score">Find a score</a>
-                <a href="/midi-player">MIDI player</a>
-                <a href="/change-log">Change log</a>
-            </nav>
-            {% endif %}
-        </div>
+<header class="site-head">
+    <div class="site-head-inner">
+        {% if export_mode %}
+        <span class="brand">Talking Scores</span>
+        {% else %}
+        <a class="brand" href="/">Talking Scores<span class="visually-hidden">, home page</span></a>
+        <nav aria-label="Site">
+            <a href="/find-a-score">Find a score</a>
+            <a href="/midi-player">MIDI player</a>
+            <a href="/change-log">Change log</a>
+        </nav>
+        {% endif %}
     </div>
-    <!-- The 88 keys of a piano at 24px a white key, middle C marked; drawn, not read. -->
-    <div class="keystrip" aria-hidden="true"><svg class="keystrip-keys" viewBox="0 0 1248 30" width="1248" height="30" focusable="false"><defs><pattern id="keystrip-octave" width="168" height="30" patternUnits="userSpaceOnUse" patternTransform="translate(-120 0)"><rect class="ks-natural" width="168" height="30"/><rect class="ks-line" x="0" width="1" height="30"/><rect class="ks-line" x="24" width="1" height="30"/><rect class="ks-line" x="48" width="1" height="30"/><rect class="ks-line" x="72" width="1" height="30"/><rect class="ks-line" x="96" width="1" height="30"/><rect class="ks-line" x="120" width="1" height="30"/><rect class="ks-line" x="144" width="1" height="30"/><path class="ks-sharp" d="M15.3 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M42.7 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M87 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M113 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M139 0h14v16q0 2-2 2h-10q-2 0-2-2z"/></pattern></defs><rect width="1248" height="30" fill="url(#keystrip-octave)"/><rect class="ks-natural" x="1225" width="23" height="30"/><circle class="ks-mark" cx="564" cy="23" r="3"/></svg></div>
 </header>
 <div class="wrap">
 
@@ -80,9 +76,9 @@
             <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">
-            <button class="btn listen" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
+            <button class="btn{% if not score_data.midi %} primary{% endif %}" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
             {% if score_data.midi %}
-            <button class="btn" type="button" id="play-group" aria-keyshortcuts="Alt+L" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play this group</span></button>
+            <button class="btn primary" type="button" id="play-group" aria-keyshortcuts="Alt+L" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play this group</span></button>
             <button class="btn" type="button" id="play-whole-score" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4l10 8-10 8z"></path><path d="M18 4v16"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play the whole score</span></button>
             {% endif %}
         </div>
@@ -260,12 +256,13 @@
         </details>
     </div>
 
+    {% if music_segments %}<div class="expand-all-row score-tools"><button class="btn" type="button" id="open-all-groups" aria-controls="score" aria-expanded="false" hidden>Open all</button></div>{% endif %}
     <div class="score{% if score_data.totalBars > 32 %} dense{% endif %}" id="score" tabindex="-1" role="region" aria-label="The talking score">
         {% if not music_segments %}
         <p class="callout">No bars could be read from this file. Check that it is a MusicXML file with at least one part that contains notes, then <a href="/">open it again</a>.</p>
         {% endif %}
         {% for segment in music_segments %}
-        <section class="group current" id="group-{{ segment.start_bar }}">
+        <section class="group" id="group-{{ segment.start_bar }}">
             <h2>{{ segment.label }}</h2>
             <div class="body" id="group-{{ segment.start_bar }}-body">
             {% for bar in segment.bars %}
@@ -281,7 +278,7 @@
                         <div class="part">
                             {% if part.label %}<h4 class="label">{{ part.label }}</h4>{% endif %}
                             {% for signature in part.bar.signatures %}<p class="change">{{ signature }}</p>{% endfor %}
-                            {% if part.bar.repeat_note %}<p class="same">{{ part.bar.repeat_note }}</p>{% endif %}
+                            {% if part.bar.repeat_note %}<p class="same simile">{{ part.bar.repeat_note }}</p>{% endif %}
                             {% if part.bar.repeat_detail %}<p class="change">{{ part.bar.repeat_detail }}</p>{% endif %}
                             {% if part.bar.whole_bar_rest %}
                             <ul class="beats"><li class="unlabelled"><span class="notes">{{ part.bar.rest_text }}</span></li></ul>

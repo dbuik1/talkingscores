@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Change log - Talking Scores{% endblock %}
 {% block meta-description %}What has changed in Talking Scores, newest first.{% endblock %}
@@ -23,7 +24,8 @@
     </details>
 </div>
 
-<div class="changelog-years">
+<p class="expand-all-row"><button class="btn" type="button" data-expand-all="#changelog-years" hidden>Open all</button></p>
+<div class="changelog-years" id="changelog-years">
     <details class="year latest" id="changes-2026-11" open>
         <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>November 2026</h2></summary>
         <div class="month-body">
@@ -395,3 +397,7 @@
     </details>
 </div>
 {% endblock content %}
+
+{% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
+{% endblock %}

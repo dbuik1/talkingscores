@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Options - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
@@ -51,9 +52,9 @@
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
-
-        <div class="sections">
-        <details class="section" name="option-details">
+        <p class="expand-all-row"><button class="btn" type="button" data-expand-all="#option-sections" hidden>Open all</button></p>
+        <div class="sections" id="option-sections">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Rhythm and pitch</span><span class="current" data-summary="rhythm_description pitch_description"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="rhythm_description">Rhythm names</label>
@@ -94,7 +95,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Octaves and accidentals</span><span class="current" data-summary="octave_description accidental_style"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="octave_description">Octaves</label>
@@ -130,7 +131,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">What is said</span><span class="current" data-summary="said"></span></summary>
             <div class="section-body">
                 <fieldset class="field">
@@ -160,7 +161,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Chords and voices</span><span class="current" data-summary="chord_symbol_reading"></span></summary>
             <div class="section-body">
                 <label class="check"><input type="checkbox" name="chk_separate_voices" value="checked" data-any-style checked>Each voice on its own line</label>
@@ -174,7 +175,7 @@
                 <label class="check"><input type="checkbox" name="chk_chord_symbol_line" value="checked" data-any-style checked>Chord symbols on their own line</label>
             </div>
         </details>
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Fingering</span><span class="current" data-summary="fingering"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="fingering">Say fingering</label>
@@ -196,7 +197,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details"{% if instruments_invalid %} open{% endif %}>
+        <details class="section"{% if instruments_invalid %} open{% endif %}>
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Parts and playback</span><span class="current" data-summary="instruments"></span></summary>
             <div class="section-body">
                 <fieldset class="field" aria-describedby="parts-help">
@@ -220,7 +221,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Colour the words</span><span class="current" data-summary="colour"></span></summary>
             <div class="section-body">
                 <label class="check"><input type="checkbox" name="chk_colourWords" id="colour_words" value="checked" data-any-style>Colour the words</label>
@@ -276,7 +277,7 @@
             </div>
         </details>
 
-        <details class="section" name="option-details">
+        <details class="section">
             <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Groups</span><span class="current" data-summary="bars_at_a_time beat_division"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="bars_at_a_time">Bars per group</label>
@@ -327,6 +328,7 @@
 {% endblock content %}
 
 {% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
 <script>
 // The bar's height changes with the text size and the window width, so
 // --submit-bar follows the drawn bar and focus always scrolls clear of it.

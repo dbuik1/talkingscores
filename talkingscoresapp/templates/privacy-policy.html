@@ -1,4 +1,5 @@
 {% extends "base_site.html" %}
+{% load static %}
 
 {% block title %}Privacy policy - Talking Scores{% endblock %}
 {% block meta-description %}What happens to a score file opened on this site, what is stored in the browser, and which cookies are set.{% endblock %}
@@ -10,7 +11,8 @@
     <p class="lead">A score file opened here is kept with its talking score until it is deleted by hand. To have a file deleted, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link. A talking score appears in Find a score only when its owner lists it.</p>
 </div>
 
-<div class="disclosures">
+<p class="expand-all-row"><button class="btn" type="button" data-expand-all="#privacy-sections" hidden>Open all</button></p>
+<div class="disclosures" id="privacy-sections">
     <details open>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Score files</h2></summary>
         <div class="disclosure-body prose">
@@ -56,3 +58,7 @@
     </details>
 </div>
 {% endblock content %}
+
+{% block javascript %}
+<script src="{% static 'js/expand-all.js' %}" defer></script>
+{% endblock %}

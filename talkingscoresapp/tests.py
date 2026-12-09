@@ -259,6 +259,10 @@ class BasicFunctionalityTests(TestCase):
         for cookie in ("csrftoken", "messages"):
             self.assertIn(cookie, content)
         self.assertNotIn("Google Analytics", content)
+        # Five sections fold away, so one key opens or closes them all.
+        self.assertIn('data-expand-all="#privacy-sections"', content)
+        self.assertIn('id="privacy-sections"', content)
+        self.assertIn("js/expand-all.js", content)
 
     def test_no_page_claims_an_analytics_cookie_that_is_never_set(self):
         """Nothing on the site loads analytics, so no cookie of that name exists."""
@@ -2291,6 +2295,14 @@ class ReaderPageTests(TestCase):
         self.assertIn('<div class="bar" id="bar-1" data-bar="1"', html)
         self.assertIn("<small>Bar</small> 1</h3>", html)
         self.assertNotIn("group-toggle", html)           # the script builds the group buttons
+        # Open all sits above the groups, hidden until the script wires it.
+        self.assertIn('id="open-all-groups" aria-controls="score" aria-expanded="false" hidden>Open all</button>', html)
+        self.assertLess(html.index('id="open-all-groups"'), html.index('id="score"'))
+        # Play this group is the one primary key; no keyboard drawing is left in the header.
+        self.assertIn('class="btn primary" type="button" id="play-group"', html)
+        self.assertIn('class="btn" type="button" id="read-aloud"', html)
+        self.assertNotIn("keystrip", html)
+        self.assertNotIn("brand-mark", html)
         self.assertIn('href="/score_options/x/y.musicxml"', html)
         self.assertIn('src="/static/js/player.js" defer', html)
         self.assertIn("Metronome click", html)
@@ -3998,20 +4010,26 @@ class HomepageExampleTests(TestCase):
                             self.assertEqual(note["name"], f"{match.group(5)}{octave}", bar["text"])
             self.assertIsNone(next(notes, None), part["name"])
 
-    def test_the_homepage_draws_the_notes_out_of_the_reading_order(self):
+    def test_the_homepage_example_reads_one_sentence_a_bar(self):
         import re
         content = self.client.get(reverse("index")).content.decode("utf-8")
         example = self.homepage_example.example()
-        # Each bar's words are one sentence in one element, and the drawing beside them is hidden.
-        sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words">(.*?)</p>', content)]
+        # Each bar's words are one sentence in one element.
+        sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words(?: simile)?">(.*?)</p>', content)]
         self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
-        self.assertEqual(len(re.findall(r'class="beat-strip(?: repeat)?" aria-hidden="true"', content)), 4)
-        self.assertIn('class="keys-row" aria-hidden="true"', content)
-        self.assertIn('class="mk white middle-c" data-midi="60"', content)
+        # Each bar opens on a barline; the simile sign is drawn only before a repeated rhythm.
+        self.assertEqual(content.count('class="example-bar bar-frame"'), 4)
+        self.assertEqual(content.count('class="bar-words simile"'),
+                         sum("Same rhythm as" in bar["text"] for part in example["parts"] for bar in part["bars"]))
+        self.assertIn("Same rhythm as bar 1", content)
+        # The rhythm drawings and the keyboard are gone.
+        for retired in ('class="beat-strip', 'class="keys-row"', 'class="mk ', 'class="keystrip"'):
+            self.assertNotIn(retired, content)
         self.assertIn('data-bpm="132', content)
-        # The slur over the right hand's bar 2 runs from its first beat to the end of beat 2.
-        self.assertIn('class="slur"', content)
-        self.assertIn('style="left:0.0%;width:50.0%"><path', content)
+        # The references open together from one key that script reveals.
+        self.assertIn('data-expand-all="#home-references" hidden>Open all</button>', content)
+        self.assertIn('id="home-references"', content)
+        self.assertIn('js/expand-all.js', content)
         # Without script the clip can still be downloaded.
         self.assertIn('id="example-download"', content)
         # The play key and its status line come before the bars it plays.

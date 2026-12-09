@@ -34,23 +34,16 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to the main content</a>
-<header class="fallboard">
-    <div class="fallboard-bar">
-        <div class="fallboard-inner">
-            <a class="brand" href="{% url 'index' %}">
-                <svg class="brand-mark" viewBox="0 0 34 30" width="34" height="30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg>
-                <span>Talking Scores</span><span class="visually-hidden">, home page</span>
-            </a>
-            <nav aria-label="Site">
-                {% url 'find-a-score' as find_url %}{% url 'midi-player' as midi_url %}{% url 'change-log' as log_url %}
-                <a href="{{ find_url }}"{% if request.path == find_url %} aria-current="page"{% endif %}>Find a score</a>
-                <a href="{{ midi_url }}"{% if request.path == midi_url %} aria-current="page"{% endif %}>MIDI player</a>
-                <a href="{{ log_url }}"{% if request.path == log_url %} aria-current="page"{% endif %}>Change log</a>
-            </nav>
-        </div>
+<header class="site-head">
+    <div class="site-head-inner">
+        <a class="brand" href="{% url 'index' %}">Talking Scores<span class="visually-hidden">, home page</span></a>
+        <nav aria-label="Site">
+            {% url 'find-a-score' as find_url %}{% url 'midi-player' as midi_url %}{% url 'change-log' as log_url %}
+            <a href="{{ find_url }}"{% if request.path == find_url %} aria-current="page"{% endif %}>Find a score</a>
+            <a href="{{ midi_url }}"{% if request.path == midi_url %} aria-current="page"{% endif %}>MIDI player</a>
+            <a href="{{ log_url }}"{% if request.path == log_url %} aria-current="page"{% endif %}>Change log</a>
+        </nav>
     </div>
-    <!-- The 88 keys of a piano at 24px a white key, middle C marked; drawn, not read. -->
-    <div class="keystrip" aria-hidden="true"><svg class="keystrip-keys" viewBox="0 0 1248 30" width="1248" height="30" focusable="false"><defs><pattern id="keystrip-octave" width="168" height="30" patternUnits="userSpaceOnUse" patternTransform="translate(-120 0)"><rect class="ks-natural" width="168" height="30"/><rect class="ks-line" x="0" width="1" height="30"/><rect class="ks-line" x="24" width="1" height="30"/><rect class="ks-line" x="48" width="1" height="30"/><rect class="ks-line" x="72" width="1" height="30"/><rect class="ks-line" x="96" width="1" height="30"/><rect class="ks-line" x="120" width="1" height="30"/><rect class="ks-line" x="144" width="1" height="30"/><path class="ks-sharp" d="M15.3 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M42.7 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M87 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M113 0h14v16q0 2-2 2h-10q-2 0-2-2z"/><path class="ks-sharp" d="M139 0h14v16q0 2-2 2h-10q-2 0-2-2z"/></pattern></defs><rect width="1248" height="30" fill="url(#keystrip-octave)"/><rect class="ks-natural" x="1225" width="23" height="30"/><circle class="ks-mark" cx="564" cy="23" r="3"/></svg></div>
 </header>
 <div class="wrap">
     {% block site_messages %}{% if messages %}
