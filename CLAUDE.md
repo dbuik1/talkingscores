@@ -3,15 +3,19 @@
 A Django site that turns a MusicXML score into a talking score: bars written
 out as words, with playback of any range of bars in the browser. The interface
 copy lives in `lib/talkingscore.html` (the talking score page),
-`talkingscoresapp/templates/*.html` (every other page) and the quoted strings
-in `talkingscoresapp/static/js/*.js` (status lines and announcements).
+`talkingscoresapp/templates/*.html` (every other page, with their inline
+scripts), the quoted strings in `talkingscoresapp/static/js/*.js` (status lines
+and announcements), and the reader strings in `talkingscoresapp/reading.py`,
+`library.py`, `sharing.py`, `openscore.py` and `share_words.py` (reading status
+lines, homepage examples, collection names, short-link words).
 
 ## Copy rules
 
 Every string a reader sees, and every code comment, follows the
-`user-facing-copy-guard` skill. Load that skill before writing or editing any
-label, hint, error, status line, announcement, README section for readers, or
-comment. Name it in the `skills:` field of any subagent that writes copy.
+`user-facing-copy-guard` skill in `.claude/skills/`. Load that skill before
+writing or editing any label, hint, error, status line, announcement, README
+section for readers, or comment. Name it in the `skills:` field of any
+subagent that writes copy.
 
 The rules that matter most here, each with the shape to use instead:
 
@@ -54,10 +58,13 @@ The rules that matter most here, each with the shape to use instead:
 
 ## Enforcement
 
-`scripts/check_copy.py` scans the templates, scripts and comments for the
-tells above. It runs on every edit through the hook in `.claude/settings.json`,
-as `UserFacingCopyTests` in the Django suite, and in the GitHub Actions workflow
-in `.github/workflows/tests.yml` on every pull request, so a leak fails the build.
+`scripts/check_copy.py` scans the templates (text, inline scripts, and the
+`aria-label`, `alt`, `title` and `placeholder` attributes), scripts, the Python
+modules above and every comment for the tells above, and for the termbase's
+"Never" words that have no everyday sense on this site. It runs on every edit
+through the hook in `.claude/settings.json`, as `UserFacingCopyTests` in the
+Django suite, and in the GitHub Actions workflow in `.github/workflows/tests.yml`
+on every pull request, so a leak fails the build.
 Run it alone with:
 
 ```
@@ -74,3 +81,5 @@ exceptions, unless the pattern is plainly wrong for a site about music.
 - No dead ends: a finished flow names the next action.
 - Direct completion: no tray, queue or triage list unless proposed first.
 - Tests are run by a verifier subagent, not in the main conversation.
+
+Codebase audit report: https://claude.ai/artifact/GfQWNU3mpP2uLNQZiUCwsy

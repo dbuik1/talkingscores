@@ -7,7 +7,7 @@ import re
 import struct
 import tempfile
 
-from music21 import duration, note, repeat, stream, tempo
+from music21 import duration, instrument, note, percussion, repeat, stream, tempo
 
 from pathvalidate import sanitize_filename
 
@@ -49,7 +49,7 @@ def prune_midi_files(folder, keep=None):
 # Part of every MIDI file name. A file already written under an older number was
 # made by code that sounded different, so it is never served again and the
 # cleanup command removes it.
-MIDI_FORMAT = 2
+MIDI_FORMAT = 3
 # Every range a reader plays is written once and kept, so a score's folder holds
 # at most this many; the least recently played go first and are written again
 # if asked for.
@@ -160,6 +160,7 @@ class MidiHandler:
         segment.toSoundingPitch(inPlace=True)
         for part in segment.parts:
             shape_grace_notes(part)
+            choose_midi_program(part)
         self.insert_tempos(segment, offset, tempo_source)
         os.makedirs(os.path.dirname(path), exist_ok=True)
         # Two requests can ask for the same range at once, so each writes its own
@@ -272,6 +273,37 @@ class MidiHandler:
             # range would shorten it. Repeating the closing speed on the final barline
             # puts the end of the range in the file without changing how it sounds.
             segment.insert(length, tempo.MetronomeMark(number=last.number, referent=last.referent))
+
+
+def choose_midi_program(part):
+    """Give each instrument in the part without a MIDI program the one its names point to.
+
+    A MusicXML part that names its instrument but gives no midi-program reaches
+    the MIDI writer with no program, and the file then plays it on a piano. The
+    sound id (such as strings.violin) is tried first, then the instrument name,
+    then the part name; when none of them names a known instrument the program
+    stays empty and the part plays on a piano as before. A part of unpitched
+    notes is left alone, since its empty program is what sends it to the
+    percussion channel.
+    """
+    if part.recurse().getElementsByClass((note.Unpitched, percussion.PercussionChord)):
+        return
+    for found in part.recurse().getElementsByClass(instrument.Instrument):
+        if found.midiProgram is not None or isinstance(found, instrument.UnpitchedPercussion):
+            continue
+        sound = getattr(found, "instrumentSound", None)
+        names = [sound.replace(".", " ") if sound else None,
+                 found.instrumentName, found.partName, part.partName]
+        for name in names:
+            if not name:
+                continue
+            try:
+                match = instrument.fromString(name)
+            except instrument.InstrumentException:
+                continue
+            if match.midiProgram is not None and not isinstance(match, instrument.UnpitchedPercussion):
+                found.midiProgram = match.midiProgram
+                break
 
 
 def remove_repeat_marks(measure):

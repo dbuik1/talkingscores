@@ -24,6 +24,9 @@
     var playing = false;
     var timer = null;
     var dragging = false;
+    // True from the first press of Play until the sounds are ready, so a second
+    // press in that time does not start the file twice.
+    var starting = false;
 
     function say(text) {
         status.textContent = text;
@@ -51,15 +54,22 @@
         return parts.join(" ");
     }
 
+    function moveSlider(now) {
+        position.value = String(Math.floor(now));
+        position.setAttribute("aria-valuetext", spokenLength(now) + " of " + spokenLength(sequencer.duration));
+    }
+
     function showPosition() {
         if (!sequencer || !loaded) {
             return;
         }
         var now = Math.min(sequencer.currentTime, sequencer.duration);
-        if (!dragging) {
-            position.value = String(Math.floor(now));
+        // A screen reader speaks every change to a focused slider, so while it
+        // has focus during playback it moves only when the reader moves it.
+        var held = playing && document.activeElement === position;
+        if (!dragging && !held) {
+            moveSlider(now);
         }
-        position.setAttribute("aria-valuetext", spokenLength(now) + " of " + spokenLength(sequencer.duration));
         nameLine.textContent = song.name + ", " + minutesAndSeconds(now) + " of " + minutesAndSeconds(sequencer.duration);
     }
 
@@ -69,6 +79,12 @@
         window.clearInterval(timer);
         timer = now ? window.setInterval(showPosition, 500) : null;
         showPosition();
+    }
+
+    function unsupported() {
+        var error = new Error("no audio");
+        error.unsupported = true;
+        return error;
     }
 
     function looksLikeMidi(buffer) {
@@ -84,11 +100,26 @@
         }
         var Context = window.AudioContext || window.webkitAudioContext;
         if (!Context || !window.SpessaSynth || !sounds) {
-            return Promise.reject(new Error("no audio"));
+            return Promise.reject(unsupported());
         }
-        context = new Context();
+        // One context for the page: browsers allow only a few, and a failed load
+        // that is tried again reuses it.
+        if (!context) {
+            context = new Context();
+            // iOS Safari releases the audio only inside the press itself, before
+            // the sounds have arrived.
+            context.resume();
+            context.onstatechange = function () {
+                if (playing && context.state !== "running") {
+                    sequencer.pause();
+                    setPlaying(false);
+                    say("Playback stopped by the device. Press Play to continue.");
+                }
+            };
+        }
         if (!context.audioWorklet) {
-            return Promise.reject(new Error("no audio worklet"));
+            closeContext();
+            return Promise.reject(unsupported());
         }
         say("Loading the instrument sounds.");
         loading = Promise.all([
@@ -122,13 +153,34 @@
                 }
                 setPlaying(false);
                 sequencer.currentTime = 0;
-                say("Finished. Press Play to hear it again.");
+                say("Finished playing " + song.name + ". Press Play to start again, or choose another file.");
+            });
+            sequencer.eventHandler.addEvent("midiError", "midi-player", function () {
+                if (sequencer && playing) {
+                    sequencer.pause();
+                }
+                setPlaying(false);
+                loaded = false;
+                if (song) {
+                    song.broken = true;
+                    say(song.name + " could not be played. Choose another MIDI file.");
+                }
             });
         }).catch(function (error) {
             loading = null;
+            synth = null;
+            sequencer = null;
+            closeContext();
             throw error;
         });
         return loading;
+    }
+
+    function closeContext() {
+        if (context && context.close) {
+            context.close().catch(function () {});
+        }
+        context = null;
     }
 
     function loadSong() {
@@ -138,40 +190,55 @@
     }
 
     function start() {
-        context.resume();
         sequencer.play();
         setPlaying(true);
         say("Playing " + song.name + ".");
     }
 
     playButton.addEventListener("click", function () {
-        if (!song) {
+        if (!song || starting) {
+            return;
+        }
+        if (song.broken) {
+            say(song.name + " could not be played. Choose another MIDI file.");
             return;
         }
         if (playing) {
             sequencer.pause();
             setPlaying(false);
-            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to continue.");
             return;
         }
+        if (context) {
+            // Called within the press, where every browser lets the audio start.
+            context.resume();
+        }
+        starting = true;
         ready().then(function () {
+            starting = false;
             if (!loaded && song.fresh) {
                 song.fresh = false;
                 loadSong();
             }
             start();
-        }, function () {
-            say("This browser cannot play the file. Try a current version of Chrome, Edge, Firefox or Safari.");
+        }, function (error) {
+            starting = false;
+            if (error && error.unsupported) {
+                say("This browser cannot play the file. Try a current version of Chrome, Edge, Firefox or Safari.");
+            } else {
+                say("The instrument sounds did not load. Check your connection and press Play again.");
+            }
         });
     });
 
     restartButton.addEventListener("click", function () {
         if (!sequencer || !loaded) {
+            say("Already at the start. Press Play.");
             return;
         }
         sequencer.currentTime = 0;
         showPosition();
-        say(playing ? "Playing from the start." : "Back at the start. Press Play to begin.");
+        say(playing ? "Playing from the start." : "Back at the start.");
     });
 
     speed.addEventListener("change", function () {
@@ -190,8 +257,20 @@
         if (sequencer && loaded) {
             sequencer.currentTime = Number(position.value);
             showPosition();
+        } else {
+            position.value = "0";
+            say("Press Play before choosing a position.");
         }
     });
+    // The slider holds still while focused during playback, so a key that moves
+    // it first catches it up to the music and then moves on from there.
+    position.addEventListener("keydown", function (event) {
+        var moves = ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "PageUp", "PageDown"];
+        if (playing && loaded && moves.indexOf(event.key) !== -1) {
+            moveSlider(Math.min(sequencer.currentTime, sequencer.duration));
+        }
+    });
+    position.addEventListener("focus", showPosition);
 
     function choose(file) {
         if (!file) {
@@ -201,7 +280,7 @@
         reader.onload = function () {
             if (!looksLikeMidi(reader.result)) {
                 controls.hidden = !song;
-                fileProblem(file.name + " could not be read as a MIDI file. Choose a different file.");
+                fileProblem(file.name + " is not a MIDI file. Choose a file ending in .mid or .midi.");
                 return;
             }
             fileProblem("");
@@ -213,6 +292,7 @@
             loaded = false;
             position.value = "0";
             position.max = "0";
+            position.setAttribute("aria-valuetext", "Start");
             nameLine.textContent = song.name;
             controls.hidden = false;
             if (sequencer) {
@@ -238,8 +318,10 @@
         problem.textContent = text;
         if (text) {
             input.setAttribute("aria-invalid", "true");
+            input.setAttribute("aria-describedby", "midi-file-hint midi-file-error");
         } else {
             input.removeAttribute("aria-invalid");
+            input.setAttribute("aria-describedby", "midi-file-hint");
         }
     }
 

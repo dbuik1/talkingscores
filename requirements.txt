@@ -1,8 +1,7 @@
-Django>=4.2.6
+Django>=6.1,<6.2
 Jinja2==3.1.6
 music21==9.1.0
 requests==2.32.5
 pathvalidate==3.2.0
-chardet==5.2.0
 gunicorn==26.0.0
 whitenoise>=6.6,<7

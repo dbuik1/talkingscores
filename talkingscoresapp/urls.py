@@ -24,6 +24,7 @@ urlpatterns = [
     path('library/<slug:entry_id>/musicxml', views.library_musicxml, name='library-musicxml'),
     path('s/<str:name>', views.shared_score, name='shared-score'),
     path('s/<str:name>/listing', views.score_listing, name='score-listing'),
+    path('s/<str:name>/edit/<str:token>', views.editing_link, name='editing-link'),
     path('s/<str:name>/listing.json', views.score_listing_status, name='score-listing-status'),
     path('midi-player', views.midi_player, name='midi-player'),
     path('change-log', views.change_log, name='change-log'),
@@ -40,7 +41,8 @@ urlpatterns = [
     path('download/html/<scoreid:id>/<filename>', views.download_html, name='download-html'),
     path('download/text/<scoreid:id>/<filename>', views.download_text, name='download-text'),
     path('download/braille/<scoreid:id>/<filename>', views.download_braille, name='download-braille'),
+    path('download/braille-music/<scoreid:id>/<filename>', views.download_braille_music, name='download-braille-music'),
     path('midis/<scoreid:id>/<filename>', views.midi, name='midi'),
-    path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain"), ),
-    path("sitemap.xml", TemplateView.as_view(template_name="sitemap.xml", content_type="text/xml"), ),
+    path("robots.txt", TemplateView.as_view(template_name="robots.txt", content_type="text/plain"), name="robots"),
+    path("sitemap.xml", TemplateView.as_view(template_name="sitemap.xml", content_type="text/xml"), name="sitemap"),
 ]

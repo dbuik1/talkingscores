@@ -13,5 +13,6 @@ class Command(BaseCommand):
             score = store_library_entry(example)
             if score.state() == TSScoreState.AWAITING_OPTIONS:
                 write_options(score, default_options(score.info()))
-            score.html(raise_errors=True)
+            # Rewritten every time, so the examples follow the code that is deployed.
+            score.html(force_refresh=True, raise_errors=True)
             self.stdout.write(f"Created {example['title']}")

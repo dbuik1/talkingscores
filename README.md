@@ -14,17 +14,17 @@ copyright 2019 Ben Timms, and the changes in this version are copyright
 
 ## Prerequisites
 
-1. A working Python 3 installation.
-1. On Windows, Python 3.12 is recommended for this project:
+1. Python 3.13, the version named in `.python-version` and the one the tests
+   run on in CI. On Windows:
    ```
-   py -3.12 --version
+   py -3.13 --version
    ```
 
 ## Installation
 
 1. Create a virtual environment for the python requirements
    ```powershell
-   py -3.12 -m venv venv
+   py -3.13 -m venv venv
    ```
 1. Install the required python modules
    ```powershell
@@ -37,6 +37,12 @@ copyright 2019 Ben Timms, and the changes in this version are copyright
 1. Ensure the virtual environment is active.
    ```powershell
    .\venv\Scripts\Activate.ps1
+   ```
+1. Turn debug on for this shell. With it off the server refuses to start
+   without `DJANGO_SECRET_KEY`, and once a key is set it redirects every
+   request to HTTPS, which `runserver` does not serve.
+   ```powershell
+   $env:DJANGO_DEBUG = "true"
    ```
 1. Run the local Django server.
    ```powershell
@@ -87,12 +93,14 @@ Quartets repositories on GitHub, with a raw file URL the site fetches when a
 reader opens one. Rebuild it after OpenScore adds scores:
 
 ```bash
+python3 -m pip install pyyaml
 git clone --filter=blob:none https://github.com/OpenScore/Lieder.git
 git clone --filter=blob:none --no-checkout https://github.com/OpenScore/StringQuartets.git
 python3 scripts/build_openscore_index.py --lieder Lieder --string-quartets StringQuartets
 ```
 
-Commit the resulting `openscore.json`.
+The script reads OpenScore's YAML metadata, so it needs PyYAML, which the site
+itself does not. Commit the resulting `openscore.json`.
 
 ## Built-in library
 
@@ -138,7 +146,7 @@ name, which can then name a new upload.
 
 ## Listing a talking score
 
-Every opened score starts private: only people with its short link can open
+Every talking score starts private: only people with its short link can open
 it. `/s/<name>/listing` lets the browser that opened the file list it in Find a
 score, under "Shared by readers", or make it private again. That browser is
 known by a signed cookie, `talkingscores_owned`, holding the codes of the last
@@ -176,11 +184,22 @@ node --test talkingscoresapp/static/js/tests/*.test.mjs
 The player sounds the notes with sampled instruments: the spessasynth_lib
 synthesizer, vendored under `talkingscoresapp/static/js/vendor/`, playing the
 GeneralUser GS sound bank in `talkingscoresapp/static/sound/`. Both are served
-from this site, and their licences sit beside them. To take a newer release of
-the synthesizer:
+from this site, and their licences sit beside them. Each run is written as a
+MIDI file in the browser and played by the synthesizer's own sequencer, so
+Stop, speed, parts, balance and the metronome click act on the notes still to
+come. The talking score page fetches only the instruments a score uses, from
+one file per General MIDI sound in `talkingscoresapp/static/sound/presets/`;
+the MIDI player page loads the whole bank. To take a newer release of the
+synthesizer:
 
 ```
 scripts/build_synth.sh
+```
+
+To write the per-instrument files again after changing the bank:
+
+```
+scripts/split_sound_bank.sh
 ```
 
 The words a reader sees, and the code comments, are checked for wording that
@@ -198,6 +217,21 @@ $env:DJANGO_SECRET_KEY = "replace-this"
 $env:DJANGO_DEBUG = "false"
 $env:DJANGO_ALLOWED_HOSTS = "www.example.com,127.0.0.1"
 ```
+
+Every setting the site reads from the environment:
+
+| Setting | What it holds | Default |
+| --- | --- | --- |
+| `DJANGO_DEBUG` | `1`, `true` or `yes` turns debug on: tracebacks, a built-in secret key, no HTTPS redirect | off |
+| `DJANGO_SECRET_KEY` | A long random value; required with debug off | none, so the server refuses to start |
+| `DJANGO_ALLOWED_HOSTS` | Host names, comma-separated, added to the built-in list in `settings.py` | none added |
+| `DJANGO_CSRF_TRUSTED_ORIGINS` | Origins such as `https://www.example.com`, comma-separated, added to the built-in list | none added |
+| `DJANGO_SECURE_HSTS_SECONDS` | How long browsers keep to HTTPS for the site after a visit | `31536000` with debug off, `0` with it on |
+| `DJANGO_MEDIA_ROOT` | Where uploads, talking scores, MIDI files and short links are kept | `RAILWAY_VOLUME_MOUNT_PATH` if set, otherwise `media/` |
+| `DJANGO_NATURAL_VOICES` | `true` offers the natural voices on the reading page, which load their code from jsDelivr and the voice model from Hugging Face | off |
+| `DJANGO_SCORE_GENERATION_CONCURRENCY` | Talking scores written at once in each server process | `2` |
+| `DJANGO_CLEANUP_EVERY_HOURS` | Hours between runs of `cleanup_media` and `cleanup_midi`; `0` turns them off | `24`, or `0` with debug on |
+| `DJANGO_SCORE_READER_*` | The PDF and photo reader, in the next section | off |
 
 ### Reading PDFs and photos
 
@@ -237,7 +271,7 @@ If you deploy this repo on Railway:
 3. Attach a volume to the service, mounted at `/data`. The container's own disk is emptied on every deploy and restart, and with it every uploaded file, talking score, MIDI file and short link. With a volume attached, the app stores them on it: it reads the `RAILWAY_VOLUME_MOUNT_PATH` variable Railway sets, or `DJANGO_MEDIA_ROOT` if you set one. A talking score with its file and MIDI takes 100 to 400 KB, so the Hobby plan's 5 GB volume holds tens of thousands of scores.
 4. Let Railway use the `Procfile` in the repo root, which collects static assets, applies migrations, and starts Gunicorn:
    ```text
-   python manage.py collectstatic --noinput && python manage.py migrate && gunicorn talkingscores.wsgi:application --bind 0.0.0.0:$PORT
+   python manage.py collectstatic --noinput && python manage.py migrate && gunicorn talkingscores.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --threads 4 --timeout 120 --graceful-timeout 30
    ```
 5. Static files are served by WhiteNoise, so Railway does not need a separate static-file service.
 6. Optional: `DJANGO_SCORE_GENERATION_CONCURRENCY` sets how many talking scores each server process writes at once (default `2`; a large score takes a few hundred MB while it is written). `DJANGO_CLEANUP_EVERY_HOURS` sets how often old files are removed (default `24`).
@@ -253,6 +287,7 @@ python3 -m venv venv
 source venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
+export DJANGO_DEBUG=1
 python ./manage.py runserver
 ```
 

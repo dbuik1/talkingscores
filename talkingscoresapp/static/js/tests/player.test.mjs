@@ -277,6 +277,8 @@ function stubWindow(buffer, requested) {
     scope.window.AudioContext = stubAudioContext();
     scope.window.setInterval = () => 1;
     scope.window.clearInterval = () => {};
+    scope.window.setTimeout = setTimeout;
+    scope.window.clearTimeout = clearTimeout;
     globalThis.fetch = (url) => {
         requested.push(url);
         return Promise.resolve({ ok: true, arrayBuffer: () => Promise.resolve(buffer) });
@@ -325,9 +327,11 @@ test("the whole-score control loads and plays every bar of the score, with its r
     player.groupChanged({ start: 1, end: 2 });
     controls.playAll.fire("click");
     assert.deepEqual(requested, ["/midis/x/y.musicxml?start=1&end=8&repeats=1"]);
+    assert.equal(controls.status.textContent, "Loading the whole score.");
     await settle();
     assert.equal(controls.status.textContent, "Playing the whole score.");
-    assert.ok(controls.announcements.includes("Loading the whole score."));
+    // A file that arrives at once is announced only as playing.
+    assert.deepEqual(controls.announcements, ["Playing the whole score."]);
 });
 
 test("moving to another group while the whole score plays leaves it playing", async () => {
@@ -369,6 +373,75 @@ test("stopping while the whole score plays names the open group, not the whole s
     await settle();
     controls.stop.fire("click");
     assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+});
+
+// Each request waits until the test answers it, so a late answer can be tried.
+function stubWindowByHand(buffer) {
+    stubWindow(buffer, []);
+    const waiting = [];
+    globalThis.fetch = (url) => new Promise((resolve, reject) => {
+        waiting.push({
+            url,
+            answer: () => resolve({ ok: true, arrayBuffer: () => Promise.resolve(buffer) }),
+            fail: () => reject(new TypeError("network"))
+        });
+    });
+    return waiting;
+}
+
+test("a load answered after another range was chosen does not start the first", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    controls.playAll.fire("click");
+    waiting[1].answer();
+    await settle();
+    assert.equal(controls.status.textContent, "Playing the whole score.");
+    waiting[0].answer();
+    await settle();
+    assert.equal(controls.status.textContent, "Playing the whole score.");
+    assert.deepEqual(controls.announcements, ["Playing the whole score."]);
+});
+
+test("a load that fails after the reader stopped says nothing", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    controls.play.fire("click");
+    assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+    waiting[0].fail();
+    await settle();
+    assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+});
+
+test("a lost load names the button to press again", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.playAll.fire("click");
+    waiting[0].fail();
+    await settle();
+    assert.equal(controls.status.textContent,
+        "The audio for the whole score did not arrive. Check your connection and press Play the whole score again.");
+});
+
+test("a slow load is announced once while the reader waits", async () => {
+    const waiting = stubWindowByHand(wholeScoreBuffer);
+    const controls = playerControls();
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    assert.equal(controls.status.textContent, "Loading bars 1 to 2.");
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    assert.deepEqual(controls.announcements, ["Loading bars 1 to 2."]);
+    waiting[0].answer();
+    await settle();
+    assert.deepEqual(controls.announcements, ["Loading bars 1 to 2.", "Playing bars 1 to 2."]);
 });
 
 test("a bar's start in crotchets lands on the file's own clock", () => {
@@ -433,4 +506,38 @@ test("past fifteen parts a channel is shared with the same instrument", () => {
     assert.equal(new Set(given.slice(0, 15)).size, 15);
     assert.ok(!given.includes(9));
     assert.equal(given[15], given[3]);
+});
+
+test("a run written for the sequencer reads back with its notes and instruments", () => {
+    const { writeMidi, presetsFor } = scope.window.TalkingScoresPlayer.reading;
+    const music = {
+        parts: [[{ start: 0, end: 0.5, note: 67, velocity: 80 }, { start: 0.5, end: 1, note: 67, velocity: 80 }],
+            [{ start: 0.25, end: 1.5, note: 38, velocity: 100, percussion: true }]],
+        channels: [{ number: 0, program: 40 }, { number: 9, program: 0 }],
+        clicks: [{ start: 0, strong: true }, { start: 1, strong: false }],
+        duration: 2
+    };
+    const channels = assignChannels(music.channels, [15]);
+    assert.deepEqual(channels, [0, 9]);
+    const read = parseMidi(writeMidi(music, channels));
+    const notes = read.tracks[0].filter(e => e.kind === "on");
+    assert.deepEqual(notes.map(e => [e.channel, e.note]), [[0, 67], [15, 76], [9, 38], [0, 67], [15, 77]]);
+    assert.deepEqual(read.tracks[0].filter(e => e.kind === "program").map(e => [e.channel, e.program]), [[15, 0], [0, 40]]);
+    // The same pitch struck again stops before it starts, so the second note is not cut short.
+    const atHalf = read.tracks[0].filter(e => e.ticks === 960 && e.channel === 0).map(e => e.kind);
+    assert.deepEqual(atHalf, ["off", "on"]);
+    assert.deepEqual(presetsFor(music, channels, false).sort(), ["0:40", "128:0"]);
+    assert.deepEqual(presetsFor({ channels: [{ number: 0, program: 73 }] }, [0], false), ["0:73"]);
+    assert.deepEqual(presetsFor({ channels: [{ number: 0, program: 73 }] }, [0], true).sort(), ["0:73", "128:0"]);
+});
+
+test("a channel kept for the metronome click is given to no part", () => {
+    const written = [];
+    for (let index = 0; index < 16; index++) {
+        written.push({ number: 0, program: index });
+    }
+    const given = assignChannels(written, [15]);
+    assert.ok(!given.includes(15));
+    assert.ok(!given.includes(9));
+    assert.equal(new Set(given).size, 14);
 });
