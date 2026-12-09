@@ -42,8 +42,8 @@
     {% csrf_token %}
     <fieldset class="choices">
         <legend>Listing</legend>
-        <label class="choice"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}> Private: only people with the link can open it</label>
-        <label class="choice"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed: anyone can find it in Find a score</label>
+        <label class="choice"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}><span class="choice-text"><span class="choice-name">Private</span><span class="hint">Only people with the link can open it</span></span></label>
+        <label class="choice"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}><span class="choice-text"><span class="choice-name">Listed</span><span class="hint">Anyone can find it in Find a score</span></span></label>
     </fieldset>
     {% if uploaded %}
     <div class="choice-sub{% if error %} invalid{% endif %}">

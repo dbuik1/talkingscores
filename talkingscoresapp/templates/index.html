@@ -9,17 +9,16 @@
 {% block content %}
 <div class="home">
     <div class="home-intro">
-        <h1>Talking Scores</h1>
+        <h1 id="open-title">Make a talking score</h1>
         <p class="lead">Turn a MusicXML file into a talking score: the music written out bar by bar, with playback.</p>
     </div>
 
     <form id="open" class="open-card" action="{% url 'index' %}" method="post" enctype="multipart/form-data" aria-labelledby="open-title">
         {% csrf_token %}
-        <h2 id="open-title">Make a talking score</h2>
         <div class="open-body">
             {% if upload_errors %}
             <div class="callout error-callout" id="upload-problem" tabindex="-1">
-                <h3 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h3>
+                <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
                 <ul class="error-list">
                     {% for message in messages %}
                     <li>{% if message.extra_tags == "url" %}<a href="#id_url">{{ message }}</a>{% elif message.extra_tags == "filename" %}<a href="#id_filename">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
@@ -206,8 +205,10 @@
     {% endif %}
 
     <section class="more" aria-labelledby="more-title">
-        <h2 id="more-title">More scores and help</h2>
-        <p class="expand-all-row"><button class="btn" type="button" data-expand-all="#home-references" hidden>Open all</button></p>
+        <div class="list-head">
+            <h2 id="more-title">More scores and help</h2>
+            <button class="text-btn" type="button" data-expand-all="#home-references" hidden>Open all</button>
+        </div>
         <div class="references disclosures" id="home-references">
             <details class="reference">
                 <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>What a talking score includes</h3></summary>

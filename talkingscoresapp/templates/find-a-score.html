@@ -39,7 +39,7 @@
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
     {% endif %}
 </p>
-{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" %}{% endif %}
+{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" order=True %}{% elif results and total %}<p class="pager-count">Sorted by composer's last name, then title</p>{% endif %}
 </div>
 <script>
     document.getElementById("search-status").focus();
@@ -49,13 +49,12 @@
 {% endif %}
 
 {% if results %}
-{% if total %}<p class="small muted results-hint">Sorted by composer's last name, then title</p>{% endif %}
 <ol class="contents score-list">
     {% for item in results %}
     <li>
         <div class="result">
             <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted result-meta"><span class="result-about">{% if item.composer %}{{ item.composer }}{% endif %}{% if item.set and item.set != item.title %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title %}, {% endif %}{{ item.collection }}</span>{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span>
+            <span class="small muted result-meta"><span class="result-about">{{ item.composer|default:"" }}{% if item.set and item.set != item.title and item.set|lower not in item.collection|lower %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title and item.set|lower not in item.collection|lower %}, {% endif %}{{ item.collection }}</span>{% if item.download %} <a class="result-download" href="{{ item.download }}" aria-label="Download {{ item.title }} as MusicXML">MusicXML</a>{% endif %}</span>
         </div>
     </li>
     {% endfor %}

@@ -11,7 +11,7 @@ from talkingscoresapp import models as score_models
 from talkingscoresapp import views as views_module
 import requests
 from talkingscoresapp.management.commands import cleanup_media
-from jinja2 import Environment, FileSystemLoader
+from lib.talkingscoreslib import reader_environment
 from unittest.mock import patch, Mock
 from io import StringIO
 import tempfile
@@ -127,6 +127,12 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse('index'))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Talking Scores')
+
+    def test_the_home_page_heading_names_the_task_and_labels_the_form(self):
+        content = self.client.get(reverse('index')).content.decode("utf-8")
+        self.assertIn('<h1 id="open-title">Make a talking score</h1>', content)
+        self.assertIn('aria-labelledby="open-title"', content)
+        self.assertEqual(content.count("Make a talking score</h"), 1)
 
     def test_railway_hosts_are_allowed(self):
         self.assertIn(".up.railway.app", score_settings.ALLOWED_HOSTS)
@@ -594,7 +600,7 @@ class DownloadTests(TestCase):
         self.assertIn("score-bars-1-to-1000.mid", response["Content-Disposition"])
 
     def test_export_template_omits_download_and_midi_controls(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -616,7 +622,7 @@ class DownloadTests(TestCase):
         self.assertIn("/* reader */", html)
         self.assertIn("Print every bar", html)
     def test_export_template_can_inline_css(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -626,7 +632,7 @@ class DownloadTests(TestCase):
         self.assertIn("body { color: red; }", html)
         self.assertNotIn("static/css/score.css", html)
     def test_live_template_uses_static_css_path(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context())
@@ -2246,7 +2252,7 @@ class ReaderPageTests(TestCase):
                             web_path="/midis/x/y.musicxml", options_url="/score_options/x/y.musicxml")
         toolbar = html[html.index('id="toolbar"'):html.index('id="reader-live"')]
         self.assertEqual(re.findall(r'<button[^>]*id="([^"]+)"', toolbar),
-                         ["previous-group", "next-group", "read-aloud", "play-group", "play-whole-score"])
+                         ["previous-group", "next-group", "play-group", "read-aloud", "play-whole-score"])
         self.assertNotIn("<select", toolbar)
         self.assertNotIn("<input", toolbar)
         # The bar box, the group size and the speed sit behind the folded panels.
@@ -2256,6 +2262,13 @@ class ReaderPageTests(TestCase):
         self.assertEqual(re.findall(r'<details id="([^"]+)" name="reader-panels"', html),
                          ["go-to", "settings", "about", "download"])
         self.assertNotRegex(html, r"<summary>[^<]*(<svg.*?</svg>)?\s*<h2")
+
+    def test_a_bar_or_catalogue_number_stays_on_the_line_of_its_word(self):
+        from lib.talkingscoreslib import keep_number
+        self.assertEqual(keep_number("Same rhythm as bar 12"), "Same rhythm as bar 12")
+        self.assertEqual(keep_number("Prelude in C major, BWV 846"), "Prelude in C major, BWV 846")
+        self.assertEqual(keep_number("Sonata, Op. 27 No. 2"), "Sonata, Op. 27 No. 2")
+        self.assertEqual(keep_number("barcarolle 3"), "barcarolle 3")
 
     @override_settings(NATURAL_VOICES=False)
     def test_the_natural_voices_are_offered_only_when_the_site_turns_them_on(self):
@@ -2393,7 +2406,7 @@ class ReaderPageTests(TestCase):
         self.assertEqual(data["lastBar"], data["firstBar"])
 
     def test_a_score_with_no_bars_says_so(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")), autoescape=True)
+        env = reader_environment()
         html = env.get_template("talkingscore.html").render(reader_context())
         self.assertIn("No bars could be read from this file.", html)
         self.assertNotIn('id="toolbar"', html)
@@ -3213,6 +3226,19 @@ class FindAScorePageTests(TestCase):
         results = list(response.context["results"])
         self.assertEqual(results, sorted(results, key=by_composer))
         self.assertContains(response, "Sorted by composer's last name, then title")
+
+    def test_a_chorale_names_its_collection_once(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "vom Himmel sieh darein"})
+
+        self.assertContains(response, "Ach Gott, vom Himmel sieh’ darein, BWV 2.6")
+        self.assertNotContains(response, "AAch")
+        self.assertContains(response, "Johann Sebastian Bach, Bach chorales")
+        self.assertNotContains(response, "Chorales, Bach chorales")
+
+    def test_the_order_shares_a_line_with_the_count(self):
+        response = self.client.get(reverse("find-a-score"), {"collection": "Bach chorales"})
+
+        self.assertContains(response, "Scores 1 to 50 of " + response.context["total_text"] + ". Sorted by composer's last name, then title", count=1)
 
     def test_an_unknown_collection_shows_the_scores_to_try(self):
         response = self.client.get(reverse("find-a-score"), {"collection": "<script>"})
@@ -4413,7 +4439,7 @@ class ImageReadingTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_the_score_page_says_it_was_read_from_an_image(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = reader_environment(autoescape=False)
         template = env.get_template("talkingscore.html")
         marked = template.render(reader_context(read_from_image=True))
         plain = template.render(reader_context())

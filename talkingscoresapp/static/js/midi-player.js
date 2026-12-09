@@ -30,6 +30,18 @@
         status.textContent = text;
     }
 
+    // A file name has no spaces, so a line break is offered after each
+    // underscore, hyphen and dot; the name stays text and is never parsed as markup.
+    function showName(text) {
+        nameLine.textContent = "";
+        text.split(/(?<=[_.-])/).forEach(function (part, index) {
+            if (index > 0) {
+                nameLine.appendChild(document.createElement("wbr"));
+            }
+            nameLine.appendChild(document.createTextNode(part));
+        });
+    }
+
     function minutesAndSeconds(seconds) {
         var whole = Math.max(0, Math.round(seconds));
         var minutes = Math.floor(whole / 60);
@@ -238,7 +250,7 @@
             loaded = false;
             position.value = "0";
             position.max = "0";
-            nameLine.textContent = song.name;
+            showName(song.name);
             showTime(0, 0);
             showRestart(0);
             controls.hidden = false;

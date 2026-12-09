@@ -215,7 +215,7 @@
                 var preview = document.createElement("span");
                 preview.className = "prev";
                 preview.setAttribute("aria-hidden", "true");
-                preview.textContent = previewText(members[0]);
+                fillPreview(preview, members[0]);
                 heading.appendChild(preview);
                 section.appendChild(heading);
                 var body = document.createElement("div");
@@ -294,17 +294,29 @@
             openAll.setAttribute("aria-expanded", allOpen ? "true" : "false");
         }
 
-        function previewText(bar) {
+        // The opening of a closed group's first bar. A line that repeats an
+        // earlier bar keeps its simile sign, and the no-break space before a
+        // bar number survives the whitespace clean-up.
+        function fillPreview(preview, bar) {
+            preview.textContent = "";
             var first = bar.querySelector(".same, .beats li");
             if (!first) {
-                return "";
+                return;
             }
-            var text = readableText(first).replace(/\s+/g, " ").trim();
+            var text = readableText(first).replace(/[^\S\u00a0]+/g, " ").trim();
             var label = bar.querySelector(".part .label");
-            if (label) {
-                text = label.textContent.trim() + ": " + text;
+            var lead = label ? label.textContent.trim() + ": " : "";
+            var room = 70 - lead.length;
+            if (text.length > room) {
+                text = text.slice(0, room - 1).replace(/\s\S*$/, "") + "…";
             }
-            return text.length > 70 ? text.slice(0, 69).replace(/\s\S*$/, "") + "…" : text;
+            preview.appendChild(document.createTextNode(lead));
+            var words = document.createElement("span");
+            if (first.classList.contains("simile")) {
+                words.className = "simile";
+            }
+            words.textContent = text;
+            preview.appendChild(words);
         }
 
         function positionText(group) {
@@ -359,7 +371,7 @@
                 var preview = document.createElement("span");
                 preview.className = "prev";
                 preview.setAttribute("aria-hidden", "true");
-                preview.textContent = group.preview.textContent;
+                preview.innerHTML = group.preview.innerHTML;
                 item.appendChild(preview);
                 contents.appendChild(item);
             });

@@ -10,6 +10,9 @@
 .page-head.wide-lead .lead { max-width: 66ch; text-wrap: pretty; }
 .page-head .meta { font-size: 1.125rem; }
 .page-head .score-name { font-size: 1.375rem; color: var(--ink); }
+/* A long heading breaks where the words allow and never leaves one word alone
+   on its last line. */
+.page-head h1, .contact-report h2, .next-step { text-wrap: pretty; }
 
 /* File names, titles and email addresses have no spaces to break at; at 320px
    they would push the page sideways. */
@@ -34,7 +37,9 @@
 .midi .form { gap: 1rem; }
 .midi .field { gap: 0.25rem; }
 .midi .dropzone { margin-top: 0.5rem; }
-.midi-name { flex: 1 1 12rem; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+/* The script offers a break after each underscore, hyphen and dot; a run with
+   none of them that is wider than the column still breaks inside a word. */
+.midi-name { flex: 1 1 12rem; min-width: 0; font-weight: 700; overflow-wrap: break-word; }
 .midi-name:empty, .key-again { display: none; }
 /* Once a file is loaded the field shrinks to one row: its name and a key to
    change it. The label and hint stay in the accessible name. A dropped file
@@ -71,11 +76,32 @@
 .midi .toolbar .status { flex-basis: 100%; margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; }
 .midi .toolbar .midi-play-hint { flex-basis: 100%; margin: -0.5rem 0 0; }
 .midi .toolbar .btn { min-height: 3rem; }
-.midi-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; min-width: 0; }
+.midi-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; min-width: 0; }
 .midi .toolbar .goto { flex-wrap: nowrap; gap: 0.5rem; }
 .midi .toolbar .check { flex-wrap: nowrap; align-items: center; gap: 0.5rem; min-height: 3rem; }
 .midi .toolbar .check input { flex: none; margin: 0; width: 1.5rem; height: 1.5rem; }
-.midi .toolbar select.input { min-height: 3rem; }
+/* Speed is a field: the field ground and border, the height of a key, and a
+   drawn chevron in place of the platform arrow. */
+.midi .toolbar select.input {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 3rem;
+    min-height: 3rem;
+    padding: 0 2.75rem 0 1rem;
+    background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23000' stroke-width='2.5' stroke-linecap='square'/%3E%3C/svg%3E") no-repeat right 0.75rem center / 1.25rem;
+    font-weight: 700;
+    cursor: pointer;
+}
+:root[data-theme="dark"] .midi .toolbar select.input,
+:root[data-theme="contrast"] .midi .toolbar select.input {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='square'/%3E%3C/svg%3E");
+}
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .midi .toolbar select.input {
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='square'/%3E%3C/svg%3E");
+    }
+}
+.midi .toolbar select.input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .midi .toolbar .goto.wide { flex-basis: 100%; flex-wrap: wrap; column-gap: 1rem; }
 .midi .toolbar .goto.wide input[type="range"] { flex: 1 1 12rem; width: auto; min-width: 0; }
 .midi-time { flex: none; font-variant-numeric: tabular-nums; color: var(--ink); }
@@ -115,28 +141,28 @@
 .midi input[type="range"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
 /* At the start, Back to the start has nowhere to go: it keeps its place in the
-   tab order and reads as a key that is out of use. */
+   tab order and takes the look of a disabled key: a solid border in the rule
+   colour, no thick edge, the same width as when it is in use. */
 .midi .btn[aria-disabled="true"] {
     color: var(--muted);
-    border-color: var(--rule);
-    border-style: dashed;
-    border-right-width: 2px;
+    border: 2px solid var(--rule);
     padding-right: calc(var(--space-3) + var(--final) - 2px);
     background: var(--panel);
+    box-shadow: none;
     opacity: 1;
     cursor: default;
 }
 
-/* The waiting pages: the status line, the time spent waiting under it in the
-   secondary ink, then what happens next. */
+/* The waiting pages: the status line in ink, the time spent waiting under it
+   in the secondary ink, then what happens next as body text, then a smaller
+   way out. */
 
-.wait { gap: 0.5rem; }
-.wait-status { font-size: 1.5rem; font-weight: 700; line-height: 1.3; }
-.wait .hint { max-width: 56ch; }
-.wait-elapsed { font-variant-numeric: tabular-nums; }
+.wait { gap: 0.25rem; }
+.wait-status { margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; line-height: 1.4; }
+.wait-elapsed { margin: 0; font-variant-numeric: tabular-nums; }
 .wait-elapsed[hidden] { display: none; }
-.wait-elapsed + .hint, .wait-next + .hint { margin-top: 0.5rem; }
-.wait-out { margin-top: 0.5rem; }
+.wait-info { margin: 0.75rem 0 0; max-width: 56ch; color: var(--ink); text-wrap: pretty; }
+.wait-out { margin: 0.5rem 0 0; font-size: 1.125rem; }
 .wait-out a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .wait-next { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
 .wait-next[hidden] { display: none; }
@@ -149,9 +175,10 @@
 .next { align-items: flex-start; border-top: 1px solid var(--ink); padding-top: 1rem; }
 .next-head { display: flex; flex-direction: column; gap: 0.5rem; }
 .next-step { font-size: 1.5rem; line-height: 1.3; font-weight: 700; max-width: 32em; }
+.next-how { max-width: 56ch; color: var(--ink); }
 
-/* Listing: the two choices are rows between hairlines, each a radio and its
-   label; the chosen row's label turns bold. */
+/* Listing: the two choices are rows between hairlines, each a radio, its name
+   and a hint line under the name. */
 
 .listing-form { gap: 1.5rem; }
 .choices { display: flex; flex-direction: column; border: 0; padding: 0; margin: 0; min-width: 0; }
@@ -161,20 +188,22 @@
     align-items: flex-start;
     gap: 1rem;
     min-height: 3rem;
-    padding: 0.75rem 0;
+    padding: 0.5rem 0;
     border-top: 1px solid var(--hairline);
     cursor: pointer;
 }
+.choice-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.choice-name { font-weight: 700; }
+.choice .hint { margin: 0; }
 .choice:last-of-type { border-bottom: 1px solid var(--hairline); }
-.choice:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
-.choice:has(input:checked) { font-weight: 700; }
+.choice:hover .choice-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
 .choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
 .choice input[type="radio"] {
     appearance: none;
     flex: none;
     width: 1.5rem;
     height: 1.5rem;
-    margin: 0.1rem 0 0;
+    margin: 0.15rem 0 0;
     border: 2px solid var(--ink);
     border-radius: 50%;
     background: var(--card);
@@ -182,12 +211,12 @@
 }
 .choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, var(--ink) 55%, var(--card) 62%); }
 .choice input[type="radio"]:focus-visible { outline: none; }
-.listing-form .check { flex-wrap: nowrap; align-items: flex-start; gap: 1rem; min-height: 2.75rem; font-weight: 700; }
+.listing-form .check { flex-wrap: nowrap; align-items: flex-start; gap: 1rem; font-weight: 700; }
 .listing-form .check input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; }
 /* The rights box belongs to the Listed choice above it, so it sits indented
    to that choice's label. */
 .choice-sub { margin: -1rem 0 0 2.5rem; display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.5rem; }
-.choice-sub .error { flex-basis: auto; margin: 0; }
+.choice-sub .error { flex-basis: auto; margin: 0 0 0.5rem; }
 .choice-sub .hint { margin: 0 0 0 2.5rem; max-width: 56ch; }
 /* The rights box only matters for a listed score: choosing Private hides it.
    A browser without :has keeps it in view. */
@@ -200,10 +229,11 @@
 .listing-note { display: flex; flex-direction: column; gap: 0.25rem; }
 .listing-note > p:first-child a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--ink); font-weight: 700; }
 
-/* The summary of what to fix: a slate barline down its left side and no box. */
+/* The summary of what to fix: a barline in the error colour down its left
+   side and no box. */
 #listing-error {
     border: 0;
-    border-left: 6px solid var(--accent);
+    border-left: 6px solid var(--error);
     background: none;
     padding: 0.5rem 0 0.5rem 1rem;
     display: flex;
@@ -217,6 +247,9 @@
 
 /* Contact and the privacy policy */
 
+/* Open all sits directly above the privacy sections it opens. */
+.list-head:has(+ #privacy-sections) { margin-bottom: calc(var(--space-1) - var(--head-space)); }
+
 .prose { display: flex; flex-direction: column; gap: 1rem; max-width: 66ch; }
 .prose .bullets { gap: 0.5rem; }
 
@@ -226,7 +259,6 @@
 .contact-report { border-top: 1px solid var(--ink); padding-top: 1rem; margin-top: 1rem; gap: 0.5rem; }
 .contact-report h2 { font-size: 1.5rem; line-height: 1.3; }
 
-.expand-all-row:has(> [hidden]) { display: none; }
 
 @media (max-width: 640px) {
     .midi .toolbar .btn { flex: 1 1 auto; }
@@ -249,5 +281,5 @@
 }
 
 @media print {
-    .expand-all-row { display: none; }
+    .list-head:has(> button:only-child) { display: none; }
 }

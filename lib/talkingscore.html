@@ -57,7 +57,7 @@
 
     <main id="main">
     <div class="title">
-        <h1>{{ shown_title }}</h1>
+        <h1>{{ shown_title|keep_number }}</h1>
         <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li class="composer"><b>{{ basic_information.composer }}</b></li> {% endif %}{% for item in meta_line %}<li{% if loop.last %} class="length"{% endif %}>{{ item }}</li> {% endfor %}</ul>
     </div>
 
@@ -76,9 +76,11 @@
             <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">
-            <button class="btn{% if not score_data.midi %} primary{% endif %}" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
             {% if score_data.midi %}
             <button class="btn primary" type="button" id="play-group" aria-keyshortcuts="Alt+L" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play this group</span></button>
+            {% endif %}
+            <button class="btn{% if not score_data.midi %} primary{% endif %}" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
+            {% if score_data.midi %}
             <button class="btn" type="button" id="play-whole-score" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4l10 8-10 8z"></path><path d="M18 4v16"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play the whole score</span></button>
             {% endif %}
         </div>
@@ -256,7 +258,7 @@
         </details>
     </div>
 
-    {% if music_segments %}<div class="expand-all-row score-tools"><button class="btn" type="button" id="open-all-groups" aria-controls="score" aria-expanded="false" hidden>Open all</button></div>{% endif %}
+    {% if music_segments %}<div class="score-tools"><button class="text-btn" type="button" id="open-all-groups" aria-controls="score" aria-expanded="false" hidden>Open all</button></div>{% endif %}
     <div class="score{% if score_data.totalBars > 32 %} dense{% endif %}" id="score" tabindex="-1" role="region" aria-label="The talking score">
         {% if not music_segments %}
         <p class="callout">No bars could be read from this file. Check that it is a MusicXML file with at least one part that contains notes, then <a href="/">open it again</a>.</p>
@@ -266,19 +268,26 @@
             <h2>{{ segment.label }}</h2>
             <div class="body" id="group-{{ segment.start_bar }}-body">
             {% for bar in segment.bars %}
+                {#- Changes every part shares, such as the opening tempo, are written
+                once beside the bar number instead of under each part. -#}
+                {% set shared = bar.parts|map(attribute="bar.signatures")|map("join", "\n")|unique|list %}
+                {% set shared = bar.parts[0].bar.signatures if bar.parts and shared|length == 1 else [] %}
                 <div class="bar" id="bar-{{ bar.number }}" data-bar="{{ bar.number }}" data-printed="{{ bar.printed }}">
+                    <div class="bar-head">
                     {% if bar.is_pickup %}
                     <h3 class="words">Pickup bar</h3>
                     {% else %}
                     <h3><small>Bar</small> {{ bar.printed }}</h3>
                     {% endif %}
+                    {% for signature in shared %}<p class="change">{{ signature }}</p>{% endfor %}
+                    </div>
                     <div class="parts">
                     {% if not bar.parts %}<p class="muted">Nothing is written for this bar.</p>{% endif %}
                     {% for part in bar.parts %}
                         <div class="part">
                             {% if part.label %}<h4 class="label">{{ part.label }}</h4>{% endif %}
-                            {% for signature in part.bar.signatures %}<p class="change">{{ signature }}</p>{% endfor %}
-                            {% if part.bar.repeat_note %}<p class="same simile">{{ part.bar.repeat_note }}</p>{% endif %}
+                            {% if not shared %}{% for signature in part.bar.signatures %}<p class="change">{{ signature }}</p>{% endfor %}{% endif %}
+                            {% if part.bar.repeat_note %}<p class="same simile">{{ part.bar.repeat_note|keep_number }}</p>{% endif %}
                             {% if part.bar.repeat_detail %}<p class="change">{{ part.bar.repeat_detail }}</p>{% endif %}
                             {% if part.bar.whole_bar_rest %}
                             <ul class="beats"><li class="unlabelled"><span class="notes">{{ part.bar.rest_text }}</span></li></ul>

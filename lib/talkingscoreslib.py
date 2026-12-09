@@ -432,6 +432,24 @@ def _readable_part_name(instrument, part_id):
     return ""
 
 
+
+# A word that names a number, such as "bar" or a catalogue's letters, is joined to
+# that number by a no-break space, so a narrow window never strands the number
+# at the start of the next line.
+_NUMBER_WORD = re.compile(r"\b(bar|BWV|BuxWV|HWV|RV|Hob\.|Op\.|op\.|No\.|no\.|K\.|D\.) (?=[0-9IVXL])")
+
+
+def keep_number(text):
+    return _NUMBER_WORD.sub("\\1\u00a0", str(text))
+
+
+def reader_environment(autoescape=True):
+    """The template environment for the talking score page, with its filters."""
+    env = Environment(loader=FileSystemLoader(os.path.dirname(__file__)), autoescape=autoescape)
+    env.filters['keep_number'] = keep_number
+    return env
+
+
 class TalkingScoreBase(object, metaclass=ABCMeta):
     @abstractmethod
     def get_title(self):
@@ -1467,8 +1485,7 @@ class HTMLTalkingScoreFormatter:
     def _setup_template_environment(self, export_mode=False):
         # Titles, composers and part names come from the uploaded file, so every
         # value is escaped unless the template marks it safe.
-        env = Environment(loader=FileSystemLoader(os.path.dirname(__file__)), autoescape=True)
-        return env.get_template('talkingscore.html')
+        return reader_environment().get_template('talkingscore.html')
 
     @staticmethod
     def _read_static(kind, name):

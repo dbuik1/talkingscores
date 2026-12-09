@@ -7,8 +7,7 @@
 
 body.reader {
     --reader-column: 52.5rem;
-    --bar-gutter: 6rem;
-    --part-gutter: 10rem;
+    --bar-pad: 16px;
 }
 body.reader .wrap { max-width: calc(var(--reader-column) + 2 * var(--gutter)); padding-top: 32px; }
 body.reader main { display: flex; flex-direction: column; gap: 24px; }
@@ -19,19 +18,34 @@ body.reader main { display: flex; flex-direction: column; gap: 24px; }
 body.reader h1 {
     font-family: var(--font-body);
     font-style: normal;
-    font-size: clamp(2rem, 1.5rem + 2vw, 3rem);
+    font-size: clamp(1.75rem, 1.25rem + 2.5vw, 3rem);
     line-height: 1.1;
     font-weight: 700;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
     hyphens: auto;
-    text-wrap: balance;
 }
-/* One fact to an item, so a screen reader counts them and no separator glyph is
-   needed. The composer takes a line of their own, the rest share the next. */
-.meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; font-size: 1.125rem; line-height: 1.5; color: var(--muted); }
-.meta li { overflow-wrap: anywhere; }
-.meta li.composer { flex-basis: 100%; font-size: 1.375rem; color: var(--ink); }
+/* Balanced wrapping splits a short title into two even halves; pretty wrapping
+   only keeps the last line from holding one word. */
+body.reader :is(h1, h2, h3, h4) { text-wrap: pretty; }
+/* One fact to an item, so a screen reader counts them. The composer takes a
+   line of their own; the rest share one wrapping line, parted by a 1px rule
+   drawn before each item. The list is clipped at its left edge, so the item
+   that starts a line hides its rule. */
+.meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    margin-left: -0.675rem;
+    overflow-x: clip;
+    font-size: 1.125rem;
+    line-height: 1.5;
+    color: var(--muted);
+}
+.meta li { position: relative; padding: 0 0.675rem; overflow-wrap: anywhere; }
+.meta li::before { content: ""; position: absolute; left: -1px; top: 0.3em; bottom: 0.3em; border-left: 1px solid var(--rule); }
+.meta li.composer { flex-basis: 100%; margin-bottom: 4px; font-size: 1.375rem; color: var(--ink); }
+.meta li.composer::before { content: none; }
 .meta b { color: var(--ink); font-weight: 700; }
 
 /* The controls: an ink rule above and below one band of keys. The status line
@@ -65,8 +79,11 @@ body.reader .toolbar .btn {
 }
 body.reader .toolbar .btn svg { width: 1.125em; height: 1.125em; }
 body.reader .toolbar :is(#previous-group, #next-group) { padding-inline: 12px; }
-/* The primary key keeps room on its right for the gap and the thick edge. */
+/* The primary key keeps room on its right for the gap and the thick edge, and
+   is as wide as "Stop playback", so the keys beside it hold still when the
+   label changes. */
 body.reader .toolbar .btn.primary { padding-right: calc(12px + 9px); }
+body.reader .toolbar #play-group { min-width: 11.5em; }
 
 /* The position: plain words between Previous and Next, a link to the top of the
    group's text. score.js sets the least width from the longest position in the
@@ -90,13 +107,16 @@ body.reader .pos:hover { text-decoration-thickness: 3px; }
 body.reader .pos .pos-text { display: inline-block; text-align: center; }
 
 /* Previous at the first group and Next at the last stay focusable and say where
-   the reader is, so they are dimmed rather than disabled: rule-coloured edges,
-   3:1 or more on the ground, and muted words. */
+   the reader is, so they are dimmed rather than disabled: a plain 2px border in
+   the rule colour, 3:1 or more on the ground, with no thick edge, and muted
+   words. The padding takes back the 4px the edge gave up. */
 body.reader .toolbar .btn[aria-disabled="true"],
 body.reader .toolbar .btn[aria-disabled="true"]:hover,
 body.reader .toolbar .btn[aria-disabled="true"]:active {
     color: var(--muted);
     border-color: var(--rule);
+    border-right-width: var(--barline);
+    padding-right: calc(12px + var(--final) - var(--barline));
     background: transparent;
     box-shadow: none;
     transform: none;
@@ -205,9 +225,14 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
     body.reader .disc-row > details:not([open])::details-content { display: none; }
 }
 
-/* Open all sits at the right, just above the groups it opens. */
-.score-tools { display: flex; justify-content: flex-end; margin-bottom: -16px; }
-.score-tools .btn { min-height: 3rem; padding-inline: 16px; font-size: 1.125rem; }
+/* Open all comes before the groups it opens and is drawn at the right end of
+   the first group's heading line, in the site's underlined-words style. The
+   holder takes no height, and the first heading keeps room on its right so a
+   long heading wraps short of the words. */
+.score-tools { position: relative; z-index: 1; height: 0; margin-bottom: -24px; }
+.score-tools .text-btn { position: absolute; top: 8px; right: 0; min-height: 3rem; }
+.score-tools:has(+ .score > .group:first-child.closed) .text-btn { top: 4px; }
+.score-tools:has(> :not([hidden])) + .score > .group:first-child h2 { padding-right: 7rem; }
 
 /* The score */
 
@@ -254,17 +279,18 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
 
 /* A bar: a 2px ink barline down its left, its number, then its parts. The last
    bar of a group closes with a final barline, thin then thick. No box. */
+/* Every bar keeps the same gap on its right, so the beat rules stop at the same
+   place in a plain bar and in the last bar, where the final barline takes part
+   of that gap. */
 .bar {
     position: relative;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    padding: 8px 0 16px 16px;
+    padding: 8px calc(var(--bar-pad) + var(--final)) 16px var(--bar-pad);
     border-left: var(--barline) solid var(--ink);
 }
 .bar + .bar { margin-top: 16px; }
 .body > .bar:last-child,
 .body > .bar:has(+ .endline) {
-    padding-right: calc(16px + 5px);
+    padding-right: var(--bar-pad);
     border-right: var(--final) solid var(--ink);
 }
 .body > .bar:last-child::after,
@@ -276,11 +302,15 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
     right: 3px;
     border-right: var(--barline) solid var(--ink);
 }
+/* The bar number heads the bar like a printed number above the stave, with any
+   change every part shares, such as the tempo, beside it. */
+.bar-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 8px; }
+.bar-head .change { margin: 0; font-size: 1.375rem; line-height: 1.3; overflow-wrap: anywhere; }
 .bar h3 {
     display: flex;
     align-items: baseline;
     gap: 8px;
-    margin: 0 0 8px;
+    margin: 0;
     font-size: 1.75rem;
     font-weight: 700;
     font-style: normal;
@@ -299,23 +329,25 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
    the 4px the barline takes, so no word moves. */
 body[data-playing] .group.current .bar {
     border-left: var(--final) solid var(--accent);
-    padding-left: calc(16px - var(--final) + var(--barline));
+    padding-left: calc(var(--bar-pad) - var(--final) + var(--barline));
     background: var(--sounding);
 }
 
-/* A part's name sits above its notes; a wide window moves it to a gutter. */
+/* A part's name sits above its notes at body size; each voice is a small
+   heading led into a hairline. */
 .part { min-width: 0; }
 .part + .part { border-top: 1px solid var(--hairline); padding-top: 16px; }
 .part .label {
     margin: 0 0 4px;
     font-weight: 700;
-    font-size: 1.125rem;
-    line-height: 1.35;
+    font-size: 1.375rem;
+    line-height: 1.3;
     color: var(--ink);
     overflow-wrap: anywhere;
 }
 .part .change { font-style: normal; margin: 4px 0; overflow-wrap: anywhere; }
-.part .voice { font-weight: 700; font-size: 1.125rem; margin: 8px 0 0; color: var(--ink); }
+.part .voice { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; font-weight: 700; font-size: 1.125rem; line-height: 1.4; color: var(--muted); }
+.part .voice::after { content: ""; flex: 1; border-top: 1px solid var(--hairline); }
 /* "Same rhythm as bar N" is a line of the score led by the simile sign. */
 .part .same {
     font-weight: 700;
@@ -341,49 +373,24 @@ body[data-playing] .group.current .bar {
     line-height: 1.4;
 }
 .beats li:last-child { border-bottom: 0; }
-/* The beat label is at least 1.125rem, so it stays legible under a magnifier
-   that scales the note text and the label together. */
-.beats li b { font-weight: 700; font-size: max(1.125rem, 0.6em); line-height: 1.4; color: var(--ink); white-space: nowrap; }
+/* The beat label is 1.125rem and muted, a step under the notes it labels. */
+.beats li b { font-weight: 700; font-size: 1.125rem; line-height: 1.4; color: var(--muted); white-space: nowrap; }
 .beats .notes { overflow-wrap: anywhere; }
 .beats .change { font-style: normal; }
 
-/* Wider windows: the bar number in a gutter left of the parts, the part name
-   in a gutter left of its notes, the beat label left of its notes. */
+/* Wider windows put the beat labels in a column of their own, as wide as the
+   longest label in the voice, so every note line starts at the same place. */
 @media (min-width: 641px) {
-    .bar { grid-template-columns: var(--bar-gutter) minmax(0, 1fr); column-gap: 16px; }
-    .bar h3 { display: block; margin: 0; font-size: 2rem; line-height: 1; }
-    .bar h3 small { display: block; margin-bottom: 4px; }
-    .bar h3.words { font-size: 1.375rem; line-height: 1.15; }
-    .beats li { grid-template-columns: 3.6em minmax(0, 1fr); padding: 8px 0; }
-    .beats li.unlabelled { grid-template-columns: minmax(0, 1fr); }
-    .beats li b { padding-top: 0.35em; }
+    .bar h3 { font-size: 2rem; }
+    .beats { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 16px; }
+    .beats li { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 8px 0; }
+    .beats li.unlabelled > .notes { grid-column: 1 / -1; }
 }
-@media (min-width: 900px) {
-    .part:has(> .label) {
-        display: grid;
-        grid-template-columns: var(--part-gutter) minmax(0, 1fr);
-        column-gap: 16px;
-    }
-    .part:has(> .label) > * { grid-column: 2; min-width: 0; }
-    .part:has(> .label) > .label { grid-column: 1; grid-row: 1 / span 20; padding-top: 8px; margin: 0; }
-}
-
-/* At the larger note sizes the gutters would leave too few words to a line, so
-   the part name and the beat label move above their notes. */
-html[data-size="large"] .part:has(> .label),
-html[data-size="xlarge"] .part:has(> .label) { display: block; }
-html[data-size="large"] .part .label,
-html[data-size="xlarge"] .part .label { padding: 0; margin: 0 0 4px; }
 
 /* One note per line */
 html.stack .beats li { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-html.stack .beats li b { padding-top: 0; }
+html.stack .beats li.unlabelled > .notes { grid-column: auto; }
 html.stack .beats .sep::after { content: "\A"; white-space: pre; }
-html.stack .bar { grid-template-columns: minmax(0, 1fr); }
-html.stack .bar h3 { display: flex; margin: 0 0 8px; font-size: 2rem; }
-html.stack .bar h3 small { display: inline; margin: 0; }
-html.stack .part:has(> .label) { display: block; }
-html.stack .part .label { padding: 0; margin: 0 0 4px; }
 
 /* Compact: long scores keep more bars to a screen. The note text keeps its size. */
 .score.dense .bar { padding-top: 4px; padding-bottom: 8px; }
@@ -439,18 +446,20 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 @media (max-width: 640px) {
     body.reader .wrap { padding-top: 16px; }
     body.reader main { gap: 16px; }
-    .meta { gap: 0 16px; }
     .meta li.composer { font-size: 1.25rem; }
-    /* Previous, the position and Next share one row; the play keys share the
-       rows below, wrapping where a row runs out. */
+    /* Previous, the position and Next share one row. Play this group takes the
+       next row to itself; Read aloud and Play the whole score share the last,
+       half each, their words wrapping to two lines where they must. */
     body.reader .toolbar { gap: 8px; padding: 8px 0; }
     .toolbar .cluster { gap: 8px; width: 100%; }
     .toolbar .cluster:first-of-type { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; }
     .toolbar .cluster:first-of-type .btn { width: 3rem; padding: 0; }
     .toolbar .cluster:first-of-type .pos { order: 0; flex-basis: auto; min-width: 0; padding: 0 4px; white-space: normal; text-align: center; }
     .toolbar .cluster:first-of-type .pos .pos-text { min-width: 0 !important; }
-    .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
-    .toolbar .cluster + .cluster .btn { flex: 1 1 auto; white-space: normal; text-wrap: balance; text-align: center; }
+    .toolbar .cluster + .cluster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; }
+    .toolbar .cluster + .cluster .btn { width: 100%; min-width: 0; padding-inline: 8px; white-space: normal; text-wrap: balance; text-align: center; line-height: 1.2; }
+    .toolbar .cluster + .cluster .btn.primary { padding-right: calc(8px + 9px); }
+    .toolbar #play-group, .toolbar #read-aloud.primary, .toolbar .cluster:has(#read-aloud[hidden]) #play-whole-score { grid-column: 1 / -1; }
     /* The panel names take two to a row and keep their full names. */
     body.reader .disc-row { margin-top: -8px; }
     body.reader .disc-row > details > summary { padding-inline: 0 8px; }
@@ -458,18 +467,39 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
         body.reader .disc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; gap: 0 8px; }
         body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-    .score-tools { margin-bottom: -8px; }
+    .score-tools { margin-bottom: -16px; }
     .group h2 { font-size: 1.5rem; }
     .group.closed h2 { font-size: 1.25rem; }
     .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 8px calc(0.75em + 8px); }
-    .bar { padding: 4px 0 8px 8px; }
-    .body > .bar:last-child, .body > .bar:has(+ .endline) { padding-right: calc(8px + 5px); }
-    body[data-playing] .group.current .bar { padding-left: calc(8px - var(--final) + var(--barline)); }
+    body.reader { --bar-pad: 8px; }
+    .bar { padding-block: 8px; }
+    .bar h3 { font-size: 1.5rem; }
     .part + .part { padding-top: 8px; }
     .endline { flex-direction: column; align-items: stretch; padding-bottom: 16px; }
     .endline p { flex: none; }
     .endline .btn { width: 100%; }
     .endline .line-key { align-self: flex-start; }
+}
+
+/* Under 481px the note text drops to the body size at the Standard and browser
+   sizes, the panel names become one column of ruled rows, and a closed group
+   is its heading alone. */
+@media (max-width: 480px) {
+    html:not([data-size]) body.reader, html[data-size="standard"] body.reader { --note: 22px; }
+    html[data-size="browser"] body.reader { --note: 1.375rem; }
+    .group h2 .prev { display: none; }
+    body.reader .disc-row { display: block; margin-top: -16px; }
+    body.reader .disc-row > details { display: block; border-top: 1px solid var(--hairline); }
+    body.reader .disc-row > details:first-child { border-top: 0; }
+    body.reader .disc-row > details:last-child { border-bottom: 1px solid var(--hairline); }
+    body.reader .disc-row > details > summary { min-height: 2.75rem; padding-block: 2px; padding-inline: 0; }
+    /* The two half-width keys drop their drawings so each label fits in two lines. */
+    .toolbar .cluster + .cluster .btn:not(.primary) svg { display: none; }
+    @supports selector(::details-content) {
+        body.reader .disc-row { display: block; }
+        body.reader .disc-row > details { display: block; }
+        body.reader .disc-row > details::details-content { order: 0; contain: none; }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
