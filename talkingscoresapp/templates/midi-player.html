@@ -28,7 +28,7 @@
     <label class="goto"><span>Speed</span><select class="input" id="midi-speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
     <label class="goto wide"><span>Position</span><input type="range" id="midi-position" min="0" max="0" step="1" value="0"></label>
     <label class="check"><input type="checkbox" id="midi-repeat">Repeat playback</label>
-    <p class="status"><b>Playback</b> <span id="midi-status-text">Nothing is playing.</span></p>
+    <p class="status"><b>Playback</b> <span id="midi-status-text" role="status">Nothing is playing.</span></p>
 </div>
 
 <p class="small muted">Your file stays on your device. Instrument sounds (8 MB) download the first time you press Play. For a talking score, <a href="{% url 'index' %}">open the MusicXML file</a> instead.</p>

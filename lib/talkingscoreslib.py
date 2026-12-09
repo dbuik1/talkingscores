@@ -388,6 +388,14 @@ def is_keyboard(part, staves=1):
     return staves == 2 and not names.strip()
 
 
+def bar_range_label(first, last):
+    """"Bars 3 to 4", or "Bar 13 to bar 13, continued" where a printed label
+    holds a comma of its own and "Bars 13 to 13, continued" would misread."""
+    if "," in first or "," in last:
+        return f"Bar {first}{',' if ',' in first else ''} to bar {last}"
+    return f"Bars {first} to {last}"
+
+
 def alter_name(alter):
     """The accidental name for a written alteration, or None if there is not one."""
     try:
@@ -396,14 +404,16 @@ def alter_name(alter):
         return None
 
 
-def get_accidental_steps(num_accidentals):
-    """Pitch names, with symbol, that a key signature alters. -2 gives ['B♭', 'E♭']."""
+def get_accidental_steps(num_accidentals, symbols=True):
+    """Pitch names that a key signature alters. -2 gives ['B♭', 'E♭'], or
+    ['B flat', 'E flat'] without symbols."""
     sharp_order = ['F', 'C', 'G', 'D', 'A', 'E', 'B']
     flat_order = ['B', 'E', 'A', 'D', 'G', 'C', 'F']
+    sharp, flat = ('♯', '♭') if symbols else (' sharp', ' flat')
     if num_accidentals > 0:
-        return [s + '♯' for s in sharp_order[:num_accidentals]]
+        return [s + sharp for s in sharp_order[:num_accidentals]]
     if num_accidentals < 0:
-        return [f + '♭' for f in flat_order[:abs(num_accidentals)]]
+        return [f + flat for f in flat_order[:abs(num_accidentals)]]
     return []
 
 
@@ -507,10 +517,17 @@ class Music21TalkingScore(TalkingScoreBase):
         return self.describe_key_signature(ks)
 
     def describe_key_signature(self, ks):
-        """For example "B♭ major (2 flats: B♭, E♭)"."""
+        """For example "B flat major (2 flats: B flat, E flat)", or "B♭ major (2 flats: B♭, E♭)"
+        when the reader chose accidental symbols.
+
+        Screen readers and braille displays show ♯ and ♭ as a Unicode name or a
+        placeholder cell, so the symbols are used only where the reader asked for them.
+        """
+        symbols = self.settings.accidental_style == 'symbols'
         m21key = ks.asKey() if isinstance(ks, key.KeySignature) and not isinstance(ks, key.Key) else ks
-        tonic = m21key.tonic.name.replace('-', '♭').replace('#', '♯')
-        tonic = tonic[0].upper() + tonic[1:]
+        sharp, flat = ('♯', '♭') if symbols else (' sharp', ' flat')
+        name = m21key.tonic.name
+        tonic = name[0].upper() + name[1:].replace('-', flat).replace('#', sharp)
         mode = m21key.mode
         count = ks.sharps
         if count == 0:
@@ -518,7 +535,7 @@ class Music21TalkingScore(TalkingScoreBase):
         word = "sharp" if count > 0 else "flat"
         if abs(count) > 1:
             word += "s"
-        return f"{tonic} {mode} ({abs(count)} {word}: {', '.join(get_accidental_steps(count))})"
+        return f"{tonic} {mode} ({abs(count)} {word}: {', '.join(get_accidental_steps(count, symbols))})"
 
     def get_initial_text_expression(self):
         m1 = self.score.parts[0].measures(1, 1)
@@ -1611,7 +1628,7 @@ class HTMLTalkingScoreFormatter:
         elif start_bar == end_bar:
             label, anchor = f"Bar {self.score.bar_label(start_bar)}", f"segment-{start_bar}"
         else:
-            label = f"Bars {self.score.bar_label(start_bar)} to {self.score.bar_label(end_bar)}"
+            label = bar_range_label(self.score.bar_label(start_bar), self.score.bar_label(end_bar))
             anchor = f"segment-{start_bar}"
         segment = SegmentDescription(
             start_bar=start_bar, end_bar=end_bar, label=label, anchor=anchor, is_pickup=is_pickup,

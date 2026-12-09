@@ -156,14 +156,26 @@
             return printedNumbers[counted] || String(counted);
         }
 
+        // A pickup bar has no number to print, and a label such as "13, continued"
+        // already holds a comma, so either end is named as a bar in its own right:
+        // "Pickup bar to bar 4", "Bar 13 to bar 13, continued".
         function rangeLabel(start, end, capital) {
+            var bar = capital ? "Bar " : "bar ";
             if (start === data.pickupBar && end === data.pickupBar) {
                 return capital ? "Pickup bar" : "pickup bar";
             }
             if (start === end) {
-                return (capital ? "Bar " : "bar ") + printedNumber(start);
+                return bar + printedNumber(start);
             }
-            return (capital ? "Bars " : "bars ") + printedNumber(start) + " to " + printedNumber(end);
+            if (start === data.pickupBar) {
+                return (capital ? "Pickup bar" : "pickup bar") + " to bar " + printedNumber(end);
+            }
+            var first = printedNumber(start);
+            var last = printedNumber(end);
+            if (first.indexOf(",") >= 0 || last.indexOf(",") >= 0) {
+                return bar + first + (first.indexOf(",") >= 0 ? "," : "") + " to bar " + last;
+            }
+            return (capital ? "Bars " : "bars ") + first + " to " + last;
         }
 
         // A size of 0 is the whole score: one group, the pickup bar included, so
@@ -274,11 +286,16 @@
             return text.length > 70 ? text.slice(0, 69).replace(/\s\S*$/, "") + "…" : text;
         }
 
+        // Counted against the last number the page prints, the number a reader can
+        // type, so the last group never reads as "Bar 24 of 25".
         function positionText(group) {
             if (group.start === data.pickupBar && group.end === data.pickupBar) {
                 return "Pickup bar.";
             }
-            return rangeLabel(group.start, group.end, true) + " of " + data.totalBars + ".";
+            if (groups.length === 1) {
+                return "The whole score, " + rangeLabel(group.start, group.end, false) + ".";
+            }
+            return rangeLabel(group.start, group.end, true) + " of " + data.lastPrintedBar + ".";
         }
 
         function buildContents() {
@@ -1178,7 +1195,17 @@
                 run.bar = number;
                 readingState("Reading " + barName(number) + ".");
                 speech.say(spokenBar(bar), function (heard) {
-                    if (!heard || reading !== run) {
+                    if (reading !== run) {
+                        return;
+                    }
+                    if (!heard) {
+                        // The voice failed rather than being stopped, so the button
+                        // goes back to Read aloud instead of staying on Stop reading.
+                        reading = null;
+                        readingButton(false);
+                        var failed = "Could not read " + barName(number) + " aloud. Choose another speaking voice in Settings.";
+                        readingState(failed);
+                        announce(failed);
                         return;
                     }
                     if (!withPlayback) {

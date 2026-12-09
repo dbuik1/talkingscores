@@ -2327,6 +2327,23 @@ class ReaderPageTests(TestCase):
         self.assertIn('data-bar="14" data-printed="13, continued"', html)
         self.assertIn("<small>Bar</small> 13, continued</h3>", html)
 
+    def test_a_range_names_a_shared_bar_number_as_a_bar_of_its_own(self):
+        from talkingscoreslib import bar_range_label
+        self.assertEqual(bar_range_label("3", "4"), "Bars 3 to 4")
+        self.assertEqual(bar_range_label("13", "13, continued"), "Bar 13 to bar 13, continued")
+        self.assertEqual(bar_range_label("8, continued", "9"), "Bar 8, continued, to bar 9")
+
+    def test_a_key_signature_is_written_in_words_unless_symbols_are_chosen(self):
+        from music21 import key
+        from talkingscoreslib import Music21TalkingScore
+        from lib.render_settings import RenderSettings
+        score = Music21TalkingScore(self.FIXTURE)
+        self.assertEqual(score.describe_key_signature(key.KeySignature(-2)),
+                         "B flat major (2 flats: B flat, E flat)")
+        score.use_settings(RenderSettings(accidental_style="symbols"))
+        self.assertEqual(score.describe_key_signature(key.KeySignature(3)),
+                         "A major (3 sharps: F♯, C♯, G♯)")
+
     def test_a_pickup_bar_keeps_go_to_bar_on_numbered_bars(self):
         from talkingscoreslib import HTMLTalkingScoreFormatter
         formatter = self._formatter({"style": "standard", "bars_at_a_time": 2})
