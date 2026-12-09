@@ -739,13 +739,6 @@ class Music21TalkingScore(TalkingScoreBase):
         self.get_instruments()
         return len(self.part_instruments)
 
-    def get_bar_range(self, range_start, range_end):
-        measures = self.score.measures(range_start, range_end)
-        bars_for_parts = {}
-        for part in measures.parts:
-            bars_for_parts.setdefault(part.id, []).extend(part.getElementsByClass('Measure'))
-        return bars_for_parts
-
     # Events
 
     def part(self, part_index):
@@ -1616,10 +1609,6 @@ class HTMLTalkingScoreFormatter:
         }
 
     # Score structure
-
-    def _get_score_range(self):
-        measures = self.score.score.parts[0].getElementsByClass('Measure')
-        return measures[0].number, measures[-1].number
 
     def _process_time_and_key_changes(self):
         """What is announced at a bar: the marks that steer playing, signatures and tempo."""
