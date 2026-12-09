@@ -255,6 +255,15 @@ class BasicFunctionalityTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, 'Change log')
 
+    def test_midi_play_key_draws_the_score_page_glyphs_and_keeps_its_words_in_a_label(self):
+        content = self.client.get("/midi-player").content.decode("utf-8")
+        key = content[content.index('id="midi-play"'):]
+        key = key[:key.index("</button>")]
+        self.assertIn('<svg class="when-idle"', key)
+        self.assertIn('<svg class="when-sounding"', key)
+        self.assertEqual(key.count('aria-hidden="true"'), 2)
+        self.assertIn('<span class="label">Play</span>', key)
+
     def test_contact_us_loads(self):
         response = self.client.get(reverse('contact-us'))
         self.assertEqual(response.status_code, 200)
@@ -2292,7 +2301,7 @@ class ReaderPageTests(TestCase):
 
     def test_stop_playback_has_a_foot_bar_after_the_score_only_where_music_plays(self):
         html = self._render(self._formatter({"style": "standard"}), web_path="/midis/x/y.musicxml")
-        self.assertIn('<div class="stop-bar" id="stop-bar" hidden><button class="btn" type="button" id="stop-bar-key">', html)
+        self.assertIn('<div class="stop-bar" id="stop-bar" hidden><button class="btn primary" type="button" id="stop-bar-key">', html)
         self.assertGreater(html.index('id="stop-bar"'), html.index("</main>"))
         self.assertIn("Stop playback</button>", html)
 
@@ -3234,6 +3243,19 @@ class FindAScorePageTests(TestCase):
         response = self.client.get(reverse("find-a-score"), {"q": "erlkonig"})
 
         self.assertContains(response, "Erlkönig")
+
+    def test_a_search_moves_focus_to_the_count_without_scrolling(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "bach"})
+
+        # A scroll to the count would open a narrow window part way down the form.
+        self.assertContains(response, 'getElementById("search-status").focus({ preventScroll: true })')
+
+    def test_the_next_page_key_does_not_take_the_next_class(self):
+        response = self.client.get(reverse("find-a-score"), {"q": "bach"})
+
+        # pages.css draws .next as a block with a rule above it.
+        self.assertContains(response, 'class="btn pager-next"')
+        self.assertNotContains(response, 'class="btn next"')
 
     def test_a_nonsense_query_shows_the_no_match_text(self):
         response = self.client.get(reverse("find-a-score"), {"q": "zzznosuchscoreexists"})

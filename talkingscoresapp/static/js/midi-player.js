@@ -8,6 +8,7 @@
     var controls = document.getElementById("midi-controls");
     var nameLine = document.getElementById("midi-name");
     var playButton = document.getElementById("midi-play");
+    var playLabel = playButton.querySelector(".label");
     var restartButton = document.getElementById("midi-restart");
     var speed = document.getElementById("midi-speed");
     var position = document.getElementById("midi-position");
@@ -97,7 +98,8 @@
 
     function setPlaying(now) {
         playing = now;
-        playButton.textContent = now ? "Pause" : "Play";
+        playLabel.textContent = now ? "Pause" : "Play";
+        playButton.classList.toggle("sounding", now);
         window.clearInterval(timer);
         timer = now ? window.setInterval(showPosition, 500) : null;
         showPosition();

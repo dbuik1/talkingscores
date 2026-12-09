@@ -28,7 +28,7 @@
     <div class="toolbar" id="midi-controls" role="group" aria-label="Playback controls" hidden>
         <p class="status" aria-live="polite"><span id="midi-status-text">Nothing is playing.</span></p>
         <p class="hint midi-play-hint" id="midi-play-hint">The first playback downloads 8 MB of instrument sounds</p>
-        <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-play-hint midi-status-text">Play</button>
+        <button class="btn primary" type="button" id="midi-play" aria-describedby="midi-play-hint midi-status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 5v14M17 5v14"></path></svg><span class="label">Play</span></button>
         <button class="btn" type="button" id="midi-restart" aria-disabled="true">Back to the start</button>
         <div class="midi-settings">
             <label class="goto"><span>Speed</span><select class="input" id="midi-speed"><option value="0.5">50%</option><option value="0.75">75%</option><option value="1" selected>100%</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>

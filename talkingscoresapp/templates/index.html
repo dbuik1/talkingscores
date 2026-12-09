@@ -87,7 +87,7 @@
         {% if example.audio %}
         <div class="example-actions">
             <p class="status" id="example-status" aria-live="polite"></p>
-            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
+            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
             <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
         </div>
         {% endif %}

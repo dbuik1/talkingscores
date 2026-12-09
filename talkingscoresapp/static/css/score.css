@@ -33,21 +33,28 @@ body.reader h1 {
 /* Balanced wrapping splits a short title into two even halves; pretty wrapping
    only keeps the last line from holding one word. */
 body.reader :is(h1, h2, h3, h4) { text-wrap: pretty; }
-/* One fact to an item, so a screen reader counts them. The facts run as one
-   line of text that wraps inside an item, each parted from the one before by a
-   1px rule; the markup has no space between items, so a line never starts or
-   ends on a rule. The composer takes a line of their own in a wide window and
-   leads the run in a narrow one. */
+/* One fact to an item, so a screen reader counts them. The composer takes a
+   line of their own; the facts follow as a run that wraps between items, so an
+   item breaks inside itself only when it alone is wider than the column. Each
+   item carries a 1px rule on its left; the list starts 0.5rem left of the
+   column and clips, so the rule of an item that starts a line falls outside it. */
 .meta {
+    display: flex;
+    flex-wrap: wrap;
+    margin-left: -0.5rem;
+    overflow: hidden;
     font-size: 1.125rem;
     line-height: 1.5;
     color: var(--muted);
+}
+.meta li {
+    min-width: 0;
+    margin-left: -1px;
+    padding: 0 0.5rem;
+    border-left: 1px solid var(--hairline);
     overflow-wrap: anywhere;
 }
-.meta li { display: inline; }
-.meta li + li { margin-left: 0.5rem; padding-left: 0.5rem; border-left: 1px solid var(--hairline); }
-.meta li.composer { display: block; margin-bottom: 4px; font-size: 1.375rem; color: var(--ink); }
-.meta li.composer + li { margin-left: 0; padding-left: 0; border-left: 0; }
+.meta li.composer { flex-basis: 100%; margin-bottom: 4px; font-size: 1.375rem; color: var(--ink); }
 .meta b { color: var(--ink); font-weight: 700; }
 
 /* The controls: an ink rule above and below one band of keys. The status line
@@ -108,23 +115,10 @@ body.reader .pos {
 body.reader .pos:hover { text-decoration-thickness: 3px; }
 body.reader .pos .pos-text { display: inline-block; text-align: center; }
 
-/* Previous at the first group and Next at the last stay focusable and say where
-   the reader is, so they are dimmed rather than disabled: a plain 2px border in
-   the rule colour, 3:1 or more on the ground, with no thick edge, and muted
-   words. The padding takes back the 4px the edge gave up. */
-body.reader .toolbar .btn[aria-disabled="true"],
-body.reader .toolbar .btn[aria-disabled="true"]:hover,
-body.reader .toolbar .btn[aria-disabled="true"]:active {
-    color: var(--muted);
-    border-color: var(--rule);
-    border-right-width: var(--barline);
-    padding-right: calc(12px + var(--final) - var(--barline));
-    background: transparent;
-    box-shadow: none;
-    transform: none;
-    opacity: 1;
-    cursor: default;
-}
+/* Previous at the first group and Next at the last stay focusable and take the
+   site's outline for a key that does nothing. The padding takes back the 4px
+   the thick edge gave up, so the keys beside them hold still. */
+body.reader .toolbar .btn[aria-disabled="true"] { padding-right: calc(12px + var(--final) - var(--barline)); }
 
 /* Read aloud is as wide as "Stop reading", its longer label, so the two swap in
    place without moving the keys beside it; each play key's idle label is
@@ -212,7 +206,6 @@ body.reader .toolbar.pinned::after {
    and moves an open one to a line of its own. */
 body.reader .disc-row { margin: -16px 0 0; }
 body.reader .disc-row > details > summary {
-    grid-template-columns: 1.125rem minmax(0, 1fr);
     column-gap: 8px;
     min-height: 3rem;
     padding: 4px 8px;
@@ -222,7 +215,6 @@ body.reader .disc-row > details > summary {
     line-height: 1.25;
 }
 body.reader .disc-row > details:first-child > summary { padding-inline-start: 0; }
-body.reader .disc-row > details > summary .chev { width: 1.125rem; height: 1.125rem; stroke-width: 2.25; }
 body.reader .disc-row > details[open] > summary { text-decoration: underline 2px var(--accent); text-underline-offset: 6px; }
 body.reader .disc-row .panel { margin: 4px 0 8px; }
 @supports selector(::details-content) {
@@ -264,12 +256,14 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
     line-height: 1.2;
     font-weight: 700;
 }
+/* The padding centres one line of the name in the 48px target; a longer name
+   wraps below it and the chevron stays on the first line. */
 .group-toggle {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 8px;
     min-height: 3rem;
-    padding: 0 8px 0 0;
+    padding: max(0px, (3rem - 1lh) / 2) 8px max(0px, (3rem - 1lh) / 2) 0;
     background: none;
     border: 0;
     color: inherit;
@@ -279,10 +273,10 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
     cursor: pointer;
 }
 .group-toggle:hover { text-decoration: underline 2px var(--accent); text-underline-offset: 6px; }
-.group .chev { width: 0.75em; height: 0.75em; stroke: var(--accent); fill: none; stroke-width: 2.5; stroke-linecap: square; stroke-linejoin: miter; flex: none; transition: transform 160ms var(--ease-key); }
-.group-toggle[aria-expanded="true"] .chev { transform: rotate(90deg); }
 .group h2:focus-visible { outline: none; }
 .group h2 .prev { margin-left: auto; color: var(--muted); font-size: 1.125rem; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+/* The chevron is the panel names' size, 1.1 times 1.125rem, at every heading size. */
+.group-toggle .chev { width: 1.2375rem; height: 1.2375rem; margin-top: calc((1lh - 1.2375rem) / 2); }
 .group:not(.closed) h2 .prev, html:not(.js) .prev { display: none; }
 .group.closed { border-top: 1px solid var(--hairline); }
 .group.closed h2 { font-size: 1.375rem; padding: 4px 0; }
@@ -299,14 +293,18 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
    all the bars in a group stop at the same place. */
 .group { --end-line: var(--barline); }
 .score > .group:last-child { --end-line: var(--final); }
+/* --reach is the bar's right padding less the gap its words keep, so the rules
+   of a bar run to its right edge, and in the closing bar to the inner barline. */
 .bar {
     --inset: var(--bar-pad);
+    --reach: calc(var(--bar-pad) + 5px + var(--end-line));
     position: relative;
     padding: 0 calc(var(--bar-pad) + 5px + var(--end-line)) 8px var(--inset);
     border-left: var(--barline) solid var(--ink);
 }
 .body > .bar:last-child,
 .body > .bar:has(+ .endline) {
+    --reach: var(--bar-pad);
     padding-right: calc(var(--bar-pad) + 5px);
     border-right: var(--end-line) solid var(--ink);
 }
@@ -327,8 +325,8 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
     flex-wrap: wrap;
     align-items: baseline;
     gap: 4px 16px;
-    margin: 0 calc(-1 * var(--bar-pad)) 8px calc(-1 * var(--inset));
-    padding: 8px var(--bar-pad) 4px var(--inset);
+    margin: 0 calc(-1 * var(--reach)) 8px calc(-1 * var(--inset));
+    padding: 8px var(--reach) 4px var(--inset);
     border-bottom: 1px solid var(--ink);
 }
 .bar-head .change { margin: 0; font-size: 1.375rem; line-height: 1.3; overflow-wrap: anywhere; }
@@ -349,18 +347,17 @@ body.reader .disc-row .panel { margin: 4px 0 8px; }
 .bar h3.words { font-size: 1.375rem; }
 /* The parts reach the bar's right edge, so every beat rule and part rule runs
    on to the barline; their words keep the bar's right padding. */
-.bar .parts { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin-right: calc(-1 * var(--bar-pad)); }
+.bar .parts { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin-right: calc(-1 * var(--reach)); }
 .part > :not(.beats, .voice, details),
 .part details > :not(.beats),
-.beats li { padding-right: var(--bar-pad); }
+.beats li { padding-right: var(--reach); }
 
-/* The sounding group: each bar's ink barline thickens to 6px and the bars take
-   a tint, so it is marked by shape as well as colour. The player sets
-   data-playing from the same state as the key labels. The inset gives back the
-   4px the barline takes, so no word moves. */
+/* The sounding group takes a tint behind its bars; the barlines keep their
+   weight, since a thick barline marks the end of a score. The player sets
+   data-playing from the same state as the key labels. On the tint the hairline
+   is ink at 35%, which shows on the dark ground as well as the light. */
 body[data-playing] .group.current .bar {
-    --inset: calc(var(--bar-pad) - var(--final) + var(--barline));
-    border-left-width: var(--final);
+    --hairline: color-mix(in srgb, var(--ink) 35%, transparent);
     background: var(--sounding);
 }
 
@@ -392,20 +389,22 @@ body[data-playing] .group.current .bar {
 /* Fingering sits under the notes it fingers, a step smaller so the notes stay the line to read. */
 .part .fingering { font-size: calc(var(--note) * 0.85); margin: 8px 0 0; overflow-wrap: anywhere; }
 
-/* Beats: the label above its notes in one column; a wide window puts the label
-   in a column of its own. */
+/* Beats: the label in a 3.25rem column beside its notes; a wide window sizes
+   that column to the longest label. */
 .beats li {
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0 16px;
-    padding: 4px 0;
+    grid-template-columns: 3.25rem minmax(0, 1fr);
+    align-items: baseline;
+    gap: 0 8px;
+    padding: 4px var(--reach) 4px 0;
     border-bottom: 1px solid var(--hairline);
     font-size: var(--note);
     line-height: 1.4;
 }
 .beats li:last-child { border-bottom: 0; }
 /* The beat label is 1.125rem and muted, a step under the notes it labels. */
-.beats li b { font-weight: 700; font-size: 1.125rem; line-height: 1.4; color: var(--muted); white-space: nowrap; }
+.beats li b { font-weight: 700; font-size: 1rem; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+.beats li.unlabelled > .notes { grid-column: 1 / -1; }
 .beats .notes { overflow-wrap: anywhere; }
 .beats .change { font-style: normal; }
 
@@ -415,8 +414,8 @@ body[data-playing] .group.current .bar {
 @media (min-width: 641px) {
     .bar h3 { font-size: 2rem; }
     .beats { display: grid; grid-template-columns: minmax(3.75rem, max-content) minmax(0, 1fr); column-gap: 16px; }
-    .beats li { grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline; padding: 8px 0; }
-    .beats li.unlabelled > .notes { grid-column: 1 / -1; }
+    .beats li { grid-column: 1 / -1; grid-template-columns: subgrid; column-gap: 16px; padding: 8px var(--reach) 8px 0; }
+    .beats li b { font-size: 1.125rem; white-space: nowrap; }
 }
 
 /* One note per line */
@@ -429,7 +428,7 @@ html.stack .beats .sep::after { content: "\A"; white-space: pre; }
 .score.dense .bar-head { padding-top: 4px; }
 .score.dense .bar .parts { gap: 8px; }
 .score.dense .part + .part { padding-top: 8px; }
-.score.dense .beats li { padding: 4px 0; }
+.score.dense .beats li { padding-block: 4px; }
 
 /* The end of a group: where the reader is, then Next group and Read next group. */
 .endline {
@@ -478,10 +477,8 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 @media (max-width: 640px) {
     body.reader .wrap { padding-top: 16px; }
     body.reader main { gap: 16px; }
-    /* The composer leads the run of facts at the facts' size. */
-    .meta li.composer { display: inline; margin: 0; font-size: 1.125rem; }
-    .meta li.composer + li { margin-left: 0.5rem; padding-left: 0.5rem; border-left: 1px solid var(--hairline); }
     .meta { line-height: 1.4; }
+    .meta li.composer { margin-bottom: 0; font-size: 1.25rem; }
     /* Previous, the position and Next share one row. Play this group takes the
        next row to itself; Read aloud and Play the whole score share the last as
        one-line keys, each a line of its own only where the row cannot hold both. */
@@ -505,7 +502,7 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .score-tools { margin-bottom: -16px; }
     .group h2 { font-size: 1.5rem; padding: 4px 0; }
     .group.closed h2 { font-size: 1.25rem; }
-    .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 8px calc(0.75em + 8px); }
+    .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 8px calc(1.2375rem + 8px); }
     body.reader { --bar-pad: 8px; }
     .bar h3 { font-size: 1.5rem; }
     .part + .part { padding-top: 8px; }
@@ -567,25 +564,21 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     z-index: 3;
     display: flex;
     justify-content: center;
-    padding: 4px var(--gutter);
-    border-top: 1px solid var(--ink);
+    padding: 2px var(--gutter);
+    border-top: 1px solid var(--hairline);
     background: var(--paper);
 }
 .stop-bar[hidden] { display: none; }
-.stop-bar .btn { width: 100%; max-width: 20rem; min-height: 2.75rem; font-size: 1.125rem; }
-html.stop-bar-shown body.reader { padding-bottom: calc(2.75rem + 9px); }
-html.stop-bar-shown { scroll-padding-bottom: calc(2.75rem + 9px); }
-
-@media (prefers-reduced-motion: reduce) {
-    .group .chev { transition: none; }
-}
+.stop-bar .btn.primary { width: 100%; max-width: 20rem; min-width: 0; min-height: 2.75rem; height: 2.75rem; font-size: 1.125rem; }
+/* The bar is the key, 2px above and below it and the 1px rule: 2.75rem + 5px. */
+html.stop-bar-shown body.reader { padding-bottom: calc(2.75rem + 5px); }
+html.stop-bar-shown { scroll-padding-bottom: calc(2.75rem + 5px); }
 
 @media (forced-colors: active) {
     .bar, .group, .part + .part, .beats li { border-color: CanvasText; }
     .body > .bar:last-child::after, .body > .bar:has(+ .endline)::after { border-color: CanvasText; }
     .bar-head { border-color: CanvasText; }
     body[data-playing] .group.current .bar { border-left-color: Highlight; }
-    .group .chev { stroke: CanvasText; }
 }
 
 /* Print: every group on paper, the credit kept */

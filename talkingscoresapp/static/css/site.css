@@ -61,6 +61,8 @@
     --error: #9e2a1e;
     --focus: var(--accent);
     --link: var(--ink);
+    /* The chevron drawn in a select, in --ink: a background image cannot take currentColor. */
+    --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%231c1b19' stroke-width='2.25' stroke-linecap='square'/%3E%3C/svg%3E");
     /* The ground behind a key, which shows in the gap before a primary key's thick edge. */
     --behind: var(--paper);
     --space-1: 0.25rem;
@@ -122,6 +124,7 @@ html[data-theme="dark"] {
     --panel: #26231f;
     --panel2: #332f29;
     --error: #f2a49b;
+    --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23eee8dc' stroke-width='2.25' stroke-linecap='square'/%3E%3C/svg%3E");
     color-scheme: dark;
 }
 
@@ -146,6 +149,7 @@ html[data-theme="dark"] {
         --panel: #26231f;
         --panel2: #332f29;
         --error: #f2a49b;
+        --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23eee8dc' stroke-width='2.25' stroke-linecap='square'/%3E%3C/svg%3E");
         color-scheme: dark;
     }
 }
@@ -172,6 +176,7 @@ html[data-theme="contrast"] {
     --panel2: #333333;
     --link: #75e9fc;
     --error: #ffb3b3;
+    --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%23ffffff' stroke-width='2.25' stroke-linecap='square'/%3E%3C/svg%3E");
     color-scheme: dark;
 }
 
@@ -394,17 +399,14 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
     cursor: pointer;
     transition: background-color 120ms ease-out;
 }
+/* A key drawn as a link sets its words on the same centre line as a button's. */
+a.btn { display: inline-flex; align-items: center; line-height: 1.2; padding-top: var(--space-2); padding-bottom: var(--space-2); }
 .btn:hover, .file-key:hover, input[type="file"]::file-selector-button:hover { background: var(--key-hover); color: var(--ink); }
 .btn:active, .btn.sounding, .btn[aria-pressed="true"], .file-key:active, input[type="file"]::file-selector-button:active {
     background: var(--panel2);
     box-shadow: inset 0 3px 0 var(--edge);
 }
 .btn svg { width: 1.1em; height: 1.1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
-.example-actions .btn svg path, .example-actions .btn svg rect { fill: currentColor; stroke: none; }
-/* A downloaded page opens with playback turned off, so the disabled state is the
-   one these buttons are most often read in and it keeps a legible ink. A plain
-   2px border with no thick edge marks a key that does nothing. */
-.btn:disabled, .btn.primary:disabled, .btn.listen:disabled { color: var(--muted); border: 2px solid var(--rule); background: var(--panel); box-shadow: none; cursor: default; }
 
 /* The primary key: the one per view. Built like every key, a 2px border and a
    6px right edge. In light the edge is a slate darker than the fill; in dark it
@@ -423,8 +425,26 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 .btn.primary { min-height: 3.25rem; width: auto; min-width: min(10em, 100%); padding-left: var(--space-4); padding-right: var(--space-4); }
 .btn .when-sounding, .btn.sounding .when-idle { display: none; }
 .btn.sounding .when-sounding { display: inline; }
-/* Set while a score is opening; the button keeps focus, so it is dimmed rather than disabled. */
-.btn[aria-disabled="true"] { opacity: 0.6; cursor: progress; }
+/* A key that does nothing: an outline only. A 2px border in the rule colour, 3:1
+   or more on the ground, no thick edge, no fill and muted words, so it reads as
+   unavailable without fading below 4.5:1. The padding takes back the width the
+   thick edge gave up, so the key keeps its size as it turns on and off.
+   aria-disabled marks a key that keeps its focus, such as one pressed while a
+   score is opening. */
+.btn:disabled, .btn:disabled:hover, .btn:disabled:active,
+.btn[aria-disabled="true"], .btn[aria-disabled="true"]:hover, .btn[aria-disabled="true"]:active,
+.btn.primary:disabled, .btn.primary[aria-disabled="true"],
+.btn.listen:disabled, .btn.listen[aria-disabled="true"] {
+    color: var(--muted);
+    border: var(--barline) solid var(--rule);
+    padding-right: calc(var(--space-3) + var(--final) - var(--barline));
+    background: transparent;
+    box-shadow: none;
+    opacity: 1;
+    cursor: default;
+}
+.btn.primary:disabled, .btn.primary[aria-disabled="true"] { padding-right: calc(var(--space-4) + var(--final) - var(--barline)); }
+[aria-disabled="true"]:not(.btn) { color: var(--muted); cursor: default; }
 
 /* A list's heading, or its intro line, at the start of one row and its Open all
    control at the end, on the same baseline. The heading wraps; the control
@@ -443,7 +463,7 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
     position: static;
 }
 .list-head > :not(button) { flex: 0 1 auto; min-width: 0; }
-.list-head > button { flex: none; margin-left: auto; white-space: nowrap; }
+.list-head > button { flex: none; margin-left: auto; padding-right: 0; white-space: nowrap; }
 .list-head:has(> button[hidden]:only-child) { display: none; }
 /* In a column spaced by the page's block gap the row still sits 0.5rem above its list. */
 main > .list-head { margin-bottom: calc(var(--space-2) - var(--head-space)); }
@@ -499,7 +519,7 @@ input[type="file"] { font: inherit; font-size: 1.125rem; color: var(--muted); ma
 input[type="file"]::file-selector-button { margin: 0 var(--space-3) var(--space-2) 0; }
 
 /* Text fields are square, on the field ground. */
-.input, select.input {
+.input, select.input, select {
     min-height: 3rem;
     max-width: 100%;
     border: 2px solid var(--edge);
@@ -511,7 +531,26 @@ input[type="file"]::file-selector-button { margin: 0 var(--space-3) var(--space-
     font-size: 1.25rem;
 }
 input.input { width: 6em; }
-select.input { padding-right: var(--space-2); }
+/* Every menu on the site: the field ground, a 2px ink border, the value in the
+   regular weight and a drawn chevron in place of the platform arrow. It fills
+   its line up to 36rem, so the menus in a column line up; beside its label in a
+   row it is as wide as its longest choice. */
+select.input, select {
+    appearance: none;
+    -webkit-appearance: none;
+    height: 3rem;
+    min-height: 3rem;
+    width: 100%;
+    max-width: min(36rem, 100%);
+    padding: 0 2.75rem 0 var(--space-3);
+    background: var(--card) var(--select-chev) no-repeat right 0.75rem center / 1.25rem;
+    font-weight: 400;
+    line-height: 1.2;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+.goto:not(.stacked) select.input, .setting:not(.section-body > .setting) select.input { width: auto; }
+select:disabled { color: var(--muted); border-color: var(--rule); cursor: default; }
 input[type="url"].input, input[type="search"].input { width: 100%; max-width: 100%; }
 input[type="color"] { width: 3.5rem; height: 2.5rem; padding: 2px; border: 2px solid var(--edge); border-radius: 0; background: var(--card); }
 
@@ -519,12 +558,10 @@ input[type="color"] { width: 3.5rem; height: 2.5rem; padding: 2px; border: 2px s
    below its content, so a labelled control overflows a narrow window unless it
    is allowed to wrap and the select is capped. */
 .goto { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex-wrap: wrap; }
-.goto select.input { max-width: 100%; }
 .goto.stacked { flex-direction: column; align-items: flex-start; font-weight: 700; }
-.goto.stacked select { font-weight: 400; }
+.goto.stacked { align-items: stretch; }
 .goto.wide input[type="range"] { width: 16rem; max-width: 100%; min-height: 2.75rem; accent-color: var(--accent); }
 .setting { display: flex; align-items: center; gap: var(--space-2); min-width: 0; flex-wrap: wrap; }
-.setting select.input { max-width: 100%; }
 
 .field { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .field > label { font-weight: 700; }
@@ -601,7 +638,7 @@ summary {
     list-style: none;
     cursor: pointer;
     display: grid;
-    grid-template-columns: 1.5rem minmax(0, 1fr);
+    grid-template-columns: 1.1em minmax(0, 1fr);
     column-gap: var(--space-2);
     align-items: start;
     align-content: center;
@@ -618,9 +655,26 @@ summary:hover { background: var(--key-hover); }
 summary::-webkit-details-marker { display: none; }
 summary > h2, summary > h3, summary > .label { font: inherit; letter-spacing: inherit; margin: 0; }
 summary > .current { grid-column: 2; color: var(--muted); font-size: 1.125rem; line-height: 1.4; font-weight: 400; overflow-wrap: anywhere; }
-/* Centred on the first line of the name, however many lines follow. */
-summary .chev { margin-top: calc(0.65em - 0.75rem); width: 1.5rem; height: 1.5rem; stroke: currentColor; fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; flex: none; transition: transform 160ms var(--ease-key); }
-details[open] > summary .chev { transform: rotate(90deg); }
+/* The disclosure chevron, the one drawing on every page: in a summary, and in a
+   heading that is a button with aria-expanded. Sized to the words beside it,
+   drawn in their colour, centred on their first line however many follow, and
+   turned a quarter when open. Markup, first child of the summary or button:
+   <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg> */
+.chev {
+    flex: none;
+    align-self: start;
+    width: 1.1em;
+    height: 1.1em;
+    margin-top: calc((1lh - 1.1em) / 2);
+    vertical-align: -0.2em;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2.25;
+    stroke-linecap: square;
+    stroke-linejoin: miter;
+    transition: transform 160ms var(--ease-key);
+}
+details[open] > summary .chev, [aria-expanded="true"] > .chev { transform: rotate(90deg); }
 .disclosure-body, details > summary + p { padding: 0 var(--space-1) var(--space-3) 2rem; }
 details > summary + p { max-width: calc(62ch + 2rem); }
 .disclosures { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hairline); }
@@ -900,7 +954,7 @@ legend.section-title { margin-bottom: var(--space-2); }
 .section-body { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); padding: var(--space-2) var(--space-1) var(--space-4) 2rem; min-width: 0; }
 /* Labels in a column of their own, so the menus line up down the section. */
 .section-body > .setting { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-1) var(--space-4); width: 100%; }
-.section-body > .setting select.input { justify-self: start; }
+.section-body > .setting select.input { justify-self: stretch; }
 .section-body > .setting + .hint { margin-top: calc(-1 * var(--space-2)); padding-left: calc(12rem + var(--space-4)); }
 /* At large text the label column would take half the line, so labels go above their menus. */
 html[data-interface] .section-body > .setting { grid-template-columns: minmax(0, 1fr); }
@@ -934,8 +988,10 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
         z-index: 2;
         flex-wrap: nowrap;
         padding: var(--space-2) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
+        /* Paper runs 0.5rem above the rule as well, so the row passing under
+           the bar is cut off clear of the rule instead of touching it. */
         box-shadow: 0 0 0 100vmax var(--paper);
-        clip-path: inset(0 -100vmax);
+        clip-path: inset(calc(-1 * var(--space-2)) -100vmax 0);
     }
     /* The hint on its own line; the key and the remember box beside it, 1.5rem
        apart on one centre line. */
@@ -966,11 +1022,12 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 
 .collections { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .collections-title { font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
-/* The same gap across and down. */
-.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-/* Plain links in a row that wraps; the one shown is bold, its underline 4px. */
+/* Plain links in a row that wraps, 0.5rem apart down and 1rem across; the
+   padding takes each target to 44px tall. The one shown is bold, its underline 4px. */
+.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
 .collections a, .collections [aria-current] {
-    min-height: 2rem;
+    min-height: 2.75rem;
+    padding: var(--space-1) 0;
     display: inline-flex;
     align-items: center;
     font-size: 1.25rem;
@@ -1003,6 +1060,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 /* The composer on one line, then the collection and the download on the next. */
 .score-list .result-meta { display: block; line-height: 1.35; overflow-wrap: anywhere; }
 .score-list .result-about, .score-list .result-where { display: block; }
+/* From 600px the composer, the collection and the download share one line. */
+@media (min-width: 37.5rem) {
+    .score-list .result-about, .score-list .result-where { display: inline; }
+    .score-list .result-about + .visually-hidden + .result-where::before { content: ", " / ""; }
+}
 /* The download: a muted link at the end of the details line, in the run of the
    text, above the row's own link. Its padding takes the target to 28px or more
    without making the line taller. */
@@ -1015,8 +1077,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     padding: 0.25rem 0;
     white-space: nowrap;
     color: var(--muted);
-    text-decoration-color: var(--rule);
-    text-decoration-thickness: 1px;
 }
 .score-list .result-download:hover,
 .score-list .result-download:focus-visible { color: var(--ink); text-decoration-color: var(--accent); text-decoration-thickness: 3px; }
@@ -1025,7 +1085,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
    each wraps onto a row of its own. */
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
 .pager-count { margin: 0; font-size: 1.125rem; color: var(--muted); flex: 1 1 14rem; min-width: 0; }
-.pager .next { margin-left: auto; }
+.pager .pager-next { margin-left: auto; }
 .results > .pager { margin-top: var(--space-2); }
 @media (max-width: 640px) {
     .pager .btn { flex: 1 1 100%; }
@@ -1034,7 +1094,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 /* Change log: one ruled list of disclosure rows; the newest month is the first
    row and starts open. Inside a year each date sits in the rail with its
    changes beside it. */
-.changelog-years { border-top: 1px solid var(--ink); border-bottom: 1px solid var(--hairline); }
+/* The last row ends on the footer's rules, so it draws no rule of its own. */
+.changelog-years { border-top: 1px solid var(--ink); border-bottom: 0; }
 .handles-row + .changelog-years { border-top: 0; }
 .handles-row { border-top: 1px solid var(--ink); }
 .year { border-top: 1px solid var(--hairline); }
@@ -1104,9 +1165,10 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .example-parts { display: flex; flex-direction: column; gap: var(--space-4); }
 .example-part { display: flex; flex-direction: column; gap: var(--space-2); }
 .example-part > h3 { font-size: 1.25rem; }
-/* Bars sit side by side where each gets 18rem, and stack below that. Each
-   barline is as tall as its own bar's words. */
-.example-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: start; gap: var(--space-2) 0; }
+/* A part's bars sit side by side in one row where each gets 18rem, and stack
+   below that. The bars of a row stretch to the tallest, so every barline in the
+   row runs its full height. */
+.example-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: stretch; gap: var(--space-2) 0; }
 .example-bar h4 { display: flex; flex-wrap: wrap; gap: 0 0.3em; font-size: 1.25rem; }
 .bar-word, .bar-number { font-weight: 700; color: var(--ink); }
 .bar-words { margin-top: var(--space-1); }
@@ -1176,14 +1238,18 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .card .sample { padding: var(--space-2) 0 0; border-left: 0; border-top: 1px solid var(--hairline); }
 }
 
-/* Under 480px a lead fills each line instead of evening them out. */
+/* Under 480px a lead fills each line instead of evening them out, and a list's
+   heading or intro takes the whole line with Open all on its own row under it,
+   flush with the right end of the list's rule. */
 @media (max-width: 30rem) {
     .lead { text-wrap: wrap; max-width: none; }
+    .list-head { flex-wrap: wrap; row-gap: 0; }
+    .list-head > :not(button) { flex-basis: 100%; }
 }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    summary .chev, .btn, .file-key, input[type="file"]::file-selector-button, .card, .form.options .size-choices .check { transition: none; }
+    .chev, .btn, .file-key, input[type="file"]::file-selector-button, .card, .form.options .size-choices .check { transition: none; }
 }
 
 @media (forced-colors: active) {

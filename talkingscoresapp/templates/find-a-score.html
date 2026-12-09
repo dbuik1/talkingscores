@@ -42,7 +42,8 @@
 {% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" order=True %}{% elif results and total %}<p class="pager-count">Sorted by composer's last name, then title</p>{% endif %}
 </div>
 <script>
-    document.getElementById("search-status").focus();
+    // The count is read first; the page stays at its top, so the search label shows.
+    document.getElementById("search-status").focus({ preventScroll: true });
 </script>
 {% else %}
 <h2 id="search-status">Scores to try</h2>
