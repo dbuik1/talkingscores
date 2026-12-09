@@ -49,7 +49,6 @@
                 <a href="/find-a-score">Find a score</a>
                 <a href="/midi-player">MIDI player</a>
                 <a href="/change-log">Change log</a>
-                {% if options_url %}<a href="{{ options_url }}">Change the wording</a>{% endif %}
             </nav>
             {% endif %}
         </div>
@@ -74,9 +73,9 @@
 
     <div class="toolbar" id="toolbar" role="group" aria-label="Talking score controls" hidden>
         <div class="cluster">
-            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Previous group</button>
+            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>Previous <span class="key-more">group</span></button>
             <a class="pos" id="position" href="#score"></a>
-            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N">Next group<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N">Next <span class="key-more">group</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">
             <button class="btn listen" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
@@ -172,7 +171,7 @@
                         <button class="btn" type="button" id="download-voices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download natural voices</button>
                     </div>
                     <div class="row">
-                        <label class="goto"><span>Reading speed</span><select class="input" id="setting-reading-speed"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select></label>
+                        <label class="goto"><span>Reading speed</span><select class="input" id="setting-reading-speed"><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
                         <button class="btn" type="button" id="try-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg>Hear this voice</button>
                     </div>
                     {% if score_data.midi %}
@@ -185,7 +184,7 @@
                 {% if score_data.midi %}
                 <form class="tab-panel" id="panel-playback" role="tabpanel" aria-labelledby="tab-playback" onsubmit="return false" hidden>
                     <div class="row">
-                        <label class="goto"><span>Speed</span><select class="input" id="speed"><option value="25">25 %</option><option value="50">50 %</option><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select></label>
+                        <label class="goto"><span>Speed</span><select class="input" id="speed"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
                         {% if score_data.midi.voices|length > 1 %}
                         <label class="goto"><span>Parts to play</span><select class="input" id="setting-voice">{% for voice in score_data.midi.voices %}<option value="{{ loop.index0 }}">{{ voice.label }}</option>{% endfor %}</select></label>
                         {% endif %}

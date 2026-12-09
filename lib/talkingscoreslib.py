@@ -60,6 +60,11 @@ def written_by_hand(value):
 NOT_GIVEN = "not given"
 
 
+def part_label(instrument, line):
+    """One line of an instrument, for example "Piano, right hand"."""
+    return f"{instrument}, {line[:1].lower()}{line[1:]}"
+
+
 CLEF_NAMES = {
     "TrebleClef": "Treble clef", "BassClef": "Bass clef", "AltoClef": "Alto clef",
     "TenorClef": "Tenor clef", "SopranoClef": "Soprano clef",
@@ -500,6 +505,11 @@ class Music21TalkingScore(TalkingScoreBase):
             return NOT_GIVEN
         return " ".join(ts.ratioString.split("/"))
 
+    def get_initial_time_signature_as_written(self):
+        """The opening time signature as printed, for example "4/4 time"; empty when the file gives none."""
+        ts = self._get_initial_time_signature_object()
+        return f"{ts.ratioString} time" if ts is not None else ""
+
     def get_initial_key_signature(self):
         m1 = self.score.parts[0].measures(1, 1)
         key_signatures = m1.flatten().getElementsByClass('KeySignature')
@@ -545,10 +555,13 @@ class Music21TalkingScore(TalkingScoreBase):
         return tempo
 
     def describe_tempo(self, tempo):
+        # Giving music21 a number for a playback-only mark makes it invent a tempo
+        # word, such as andante for 72, that is not in the score; only a written word is read.
         tempo = self.fix_tempo_number(tempo)
+        written = None if tempo.textImplicit else tempo.text
         beats = f"{math.floor(tempo.number)} {self.describe_tempo_referent(tempo)} beats a minute"
-        if tempo.text:
-            return f"{tempo.text} ({beats})"
+        if written:
+            return f"{written} ({beats})"
         return beats
 
     def describe_tempo_referent(self, tempo):
@@ -671,7 +684,7 @@ class Music21TalkingScore(TalkingScoreBase):
         ins_name = self.part_instruments[ins][0]
         if self.part_instruments[ins][2] == 1:
             return ins_name
-        return f"{ins_name} - {self.part_names.get(part_index, f'Part {part_index + 1}')}"
+        return part_label(ins_name, self.part_names.get(part_index, f'Part {part_index + 1}'))
 
     def compare_parts_with_selected_instruments(self):
         """Work out which instruments are read and which playback options apply."""
@@ -1330,7 +1343,7 @@ class HTMLTalkingScoreFormatter:
     def _meta_line(self):
         """Key, time, tempo, the instruments being read and the length, shown under the title."""
         preamble = self._get_preamble()
-        items = [preamble['key_signature'], preamble['time_signature']]
+        items = [preamble['key_signature'], self.score.get_initial_time_signature_as_written()]
         if preamble['tempo']:
             items.append(preamble['tempo'])
         names = []
@@ -1635,7 +1648,7 @@ class HTMLTalkingScoreFormatter:
                     part_index, self.score.part_name(ins, part_index), events, lengths,
                     beat_lengths, pickup_bar=pickup_bar, hand=self._hand(part_index)))
             if chord_symbols:
-                name = f"{self.score.part_instruments[ins][0]} - {self.builder.vocabulary.chord_symbol_line_label()}"
+                name = part_label(self.score.part_instruments[ins][0], self.builder.vocabulary.chord_symbol_line_label())
                 chord_part = self.builder.build_chord_symbol_part(
                     name, chord_symbols, chord_lengths, beat_lengths, pickup_bar=pickup_bar)
                 if chord_part.bars:

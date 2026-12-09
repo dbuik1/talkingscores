@@ -512,6 +512,34 @@
             new window.ResizeObserver(function () {
                 root.style.setProperty("--toolbar-height", toolbar.offsetHeight + "px");
             }).observe(toolbar);
+            watchPinned();
+        }
+
+        // While the toolbar is pinned to the top of the window, CSS takes the status
+        // line off the screen. The height it gave up becomes a bottom margin, so the
+        // bars below stay where they were.
+        function watchPinned() {
+            if (!window.IntersectionObserver) {
+                return;
+            }
+            new window.IntersectionObserver(function (entries) {
+                var entry = entries[entries.length - 1];
+                var pinned = entry.intersectionRatio < 1 && entry.boundingClientRect.top < 1 &&
+                    window.getComputedStyle(toolbar).position === "sticky";
+                if (pinned === toolbar.classList.contains("pinned")) {
+                    return;
+                }
+                if (pinned) {
+                    var status = document.getElementById("status-text");
+                    var room = status && status.offsetHeight ?
+                        status.offsetHeight + (parseFloat(window.getComputedStyle(toolbar).rowGap) || 0) : 0;
+                    toolbar.style.setProperty("--status-room", room + "px");
+                    toolbar.classList.add("pinned");
+                } else {
+                    toolbar.classList.remove("pinned");
+                    toolbar.style.removeProperty("--status-room");
+                }
+            }, {rootMargin: "-1px 0px 0px 0px", threshold: [0, 1]}).observe(toolbar);
         }
 
         function openGoTo() {

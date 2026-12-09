@@ -17,6 +17,7 @@
         <p><a id="processing-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
     <p class="hint" id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
+    <p class="wait-out" id="processing-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
 <noscript>
@@ -45,6 +46,7 @@
         // cut off by a focus move to the link alone.
         processingStatus.hidden = true;
         document.getElementById('processing-wait').hidden = true;
+        document.getElementById('processing-out').hidden = true;
         processingNextMessage.textContent = message;
         if (href) {
             processingNextLink.href = href;

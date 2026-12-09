@@ -46,6 +46,24 @@ body.reader .pos {
     align-items: center;
     justify-content: center;
 }
+/* The status line is read with each play key, so it is set as body text in full ink. */
+body.reader .status { font-size: 1.0625rem; line-height: 1.4; color: var(--ink); }
+/* Pinned, the status line leaves the screen and stays the keys' description. A
+   bottom margin of the height it gave up keeps the bars below from moving. */
+body.reader .toolbar.pinned { margin-bottom: calc(var(--status-room, 0px) - 12px); }
+body.reader .toolbar.pinned .status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+
+/* "group" joins the text before it, so the key's gap does not open between the words. */
+.toolbar .key-more { display: contents; }
 
 /* The current page in the site links: a 3px underline in felt. */
 body.reader .fallboard nav a[aria-current] {
@@ -75,8 +93,8 @@ body.reader .btn:disabled { box-shadow: none; }
     #play-range { min-width: 10em; }
 }
 
-/* Play this group is the felt key, with the raised home ridge. Read aloud steps
-   down to a white key beside it, so the view keeps one felt key. */
+/* Play this group is the felt key. Read aloud steps down to a white key beside
+   it, so the view keeps one felt key. */
 .toolbar #play-group:not(:disabled) {
     position: relative;
     background: var(--felt);
@@ -90,20 +108,6 @@ body.reader .btn:disabled { box-shadow: none; }
 .toolbar #play-group.sounding {
     transform: translateY(3px);
     box-shadow: inset 0 -2px 0 var(--felt-tip), var(--lift-pressed);
-}
-/* The home ridge: a short raised bar like the bump on F and J, drawn, not read. */
-.toolbar #play-group:not(:disabled)::after {
-    content: "";
-    position: absolute;
-    left: 50%;
-    bottom: 10px;
-    width: 12px;
-    height: 2px;
-    margin-left: -6px;
-    border-radius: 1px;
-    background: var(--felt-ink);
-    opacity: 0.7;
-    box-shadow: 0 1px 0 var(--felt-tip);
 }
 .toolbar:has(#play-group) .btn.listen {
     background: var(--card);
@@ -172,8 +176,11 @@ html.js .group:not(.current) > .body { display: none; }
 
 /* The open group while it, or the whole score around it, plays: the lit fill, a
    felt top line and a small "now" pointer, so it is marked by shape as well as
-   by tint. The player sets data-playing from the same state as the key labels. */
+   by tint. The player sets data-playing from the same state as the key labels.
+   The band is clipped to the content column; the heading's side margins are
+   only there for the fold key's hover. */
 body[data-playing] .group.current > h2 {
+    clip-path: inset(0 12px);
     background: var(--lit);
     box-shadow: inset 0 3px 0 var(--felt-edge);
 }
@@ -249,7 +256,6 @@ body[data-playing] .group.current > h2::before {
     margin: 0 0 8px;
 }
 .part details { border: 0; }
-.part details > summary { font-size: 1.125rem; min-height: 48px; }
 /* Fingering sits under the notes it fingers, a step smaller so the notes stay the line to read. */
 .part .fingering { font-size: calc(var(--note) * 0.85); margin: 8px 0 0; }
 
@@ -334,8 +340,13 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 
 /* Phone, or a window magnified to phone width */
 @media (max-width: 640px) {
-    body.reader .wrap { padding-top: 32px; gap: 28px; }
-    body.reader h1 { font-size: 3rem; }
+    body.reader .wrap { padding-top: 24px; gap: 28px; }
+    body.reader h1 { font-size: 2.5rem; }
+    .title { gap: 12px; }
+    /* The disclosures sit side by side where their names fit, as they do on a
+       wide screen, so the first bar is nearer the top. */
+    body.reader .disc-row { flex-direction: row; gap: 0 8px; }
+    .group.current h2 { min-height: 56px; }
     body.reader .site-foot { margin-top: 72px; }
     /* The text size stays as the reader set it: a narrow window is as often a
        magnified one as it is a phone, and the note text is the reason to be here. */
@@ -352,28 +363,39 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
        to the range text and clear of the rule that starts the next group. */
     .group h2 { row-gap: 0; }
     .group h2 .prev { flex-basis: 100%; margin: -8px 0 0; padding: 0 0 14px calc(0.8em + 12px); }
-    /* Keys in two equal columns, each label on one line, so the first bar is
-       reached in one screen. Play the whole score is too long for half the row
-       and takes all of it; Play this group does too when it has no partner. */
-    .toolbar .cluster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-    .toolbar .cluster .pos, .toolbar .cluster #play-whole-score { grid-column: 1 / -1; }
-    .toolbar .cluster:has(#read-aloud[hidden]) #play-group { grid-column: 1 / -1; }
-    .toolbar .cluster .pos { justify-content: flex-start; }
-    .toolbar .cluster .btn { min-width: 0; padding: 4px 8px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
+    /* Previous, the position and Next share one row, and the play keys fill rows
+       of their own, wrapping where a row runs out, so the first bar is reached in
+       one screen. The word "group" stays in each key's name for a screen reader. */
+    body.reader .toolbar { gap: 10px; padding: 12px 0 10px; }
+    .toolbar .cluster { gap: 10px; }
+    .toolbar .cluster:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+    .toolbar .cluster:first-child .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
+    .toolbar .cluster:first-child .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; padding: 0; font-size: 1.0625rem; font-variant-numeric: lining-nums proportional-nums; }
+    .toolbar .key-more {
+        display: block;
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
+    .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
+    .toolbar .cluster .btn { min-width: 0; padding: 4px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
+    .toolbar .cluster + .cluster .btn { flex: 1 1 auto; }
     .toolbar #play-group:not(:disabled) { padding-bottom: 9px; }
-    /* Larger text: one key to a row, and a label may wrap rather than run past its key. */
-    html[data-interface] .toolbar .cluster { grid-template-columns: minmax(0, 1fr); }
+    /* Larger text: a label may wrap rather than run past its key. */
     html[data-interface] .toolbar .cluster .btn { white-space: normal; text-wrap: balance; }
     /* The end of a group: both keys the full width, one above the other. */
     .endline { flex-direction: column; align-items: stretch; }
     .endline p { flex: none; }
     .endline .btn { width: 100%; }
-    body.reader main { gap: 24px; }
+    body.reader main { gap: 20px; }
 }
 
-/* A window narrower than a phone: one key to a row. */
+/* A window narrower than a phone: a label may wrap inside its key. */
 @media (max-width: 359px) {
-    .toolbar .cluster { grid-template-columns: minmax(0, 1fr); }
     .toolbar .cluster .btn { white-space: normal; text-wrap: balance; }
 }
 
@@ -387,7 +409,6 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
 
 @media (forced-colors: active) {
     .toolbar #play-group:not(:disabled) { border: 2px solid ButtonText; }
-    .toolbar #play-group:not(:disabled)::after { background: ButtonText; opacity: 1; }
     .toolbar:has(#play-group) .btn.listen { border: 2px solid ButtonText; }
     .bar .parts { border-left-color: CanvasText; }
     .bar, .group, .endline, .part + .part { border-color: CanvasText; }

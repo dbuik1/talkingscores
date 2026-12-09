@@ -450,8 +450,16 @@
                 var text = option ? option.textContent.replace(/\s*\(.*\)$/, "") : "";
                 return key === "bars_at_a_time" ? text + (text === "1" ? " bar" : " bars") : text;
             }).filter(Boolean);
-            target.textContent = parts.join(", ");
+            target.textContent = joinValues(parts);
         });
+    }
+
+    // A list of values reads as one phrase: a capital on the first only. A value
+    // that opens with two capitals, such as MIDI, keeps them.
+    function joinValues(values) {
+        return values.map(function (value, index) {
+            return index && /^[A-Z][a-z]/.test(value) ? value.charAt(0).toLowerCase() + value.slice(1) : value;
+        }).join(", ");
     }
 
     // The colours only apply once the words are coloured, and the pickers only
@@ -593,7 +601,7 @@
         interfaceRow.hidden = !(size === "large" || size === "xlarge");
         var picked = document.querySelector('input[name="size"][form="appearance"]:checked');
         var sizeName = picked ? picked.parentNode.textContent.trim() : "Standard";
-        appearanceCurrent.textContent = sizeName + ", " + theme.options[theme.selectedIndex].textContent;
+        appearanceCurrent.textContent = joinValues([sizeName, theme.options[theme.selectedIndex].textContent]);
     }
 
     function saveReader() {

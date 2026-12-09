@@ -55,7 +55,7 @@
             <a class="result-open" href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
             <span class="small muted result-meta">{% if item.composer %}{{ item.composer }}{% endif %}{% if item.set and item.set != item.title %}{% if item.composer %}, {% endif %}{{ item.set }}{% endif %}{% if item.composer or item.set and item.set != item.title %}, {% endif %}{{ item.collection }}</span>
         </div>
-        {% if item.download %}<a class="result-download" href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}
+        {% if item.download %}<a class="result-download" href="{{ item.download }}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg><span class="visually-hidden">Download {{ item.title }} as MusicXML</span></a>{% endif %}
     </li>
     {% endfor %}
 </ol>

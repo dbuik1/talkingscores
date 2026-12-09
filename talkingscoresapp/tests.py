@@ -2135,6 +2135,8 @@ class ReviewedEngineTests(TestCase):
         marked = self._score_of_bars([[tempo.MetronomeMark(number=96)] + [note.Note("C4") for _ in range(4)]])
         score = Music21TalkingScore(self._score_path(marked), settings=RenderSettings.for_style("plain"))
         self.assertEqual(score.get_initial_tempo(), "96 crotchet beats a minute")
+        playback_only = tempo.MetronomeMark(numberSounding=72)
+        self.assertEqual(score.describe_tempo(playback_only), "72 crotchet beats a minute")
 
     def test_braille_octave_marks_count_letter_steps(self):
         from lib.description import DescriptionBuilder
@@ -2330,6 +2332,8 @@ class ReaderPageTests(TestCase):
         formatter.score.selected_instruments = [1, 2, 3, 4, 5, 6, 7]
         line = formatter._meta_line()
         self.assertEqual(line[-6:], ["Flute", "Oboe", "Horn", "Cello", "and 1 more", "25 bars"])
+        self.assertIn(formatter.score.get_initial_time_signature_as_written(), line)
+        self.assertRegex(formatter.score.get_initial_time_signature_as_written(), r"^\d+/\d+ time$")
         formatter.score.selected_instruments = [4]
         self.assertEqual(formatter._meta_line()[-2:], ["Oboe", "25 bars"])
 
@@ -3475,7 +3479,7 @@ class LibraryDownloadTests(TestCase):
         response = self.client.get(reverse("find-a-score"), {"q": "maple leaf"})
 
         self.assertContains(response, 'href="/library/joplin-maple-leaf-rag/musicxml"')
-        self.assertContains(response, "Download MusicXML")
+        self.assertContains(response, "Download Maple Leaf Rag as MusicXML")
 
 
 class ListingRecordTests(TestCase):
@@ -3725,7 +3729,7 @@ class FingeringTests(TestCase):
         text, html = self._text(score, {"fingering": "printed"})
         self.assertIn("Fingering: 1 on C, thumb under on F.", text)
         self.assertIn("Every finger: C 1, D 2, E 3, F 1.", text)
-        self.assertNotIn("fingering", text.split("Right hand")[1].split("Fingering:")[0].lower())
+        self.assertNotIn("fingering", text.split(", right hand")[1].split("Fingering:")[0].lower())
         # The left hand prints no fingers, so nothing is said for it.
         self.assertNotIn("Suggested", text)
         self.assertIn('<details class="every-finger">', html)
@@ -3847,7 +3851,7 @@ class FingeringTests(TestCase):
         self.assertIn("Suggested guitar fingering: hand at fret 1.", text)
         self.assertIn("Every finger: C string 2 fret 1,", text)
         self.assertNotIn("Fingering: 1 on C", text)
-        self.assertIn("Every finger: C string 5 fret 3.", text.split("Left hand")[1])
+        self.assertIn("Every finger: C string 5 fret 3.", text.split(", left hand")[1])
 
     def test_a_part_can_be_fingered_for_the_piano_instead(self):
         from music21 import instrument
@@ -4070,11 +4074,11 @@ class ChordSymbolTests(TestCase):
 
     def test_chord_symbols_are_named_in_words_on_a_line_above_the_part(self):
         text = self._text(CHORD_SYMBOL_SCORE)
-        self.assertIn("Melody - Chord symbols\nBar 1\nBeat 1 C seventh add sharp ninth\n"
+        self.assertIn("Melody, chord symbols\nBar 1\nBeat 1 C seventh add sharp ninth\n"
                       "Bar 2\nBeat 1 B flat minor seventh, Beat 3 E flat seventh\nMelody\n", text)
         # With the chords on their own line, the melody's bar of rests is read as one.
         self.assertIn("Melody\nBar 1\nBeat 1 semibreve high C\nBar 2\nRests for the whole bar", text)
-        self.assertNotIn("chord symbol", text)
+        self.assertNotIn("chord symbol ", text)
 
     def test_the_notes_reading_spells_out_each_chord_from_the_bass_up(self):
         text = self._text(PIANO_VOICES_SCORE, chord_symbol_reading="notes")
@@ -4083,9 +4087,9 @@ class ChordSymbolTests(TestCase):
 
     def test_symbols_on_either_staff_are_read_once_above_both_hands(self):
         text = self._text(PIANO_VOICES_SCORE)
-        self.assertIn("Piano - Chord symbols\nBar 1\nBeat 1 C major, Beat 3 B flat seventh over D\n"
-                      "Piano - Right hand\n", text)
-        hands = text.split("Piano - Right hand", 1)[1]
+        self.assertIn("Piano, chord symbols\nBar 1\nBeat 1 C major, Beat 3 B flat seventh over D\n"
+                      "Piano, right hand\n", text)
+        hands = text.split("Piano, right hand", 1)[1]
         self.assertNotIn("C major", hands)
         self.assertNotIn("seventh", hands)
         self.assertEqual(text.count("B flat seventh over D"), 1)
@@ -4122,11 +4126,11 @@ class SeparateVoicesTests(TestCase):
 
     def test_each_voice_is_read_through_the_bar_on_its_own_line(self):
         text = render_score_text(PIANO_VOICES_SCORE)
-        self.assertIn("Piano - Right hand\nBar 1\n"
+        self.assertIn("Piano, right hand\nBar 1\n"
                       "Voice 1: Beat 1 minim high E slur starts, Beat 3 D slur ends\n"
                       "Voice 2: Beat 1 crotchet mid G, Beat 2 A, Beat 3 minim F\n", text)
         # A stave with one voice reads without a voice label.
-        self.assertIn("Piano - Left hand\nBar 1\nBeat 1 semibreve low C", text)
+        self.assertIn("Piano, left hand\nBar 1\nBeat 1 semibreve low C", text)
 
     def test_voices_can_be_read_together_moment_by_moment(self):
         text = render_score_text(PIANO_VOICES_SCORE, separate_voices=False)
@@ -4150,7 +4154,7 @@ class SeparateVoicesTests(TestCase):
                 html = formatter.generateHTML(web_path="/midis/x/y")
         self.assertRegex(html, r'<p class="voice">Voice 1</p>\s*<ul class="beats">\s*<li><b>Beat 1</b>')
         self.assertIn('<p class="voice">Voice 2</p>', html)
-        self.assertIn('<h4 class="label">Piano - Chord symbols</h4>', html)
+        self.assertIn('<h4 class="label">Piano, chord symbols</h4>', html)
 
 
 def render_score_text(xml, **options):
@@ -4505,14 +4509,14 @@ class ReaderAuditFixTests(TestCase):
     def test_a_part_named_by_its_id_takes_its_instrument_name(self):
         text = self._text()
         self.assertIn("Instruments: Piano\n", text)
-        self.assertIn("\nPiano - Right hand\n", text)
+        self.assertIn("\nPiano, right hand\n", text)
         self.assertNotIn("P1", text)
 
     def test_parts_within_a_bar_are_headings_and_ranges_can_be_played(self):
         from talkingscoreslib import HTMLTalkingScoreFormatter
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML(web_path="/midis/x/y.musicxml")
-        self.assertIn('<h4 class="label">Piano - Left hand</h4>', html)
+        self.assertIn('<h4 class="label">Piano, left hand</h4>', html)
         self.assertIn('<option value="0">The whole score</option>', html)
         self.assertIn('id="range-start"', html)
         self.assertIn('id="play-range"', html)

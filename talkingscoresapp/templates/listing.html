@@ -17,7 +17,7 @@
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% else %}
 {% if error %}
-<div class="callout error-callout" id="listing-error" tabindex="-1"><p><a href="#rights">{{ error }}</a></p></div>
+<div class="callout error-callout" id="listing-error" tabindex="-1"><p id="rights-error"><a href="#rights">{{ error }}</a></p></div>
 <script>document.getElementById("listing-error").focus();</script>
 {% endif %}
 <form class="k-card form" method="post">
@@ -28,8 +28,8 @@
         <label class="choice"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed: anyone can find it in Find a score</label>
     </fieldset>
     {% if uploaded %}
-    <div class="choice-sub">
-        <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
+    <div class="choice-sub{% if error %} invalid{% endif %}">
+        <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="{% if error %}rights-error {% endif %}rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
         <p class="hint" id="rights-hint">Out of copyright, or written or arranged by me</p>
     </div>
     {% endif %}

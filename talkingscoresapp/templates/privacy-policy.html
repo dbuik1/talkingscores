@@ -7,13 +7,13 @@
 {% block content %}
 <div class="page-head">
     <h1>Privacy policy</h1>
-    <p class="lead">A score file opened here is kept with its talking score. Nothing is listed unless Listed is chosen. Nothing is shared.</p>
+    <p class="lead">A score file opened here is kept with its talking score. A talking score appears in Find a score only when its owner lists it. Nothing else is passed on.</p>
 </div>
 
-<div class="k-refs">
-    <details>
+<div class="disclosures">
+    <details open>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Score files</h2></summary>
-        <div class="prose">
+        <div class="disclosure-body prose">
             <p>A file opened here is saved with its talking score, its text and braille versions, and its playback audio, under a name made from the file itself. Search engines are told not to list them.</p>
             <p>Only someone with the link can reach a talking score, unless Listed is chosen on its Library listing page. A listed talking score appears in Find a score; its file does not.</p>
             <p>Anyone who opens the same file gets the same talking score, so someone who already has the file can reach it.</p>
@@ -23,7 +23,7 @@
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>What the browser stores</h2></summary>
-        <div class="prose">
+        <div class="disclosure-body prose">
             <p>Text size, colours, playback settings and the place in each score are saved in the browser, not on this site. They carry over from one score to the next on this device.</p>
             <p>Choices on the Options page are saved there too and carry over to the next score.</p>
             <p>Clearing the browser's site data removes them.</p>
@@ -31,7 +31,7 @@
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Cookies</h2></summary>
-        <div class="prose">
+        <div class="disclosure-body prose">
             <p>Two cookies are set, both needed for the site to work:</p>
             <ul class="bullets">
                 <li><b>csrftoken</b> - checks that a form was sent from this site.</li>
@@ -42,14 +42,14 @@
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Email</h2></summary>
-        <div class="prose">
+        <div class="disclosure-body prose">
             <p>An email address sent to <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> is used to reply and for nothing else. An enquiry may be discussed with other people or published as an example, with nothing identifying who sent it.</p>
             <p><a href="{% url 'contact-us' %}">Contact</a></p>
         </div>
     </details>
     <details>
         <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><h2>Security</h2></summary>
-        <div class="prose">
+        <div class="disclosure-body prose">
             {% if natural_voices %}<p>The natural voices for reading aloud are the one exception to what follows: after Download natural voices is pressed, the talking score page fetches the voice code from jsDelivr and the voice model from Hugging Face. The words being read stay in the browser.</p>{% endif %}
             <p>Pages are sent over HTTPS. Each page tells the browser not to load anything from other sites. Uploads are checked for size and file type before they are read. Any file stored online can still be reached by someone who should not have it.</p>
             <p>The code this site runs is open source and can be read on <a href="https://github.com/dbuik1/talkingscores" rel="noopener noreferrer">GitHub</a>.</p>

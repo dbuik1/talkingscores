@@ -17,6 +17,7 @@
         <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
     <p class="hint" id="reading-wait">A page can take a few minutes. The options for the talking score open here when the music has been read.</p>
+    <p class="wait-out" id="reading-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
 <noscript>
@@ -44,6 +45,7 @@
         // the message is read out in full before the link.
         readingStatus.hidden = true;
         document.getElementById('reading-wait').hidden = true;
+        document.getElementById('reading-out').hidden = true;
         readingNextMessage.textContent = message;
         if (href) {
             readingNextLink.href = href;
