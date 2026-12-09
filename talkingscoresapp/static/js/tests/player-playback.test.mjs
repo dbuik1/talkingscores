@@ -172,7 +172,7 @@ test("a refused or lost download says what to do, and the range can be asked for
     assert.equal(downloads.length, 2);
     downloads[1].lose();
     await settled();
-    assert.equal(controls.status.textContent, "The audio for bars 1 to 2 did not arrive. Check your connection and press play again.");
+    assert.equal(controls.status.textContent, "The audio for bars 1 to 2 did not arrive. Check your connection and press Play this group again.");
 });
 
 test("playing a range once ends at its last bar with Repeat playback on", async () => {
