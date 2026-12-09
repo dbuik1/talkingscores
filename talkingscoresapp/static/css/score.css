@@ -5,7 +5,7 @@
 
 .score { display: flex; flex-direction: column; }
 
-.group { border-top: 2px solid var(--ink); }
+.group { border-top: 1px solid var(--rule); }
 .group h2 { display: flex; align-items: center; gap: 12px; min-height: 64px; flex-wrap: wrap; }
 .group-toggle {
     display: flex;
@@ -31,7 +31,7 @@ html:not(.js) .group .here { display: none; }
 html:not(.js) .group-toggle .chev { display: none; }
 .group h2:focus-visible { outline: none; }
 .group:not(.current) h2 { font-size: 1.5rem; font-weight: 400; }
-.group h2 .prev { color: var(--muted); font-family: var(--font-body); font-size: 1.0625rem; margin-left: auto; font-weight: 400; }
+.group h2 .prev { color: var(--muted); font-size: 1.0625rem; margin-left: auto; font-weight: 400; }
 .group.current h2 .prev, html:not(.js) .prev { display: none; }
 html.js .group:not(.current) > .body { display: none; }
 
@@ -42,19 +42,18 @@ html.js .group:not(.current) > .body { display: none; }
     padding: 24px 0 32px;
     /* Where one bar stops and the next begins is the reader's main landmark, so
        this rule has to be visible rather than a hairline. */
-    border-top: 1px dashed var(--edge);
+    border-top: 1px dashed var(--rule);
 }
 .bar:first-child { border-top: 0; }
 .bar h3 {
     grid-column: 1;
-    font-family: var(--font-heading);
     font-size: 4rem;
-    font-weight: 400;
+    font-weight: 600;
     line-height: 1;
     color: var(--ink);
     font-variant-numeric: lining-nums tabular-nums;
 }
-.bar h3 small { display: block; font-size: 1rem; font-family: var(--font-body); color: var(--muted); margin-bottom: 6px; }
+.bar h3 small { display: block; font-size: 1rem; font-weight: 400; color: var(--muted); margin-bottom: 6px; }
 /* "Pickup bar" is words rather than a number, so it outgrows the number column
    as soon as the reader widens the letter spacing. */
 .bar h3.words { font-size: 2rem; line-height: 1.1; overflow-wrap: anywhere; }
@@ -85,7 +84,7 @@ html.js .group:not(.current) > .body { display: none; }
     grid-template-columns: 3.6em minmax(0, 1fr);
     gap: 0 16px;
     padding: 10px 0;
-    border-bottom: 1px solid var(--edge);
+    border-bottom: 1px solid var(--rule);
     font-size: var(--note);
     line-height: 1.4;
 }
@@ -116,7 +115,7 @@ html[data-size="xlarge"] .bar h3 { font-size: 5rem; }
     gap: 16px;
     flex-wrap: wrap;
     padding: 16px 0 24px;
-    border-top: 1px solid var(--edge);
+    border-top: 1px solid var(--rule);
 }
 
 /* Colour from the options page lands in a separate style block. High contrast is one colour on one
@@ -156,7 +155,7 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .group { border-top: 2px solid #000; padding-top: 8px; break-before: page; }
     .group:first-of-type { break-before: auto; }
     html.js .group:not(.current) > .body { display: block; }
-    .group h2, .group:not(.current) h2 { font-size: 20pt; font-weight: 500; }
+    .group h2, .group:not(.current) h2 { font-size: 20pt; font-weight: 700; }
     .group-toggle .chev, .group h2 .prev { display: none; }
     .bar { grid-template-columns: 64px minmax(0, 1fr); padding: 10px 0 14px; border-top: 1px dashed #999; break-inside: avoid; }
     .bar h3 { font-size: 36pt; }

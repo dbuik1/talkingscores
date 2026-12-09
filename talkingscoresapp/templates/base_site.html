@@ -7,7 +7,7 @@
     <title>{% block title %}{% endblock %}</title>
     <meta name="description" content="{% block meta-description %}{% endblock %}">
     {% block noindex %}{% endblock %}
-    <link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,600&family=Atkinson+Hyperlegible+Next:wght@400;700&display=swap" rel="stylesheet">
+    <link href="{% static 'fonts/atkinson-hyperlegible-next-latin.woff2' %}" rel="preload" as="font" type="font/woff2" crossorigin>
     <link href="{% static 'img/icon.svg' %}" rel="icon" type="image/svg+xml">
     <link href="{% static 'css/site.css' %}" rel="stylesheet">
     <script>
@@ -36,7 +36,7 @@
     <a class="skip" href="#main">Skip to the main content</a>
     <header class="top">
         <a class="brand" href="{% url 'index' %}">
-            <svg viewBox="0 0 28 28" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h20M4 13h20M4 18h20M4 23h20"></path><circle cx="17" cy="20.5" r="3" fill="currentColor" stroke="none"></circle><path d="M20 20.5V7l4 2"></path></svg>
+            <svg viewBox="0 0 44 34" aria-hidden="true"><circle cx="4.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="4.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="4.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="15.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="5.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="28.5" cy="16.5" r="4.5" fill="currentColor"/><circle cx="28.5" cy="27.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="5.5" r="4.5" fill="currentColor"/><circle cx="39.5" cy="16.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="39.5" cy="27.5" r="3.25" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>
             <span>Talking Scores</span><span class="visually-hidden">, home page</span>
         </a>
         <nav aria-label="Site">
@@ -48,6 +48,7 @@
 
     {% if messages %}
     <div class="callout error-callout" id="site-message" tabindex="-1">
+        <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
         {% for message in messages %}
         <p>{{ message }}</p>
         {% endfor %}

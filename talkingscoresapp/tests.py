@@ -217,7 +217,7 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse('index'))
 
         self.assertContains(response, 'Where to find a MusicXML file')
-        self.assertContains(response, 'Find a free score')
+        self.assertContains(response, 'Browse over 2,000 free scores')
         self.assertNotContains(response, 'Example scores')
 
     def test_change_log_loads(self):
