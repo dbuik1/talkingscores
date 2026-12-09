@@ -923,7 +923,7 @@
                 if (done) {
                     done(false);
                 }
-                report(said + "This browser cannot play audio.");
+                report(said + "This browser cannot play audio. Try a current version of Chrome, Edge, Firefox or Safari.");
                 return;
             }
             stop(false);
@@ -944,7 +944,7 @@
                 pending = false;
                 if (context.state !== "running") {
                     settle(false);
-                    report("The audio has not started. Press play again.");
+                    report("Playback did not start. Press Play again.");
                     return;
                 }
                 // A range of rests still has a length, so it plays as silence with the
@@ -971,7 +971,7 @@
                     settle(false);
                 }
                 if (error && error.refused) {
-                    report("The server would not send the audio for " + label(wanted) + ". Reload the page and try again.");
+                    report("The audio for " + label(wanted) + " did not load. Reload the page and try again.");
                 } else if (error && error.arrived) {
                     report("The audio for " + label(wanted) + " could not be read. Reload the page and try again.");
                 } else {

@@ -122,7 +122,7 @@
                 }
                 setPlaying(false);
                 sequencer.currentTime = 0;
-                say("Finished. Press Play to hear it again.");
+                say("Finished.");
             });
         }).catch(function (error) {
             loading = null;
@@ -171,7 +171,7 @@
         }
         sequencer.currentTime = 0;
         showPosition();
-        say(playing ? "Playing from the start." : "Back at the start. Press Play to begin.");
+        say(playing ? "Playing from the start." : "Back at the start.");
     });
 
     speed.addEventListener("change", function () {
