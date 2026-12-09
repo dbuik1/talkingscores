@@ -7,7 +7,7 @@
 <div class="page-head">
     <h1>Options</h1>
     <p class="score-line"><span><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</span><a href="{% url 'index' %}">Open a different score</a></p>
-    {% if current %}<p class="hint">These are the options this talking score was made with</p>{% endif %}
+    {% if current %}<p class="hint">The options this talking score was made with</p>{% endif %}
 </div>
 
 {% if form.errors %}
@@ -33,7 +33,6 @@
 
     <fieldset class="option-section">
         <legend class="section-title">How bars are written</legend>
-        <p class="hint" id="styles-hint">Each example is the same bar written in that style</p>
         <div class="cards">
             {% for choice in style_choices %}
             <div class="card">
@@ -52,7 +51,6 @@
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
-        <p class="hint">Each change starts from the style chosen above</p>
 
         <div class="sections">
         <details class="section" name="option-details">
@@ -185,7 +183,7 @@
                         <option value="suggested">Printed, plus suggestions</option>
                         <option value="none">Never</option>
                     </select></span>
-                <p class="hint" id="fingering-help">Suggestions fill in the notes the score leaves unfingered on piano, guitar, violin and trumpet, and are read as suggested fingering</p>
+                <p class="hint" id="fingering-help">Suggestions cover unfingered notes on piano, guitar, violin and trumpet</p>
                 <span class="setting"><label for="fingering_instrument">Fingering for</label>
                     <select class="input" name="fingering_instrument" id="fingering_instrument" aria-describedby="fingering-instrument-help" data-any-style>
                         <option value="score" selected>The instrument each part is written for</option>
@@ -194,7 +192,7 @@
                         <option value="violin">Violin, first position</option>
                         <option value="trumpet">Trumpet in B flat</option>
                     </select></span>
-                <p class="hint" id="fingering-instrument-help">Another instrument gives every part suggested fingering for that instrument in place of the printed fingers</p>
+                <p class="hint" id="fingering-instrument-help">Another instrument replaces the printed fingering with suggestions for it</p>
             </div>
         </details>
 
@@ -302,7 +300,7 @@
     <details class="section appearance">
         <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
         <div class="section-body">
-            <p class="hint">Applies to every score on this device, and to this page at once</p>
+            <p class="hint">Applies to every score on this device</p>
             <fieldset class="field">
                 <legend>Text size</legend>
                 <div class="row size-choices">

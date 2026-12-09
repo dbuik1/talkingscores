@@ -16,13 +16,13 @@
         <p id="reading-next-message"></p>
         <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
-    <p class="hint" id="reading-wait">A page can take a few minutes. The options for the talking score open here when the music has been read.</p>
+    <p class="hint" id="reading-wait">A page can take a few minutes. Options open here when the music has been read.</p>
     <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <p class="wait-out" id="reading-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot check on its own. Reload it every minute or so to see whether the music has been read.</p>
+    <p class="noscript">JavaScript is off. Reload this page every minute or so until Options opens.</p>
 </noscript>
 {% endblock content %}
 

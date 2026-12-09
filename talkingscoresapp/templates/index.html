@@ -1,8 +1,8 @@
 {% extends "base_site.html" %}
 {% load static %}
 
-{% block title %}Talking Scores: sheet music as text for blind and partially sighted musicians{% endblock %}
-{% block meta-description %}Open a MusicXML file and read each bar as text with a screen reader, a braille display or large text. Play any bar to hear it.{% endblock %}
+{% block title %}Talking Scores: sheet music as text, with playback{% endblock %}
+{% block meta-description %}Turn a MusicXML file into text, bar by bar, and play any bar to hear it.{% endblock %}
 
 {% block site_messages %}{% if not upload_errors %}{{ block.super }}{% endif %}{% endblock %}
 
@@ -10,7 +10,7 @@
 <div class="home">
     <div class="home-intro">
         <h1>Talking Scores</h1>
-        <p class="lead">Talking Scores turns a MusicXML file into a talking score: the music written out bar by bar, with playback. It is for blind and partially sighted musicians who read with a screen reader, braille display or magnifier.</p>
+        <p class="lead">Turn a MusicXML file into a talking score: the music written out bar by bar, with playback.</p>
     </div>
 
     <form id="open" class="open-card" action="{% url 'index' %}" method="post" enctype="multipart/form-data" aria-labelledby="open-title">
@@ -73,7 +73,6 @@
                 </div>
             </details>
             <div class="submit-row">
-                <p class="hint">The next page sets how the notes are described</p>
                 <button class="btn primary" type="submit" id="open-submit">Make talking score</button>
                 <p class="hint" id="open-status" aria-live="polite"></p>
             </div>
@@ -84,7 +83,7 @@
     <section class="example" id="example" aria-labelledby="example-title" data-bpm="{{ example.tempo_bpm }}">
         <div class="section-head">
             <h2 id="example-title">Example: {{ example.title }}</h2>
-            <p class="hint">The first two bars, where mid is the octave from middle C and high the octave above</p>
+            <p class="hint">The first two bars; mid is the octave from middle C, high the octave above</p>
         </div>
         {% if example.audio %}
         <div class="example-actions">
@@ -125,7 +124,6 @@
                 {% for octave in example.keyboard.octaves %}<span class="octave-{{ octave.name }}" style="left:{{ octave.left }}%">{{ octave.name }}</span>{% endfor %}
             </div>
         </div>
-        <p class="hint keys-caption">Each key goes down as its note plays</p>
         </div>
         <p class="example-next"><a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a></p>
         {% if example.audio %}

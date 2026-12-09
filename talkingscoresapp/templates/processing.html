@@ -16,13 +16,13 @@
         <p id="processing-next-message"></p>
         <p><a id="processing-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
-    <p class="hint" id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
+    <p class="hint" id="processing-wait">This usually takes about a minute. The talking score opens here when it is ready.</p>
     <p class="hint wait-elapsed" id="processing-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <p class="wait-out" id="processing-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot update by itself. Reload the page every minute or so until the talking score opens.</p>
+    <p class="noscript">JavaScript is off. Reload this page every minute or so until the talking score opens.</p>
 </noscript>
 {% endblock content %}
 

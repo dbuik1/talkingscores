@@ -142,7 +142,7 @@
                 }
                 sequencer.currentTime = 0;
                 setPlaying(false);
-                say("Finished. Press Play to hear it again.");
+                say("Finished.");
             });
         }).catch(function (error) {
             loading = null;
@@ -174,9 +174,9 @@
             // Under half a second in, "Paused at 0 seconds" names no point in the
             // file, so the line goes back to the one shown when it was chosen.
             if (Math.round(sequencer.currentTime) < 1) {
-                say(song.name + " is ready. Press Play.");
+                say(song.name + " is ready.");
             } else {
-                say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+                say("Paused at " + spokenLength(sequencer.currentTime) + ".");
             }
             return;
         }
@@ -197,7 +197,7 @@
         }
         sequencer.currentTime = 0;
         showPosition();
-        say(playing ? "Playing from the start." : "Back at the start. Press Play to begin.");
+        say(playing ? "Playing from the start." : "Back at the start.");
     });
 
     speed.addEventListener("change", function () {
@@ -246,7 +246,7 @@
                 song.fresh = false;
                 loadSong();
             }
-            say(song.name + " is ready. Press Play.");
+            say(song.name + " is ready.");
             playButton.focus();
         };
         reader.onerror = function () {

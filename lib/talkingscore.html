@@ -70,7 +70,7 @@
     {% endif %}
 
     {% if music_segments %}
-    <noscript><p class="callout noscript">Every bar is on this page. Use your browser's find command or the headings list to move between bars. Playback and the group controls need JavaScript.</p></noscript>
+    <noscript><p class="callout noscript">Every bar is on this page. Playback and the group controls need JavaScript.</p></noscript>
 
     <div class="toolbar" id="toolbar" role="group" aria-label="Talking score controls" hidden>
         <p class="status" id="status-text">{% if score_data.midi %}Nothing is playing.{% endif %}</p>
@@ -135,14 +135,14 @@
                             <label class="size"><input type="radio" name="size" value="standard" checked><span class="name">Standard</span><span class="demo" style="font-size:1.75rem">crotchet, high C</span></label>
                             <label class="size"><input type="radio" name="size" value="large"><span class="name">Large</span><span class="demo" style="font-size:2.5rem">crotchet, high C</span></label>
                             <label class="size"><input type="radio" name="size" value="xlarge"><span class="name">Extra large</span><span class="demo" style="font-size:3.5rem">crotchet, high C</span></label>
-                            <label class="size"><input type="radio" name="size" value="browser"><span class="name">My browser’s size</span><span class="demo hint">Follows your browser zoom or magnifier</span></label>
+                            <label class="size"><input type="radio" name="size" value="browser"><span class="name">My browser’s size</span><span class="demo hint">Follows the browser’s zoom</span></label>
                         </div>
                     </fieldset>
                     <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" checked>Make buttons and menus larger too</label>
                     <label class="check"><input type="checkbox" id="setting-stack" aria-describedby="stack-locked">One note per line</label>
                     <p class="hint" id="stack-locked" hidden>Always on at Extra large</p>
                     <label class="goto"><span>Colours</span><select class="input" id="setting-theme"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-                    <p class="hint">Kept on this device{% if options_url %}; the Wording tab changes the words{% endif %}</p>
+                    <p class="hint">Kept on this device</p>
                 </form>
 
                 {% if options_url %}
@@ -151,7 +151,7 @@
                     <input type="hidden" name="csrfmiddlewaretoken" value="">
                     <fieldset class="field">
                         <legend>Style</legend>
-                        {% if style_customised %}<p class="hint" id="own-wording">Now your own wording, starting from {{ style_name }}; a style picked here replaces it</p>{% endif %}
+                        {% if style_customised %}<p class="hint" id="own-wording">Own wording, from {{ style_name }}; picking a style replaces it</p>{% endif %}
                         {% for choice in style_choices %}
                         <label class="check style-choice"><input type="radio" name="style" value="{{ choice.id }}"{% if choice.id == style_id and not style_customised %} checked{% endif %}><span><span class="name">{{ choice.name }}</span> <span class="hint">{{ choice.summary }}</span></span></label>
                         {% endfor %}
@@ -160,7 +160,6 @@
                         <button class="btn" type="submit" id="rewrite-score">Rewrite the talking score</button>
                         <a href="{{ options_url }}">Change every option</a>
                     </div>
-                    <p class="hint">You come back to the same bar once it is rewritten</p>
                     <p class="error" id="rewrite-error" role="alert"></p>
                 </form>
                 {% endif %}
@@ -168,7 +167,7 @@
                 <form class="tab-panel" id="read-aloud-settings" role="tabpanel" aria-labelledby="tab-reading" onsubmit="return false" hidden>
                     <label class="goto stacked"><span>Speaking voice</span><select class="input" id="setting-speaking-voice"><option value="">The device’s usual voice</option></select></label>
                     <div class="natural" id="natural-voices" hidden>
-                        <p id="natural-voices-text">Natural voices sound closer to a person reading. They download once, about 90 MB, then work in this browser without a connection.</p>
+                        <p id="natural-voices-text">Natural voices download once, about 90 MB, then work in this browser without a connection.</p>
                         <button class="btn" type="button" id="download-voices"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download natural voices</button>
                     </div>
                     <div class="row">
@@ -179,7 +178,6 @@
                     <label class="check"><input type="checkbox" id="setting-read-and-play">Play each bar after reading it</label>
                     <label class="check"><input type="checkbox" id="setting-say-bars">Say each bar number during playback</label>
                     {% endif %}
-                    <p class="hint">Pause your screen reader to hear one voice at a time</p>
                 </form>
 
                 {% if score_data.midi %}
@@ -196,7 +194,7 @@
                     <label class="check"><input type="checkbox" id="setting-click">Metronome click</label>
                     <label class="check"><input type="checkbox" id="setting-repeat">Repeat playback</label>
                     <label class="check"><input type="checkbox" id="setting-sampled" checked>Instrument sounds (an 8 MB download the first time)</label>
-                    <p class="hint">A change while anything is playing starts it again</p>
+                    <p class="hint">A change restarts playback</p>
                 </form>
                 {% endif %}
 

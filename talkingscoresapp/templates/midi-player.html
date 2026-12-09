@@ -2,12 +2,12 @@
 {% load static %}
 
 {% block title %}MIDI player - Talking Scores{% endblock %}
-{% block meta-description %}Play a MIDI file in the browser with instrument sounds, at any speed, with a keyboard or a screen reader.{% endblock %}
+{% block meta-description %}Play a MIDI file in the browser with instrument sounds, at any speed.{% endblock %}
 
 {% block content %}
 <div class="page-head">
     <h1>MIDI player</h1>
-    <p class="lead">Plays a MIDI file with instrument sounds. The file stays on this device.</p>
+    <p class="lead">The file stays on this device.</p>
 </div>
 
 <noscript><p class="callout">The MIDI player needs JavaScript. Turn it on for this site, or open the file in a music app on this device.</p></noscript>
@@ -16,7 +16,7 @@
     <form class="form" id="midi-open" onsubmit="return false">
         <div class="field" id="midi-field">
             <label for="midi-file">MIDI file</label>
-            <p class="hint" id="midi-file-hint">Play, speed and repeat appear once a .mid or .midi file is chosen</p>
+            <p class="hint" id="midi-file-hint">A .mid or .midi file</p>
             <div class="dropzone">
                 <p class="midi-name" id="midi-name"></p>
                 <label class="file-key"><input type="file" id="midi-file" accept=".mid,.midi,audio/midi" aria-describedby="midi-file-hint"><span class="key-first">Choose a file</span><span class="key-again">Choose a different file</span></label>

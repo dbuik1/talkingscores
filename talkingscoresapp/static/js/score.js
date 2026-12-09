@@ -651,8 +651,8 @@
                 status.textContent = "";
                 window.setTimeout(function () {
                     status.textContent = done
-                        ? "Link copied. Paste it into a message or an email."
-                        : "The link could not be copied. Select the link and copy it with your keyboard.";
+                        ? "Link copied."
+                        : "The link could not be copied. Select it and copy it.";
                 }, 50);
             }
 
@@ -1279,7 +1279,7 @@
                             // The player has said why the bar did not play.
                             reading = null;
                             readingButton(false);
-                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start again.");
+                            readingState("Stopped at " + barName(number) + ".");
                         }
                     });
                 });
@@ -1296,7 +1296,7 @@
                 player.stop();
             }
             var said = run && run.bar !== null
-                ? "Stopped reading at " + barName(run.bar) + ". Press Read aloud to start the group again."
+                ? "Stopped reading at " + barName(run.bar) + "."
                 : "Nothing is being read.";
             readingState(said);
             if (spoken) {

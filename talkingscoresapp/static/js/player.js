@@ -923,7 +923,7 @@
                 if (done) {
                     done(false);
                 }
-                report(said + "This browser cannot play the audio. The bars are written out below.");
+                report(said + "This browser cannot play the audio.");
                 return;
             }
             stop(false);
