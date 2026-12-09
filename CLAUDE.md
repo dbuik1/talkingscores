@@ -81,3 +81,5 @@ exceptions, unless the pattern is plainly wrong for a site about music.
 - No dead ends: a finished flow names the next action.
 - Direct completion: no tray, queue or triage list unless proposed first.
 - Tests are run by a verifier subagent, not in the main conversation.
+
+Codebase audit report: https://claude.ai/artifact/GfQWNU3mpP2uLNQZiUCwsy
