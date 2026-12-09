@@ -6,7 +6,7 @@
 {% block content %}
 <div>
     <h1>Library listing</h1>
-    <p class="lead">Choose who can find this talking score.</p>
+    {% if can_change %}<p class="lead">Choose who can find this talking score.</p>{% endif %}
 </div>
 
 {% if from_library %}

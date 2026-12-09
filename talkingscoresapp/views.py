@@ -12,13 +12,15 @@ import os
 import json
 import logging
 import re
+import secrets
 import tempfile
 from functools import lru_cache
 from urllib.parse import urlparse, unquote
 from lib.midiHandler import MidiHandler
 
 import requests
-from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress
+from talkingscoresapp.models import TSScore, TSScoreState, ScoreGenerationInProgress, ScoreHasNoBars
+from talkingscoresapp.models import NO_MUSIC_MESSAGE
 from talkingscoresapp.models import RemoteAddressNotAllowed, RemoteHostNotFound, RemoteFetchRefused
 from talkingscoresapp.models import remove_file_quietly
 from talkingscoresapp import library, reading, sharing
@@ -203,9 +205,50 @@ def restyle(request, score_obj, options_path, id, filename):
         return redirect('options', id, filename)
     stored["style"] = clean_style(request.POST.get("style"))
     stored["customised"] = False
+    if not may_rewrite(request, score_obj):
+        return own_copy(request, score_obj, stored)
     write_json_file_atomic(options_path, stored)
+    # A link whose stored file has gone is restored from this record, so the
+    # record carries the new style too.
+    remember_share_link(score_obj, stored)
     score_obj.clear_generated_html_state()
     return redirect('process', id, filename)
+
+
+def may_rewrite(request, score_obj):
+    """Whether options saved from this browser replace the talking score its link opens.
+
+    An uploaded score's talking score is rewritten only from the browser that
+    opened the file. A score from the library or a web address opens the same
+    talking score for anyone who opens that entry or address, so it has no owner.
+    """
+    if score_obj.state() != TSScoreState.PROCESSED or score_obj.source() is not None:
+        return True
+    return sharing.short_code(score_obj.id) in owned_codes(request)
+
+
+def own_copy(request, score_obj, options_data):
+    """A new talking score of the same file, with these options, owned by this browser.
+
+    A score id is the digest of its file, so the copy is the same file with a
+    processing instruction after the music, which gives it an id and a link of its own.
+    """
+    with open(score_obj.get_data_file_path(), "rb") as data_file:
+        content = data_file.read()
+    marker = f"\n<?talkingscores-copy {secrets.token_hex(8)}?>\n"
+    if content.startswith(b"\xff\xfe"):
+        marker_bytes = marker.encode("utf-16-le")
+    elif content.startswith(b"\xfe\xff"):
+        marker_bytes = marker.encode("utf-16-be")
+    else:
+        marker_bytes = marker.encode("utf-8")
+    copy = TSScore.from_bytes(content + marker_bytes, score_obj.filename)
+    if score_obj.read_from_image():
+        copy.mark_read_from_image()
+    write_options(copy, options_data)
+    response = redirect('process', copy.id, copy.filename)
+    remember_owner(request, response, copy.id)
+    return response
 
 
 def form_token(request):
@@ -533,20 +576,20 @@ def score(request, id, filename):
 MIDI_PATH_RANGE = re.compile(r"b(\d+)e(\d+)\.mid$")
 
 
-def saved_midi_name(filename, midi_file_path):
+def saved_midi_name(filename, midi_file_path, pickup_bar=None):
     """The name a reader sees when they keep the audio, rather than the cache name.
 
     The bars come from the file that was written, not from the request, because a
-    range reaching past the score is written as the bars that do exist.
+    range reaching past the score is written as the bars that do exist. pickup_bar
+    is the bar the talking score reads as the pickup bar, so the two name it alike.
     """
     stem = safe_export_basename(filename)
     written = MIDI_PATH_RANGE.search(os.path.basename(midi_file_path))
     if not written:
         return f"{stem}.mid"
     start, end = int(written.group(1)), int(written.group(2))
-    # Bar zero is the pickup bar throughout the score, and the reading page names it that way.
     if start == end:
-        bars = "pickup-bar" if start == 0 else f"bar-{start}"
+        bars = "pickup-bar" if start == pickup_bar else f"bar-{start}"
     else:
         bars = f"bars-{start}-to-{end}"
     return f"{stem}-{bars}.mid"
@@ -575,7 +618,7 @@ def midi(request, id, filename):
             open(midi_file_path, "rb"),
             content_type="audio/midi",
             as_attachment=False,
-            filename=saved_midi_name(filename, midi_file_path),
+            filename=saved_midi_name(filename, midi_file_path, TSScore(id=id, filename=filename).pickup_bar()),
         )
         fr['X-Robots-Tag'] = "noindex"
         return fr
@@ -684,6 +727,9 @@ def options(request, id, filename):
     if request.method == 'POST' and request.POST.get('restyle'):
         return restyle(request, score_obj, options_path, id, filename)
 
+    rewrites = may_rewrite(request, score_obj)
+    page = {'id': id, 'filename': filename, 'copy_instead': not rewrites}
+
     if request.method == 'POST':
         form = TalkingScoreGenerationOptionsForm(request.POST)
         if not form.is_valid():
@@ -691,7 +737,7 @@ def options(request, id, filename):
             context = {'form': form, 'score_info': score_info, 'style_choices': style_choices(),
                        'style_values': style_form_values(),
                        'chosen_style': clean_style(request.POST.get('style', '')),
-                       'submitted': submitted_settings(request.POST)}
+                       'submitted': submitted_settings(request.POST), **page}
             return render(request, 'options.html', context)
 
         try:
@@ -704,7 +750,7 @@ def options(request, id, filename):
                        'style_values': style_form_values(),
                        'chosen_style': clean_style(request.POST.get('style', '')),
                        'submitted': submitted_settings(request.POST),
-                       'instruments_invalid': True}
+                       'instruments_invalid': True, **page}
             return render(request, 'options.html', context)
 
         selected_profile = request.POST.get("colorProfile", "default")
@@ -761,6 +807,9 @@ def options(request, id, filename):
             "figureNoteColours": clean_colours(figure_note_colours)
         }
 
+        if not rewrites:
+            return own_copy(request, score_obj, options_data)
+
         write_json_file_atomic(options_path, options_data)
         remember_share_link(score_obj, options_data)
 
@@ -777,7 +826,7 @@ def options(request, id, filename):
         current = form_state_from_options(stored) if stored else None
         context = {'form': form, 'score_info': score_info, 'style_choices': style_choices(),
                    'style_values': style_form_values(), 'current': current,
-                   'chosen_style': clean_style(stored.get('style')) if stored else DEFAULT_STYLE}
+                   'chosen_style': clean_style(stored.get('style')) if stored else DEFAULT_STYLE, **page}
         return render(request, 'options.html', context)
 
 
@@ -829,6 +878,9 @@ def index(request):
 
 def open_failure_message(ex):
     """What the reader is told when a link or a library score could not be opened."""
+    if isinstance(ex, ScoreHasNoBars):
+        logger.warning(f"Opened a file with no music: {ex}")
+        return NO_MUSIC_MESSAGE
     if isinstance(ex, RemoteAddressNotAllowed):
         logger.warning(f"Rejected a link to a non-public address: {ex}")
         return PRIVATE_ADDRESS_MESSAGE
@@ -1001,11 +1053,10 @@ def library_score(request, entry_id):
         messages.error(request, "That score is not in the library. Search for it by composer or title.")
         return redirect('find-a-score')
     try:
-        score_obj = store_library_entry(entry)
+        return open_with_defaults(store_library_entry(entry))
     except Exception as ex:
         messages.error(request, open_failure_message(ex))
         return redirect('find-a-score')
-    return open_with_defaults(score_obj)
 
 
 SHARED_SCORE_MISSING_MESSAGE = "The score at that link is no longer stored here. Ask for the file and open it again."
@@ -1104,10 +1155,12 @@ def score_listing_status(request, name):
     return JsonResponse({
         "known": True, "listed": bool(record.get("listed")), "can_change": can_change,
         "from_library": from_library, "change_url": reverse('score-listing', args=[sharing.link_name(code)]),
+        "can_rewrite": may_rewrite(request, TSScore(id=record["id"], filename=record["filename"])),
     })
 
 
 LISTING_RIGHTS_ERROR = "Tick the box to confirm you can share this score."
+LISTING_SAVED_FRAGMENT = "listing-saved"
 
 
 def score_listing(request, name):
@@ -1133,7 +1186,9 @@ def score_listing(request, name):
             except Exception:
                 logger.exception(f"Could not read the title of {record['id']} to list it")
         sharing.set_listed(code, listed, title, composer)
-        return redirect(link)
+        # The talking score page is the same for every reader, so the fragment
+        # is what tells its script to say the listing was saved.
+        return redirect(f"{link}#{LISTING_SAVED_FRAGMENT}")
     context["choice"] = "listed" if record.get("listed") else "private"
     return render(request, "listing.html", context)
 

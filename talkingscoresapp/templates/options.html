@@ -317,8 +317,10 @@
 
     <div class="actions">
         <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
-        <button class="btn primary" type="submit">Create talking score</button>
+        <button class="btn primary" type="submit"{% if current %} aria-describedby="rewrite-hint"{% endif %}>{% if copy_instead %}Create a copy{% else %}Create talking score{% endif %}</button>
+        {% if current %}<a href="{% url 'score' id filename %}">Back to the talking score</a>{% endif %}
     </div>
+    {% if current %}<p class="hint" id="rewrite-hint">{% if copy_instead %}Gives the copy its own link and leaves this talking score unchanged{% else %}Rewrites this talking score for everyone with its link{% endif %}</p>{% endif %}
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>
 {% endblock content %}

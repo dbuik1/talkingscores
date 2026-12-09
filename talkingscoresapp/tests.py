@@ -466,7 +466,7 @@ class DownloadTests(TestCase):
                          "bach-bars-1-to-2.mid")
         self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb4e4.mid"),
                          "bach-bar-4.mid")
-        self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb0e0.mid"),
+        self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb0e0.mid", pickup_bar=0),
                          "bach-pickup-bar.mid")
 
     def test_a_saved_midi_file_is_named_for_the_bars_written_not_the_bars_asked_for(self):
@@ -1533,7 +1533,7 @@ class GenerationLockTests(TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             score, data_path = self._score_in(temp_dir)
             with patch.object(score, "get_data_file_path", return_value=data_path):
-                score_models.write_text_file_atomic(data_path + ".html", "<html>cached</html>")
+                score_models.write_text_file_atomic(score.get_html_cache_file_path(), "<html>cached</html>")
                 with patch.object(score, "_generate_html") as mock_generate, \
                         patch("talkingscoresapp.models.threading.Thread", side_effect=self._run_generate_inline):
                     self.assertTrue(score.start_background_processing())
@@ -3557,7 +3557,7 @@ class ScoreListingTests(TestCase):
         status = self.client.get(reverse("score-listing-status", args=[self.name])).json()
 
         self.assertEqual(status, {"known": True, "listed": False, "can_change": True, "from_library": False,
-                                  "change_url": self.listing_url()})
+                                  "change_url": self.listing_url(), "can_rewrite": True})
         self.assertContains(self.client.get(self.listing_url()), 'value="private" checked')
 
     def test_listing_an_upload_needs_the_rights_box(self):
@@ -3569,7 +3569,7 @@ class ScoreListingTests(TestCase):
     def test_a_listed_upload_appears_in_find_a_score(self):
         response = self.client.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertRedirects(response, f"/s/{self.name}", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.name}#listing-saved", fetch_redirect_response=False)
         self.assertTrue(self.sharing.read_record(self.code)["listed"])
         found = self.client.get(reverse("find-a-score"), {"collection": "Shared by readers"})
         self.assertContains(found, f'href="/s/{self.name}"')
@@ -4282,7 +4282,7 @@ class ServerLimitsTests(TestCase):
             second = score.html(export_theme="dark", export_mode=True, raise_errors=True)
         self.assertEqual((first, second), ("<html>dark</html>", "<html>dark</html>"))
         self.assertEqual(formatter.return_value.generateHTML.call_count, 1)
-        self.assertTrue(os.path.exists(data_path + ".export-dark.html"))
+        self.assertTrue(os.path.exists(f"{data_path}.p{score_models.PAGE_FORMAT}.export-dark.html"))
 
     def test_the_least_recently_played_midi_files_go_first(self):
         from lib.midiHandler import prune_midi_files

@@ -11,7 +11,7 @@ from talkingscores.settings import MEDIA_ROOT
 from talkingscoresapp import sharing
 from urllib.parse import urlparse, urljoin, quote
 import tempfile
-from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
+from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter, ScoreHasNoBars
 from pathvalidate import sanitize_filename
 import xml.etree.ElementTree as ElementTree
 import zipfile
@@ -50,6 +50,14 @@ NAT64_NETWORKS = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64
 NO_PROXIES = {"http": None, "https": None}
 
 GENERATION_FAILED_MESSAGE = "The talking score could not be created from this file."
+NO_MUSIC_MESSAGE = ("This file holds no bars of music. Export the score again from your music "
+                    "program with at least one part, then open it.")
+
+# Part of every cached page, text and braille file name. A cache written under an
+# older number was made by code that wrote different words or markup, so it is
+# never served again and the score is written out afresh. Raise it with any change
+# to lib/talkingscore.html or the engine that changes what a written page holds.
+PAGE_FORMAT = 1
 EXPORT_THEMES = ("light", "dark", None)
 
 _generation_slots = None
@@ -67,6 +75,15 @@ def generation_slots():
 
 class ScoreGenerationInProgress(Exception):
     """Another process or thread holds the generation lock for this score."""
+
+
+def pickup_bar_of(formatter):
+    """The bar a written talking score reads as its pickup bar, or None."""
+    segments = getattr(formatter, "segments", None)
+    if not isinstance(segments, (list, tuple)):
+        return None
+    pickup = next((segment.start_bar for segment in segments if getattr(segment, "is_pickup", False)), None)
+    return pickup if isinstance(pickup, int) else None
 
 
 class RemoteAddressNotAllowed(ValueError):
@@ -442,33 +459,20 @@ class TSScore(object):
         data_filepath = self.get_data_file_path()
         if not data_filepath or not os.path.isfile(data_filepath):
             raise FileNotFoundError(data_filepath or "no score path")
-        try:
-            score = Music21TalkingScore(data_filepath)
-            
-            beat_options = score.get_beat_division_options()
-
-            return {
-                'title': score.get_title(),
-                'composer': score.get_composer(),
-                'time_signature': score.get_initial_time_signature(),
-                'key_signature': score.get_initial_key_signature(),
-                'tempo': score.get_initial_tempo(),
-                'instruments': score.get_instruments(),
-                'number_of_bars': score.get_number_of_bars(),
-                'number_of_parts': score.get_number_of_parts(),
-                'rhythm_range': score.get_rhythm_range(),
-                'octave_range': score.get_octave_range(),
-                'beat_division_options': beat_options
-            }
-        except Exception as e:
-            self.logger.exception(f"Failed to parse MusicXML info: {e}")
-            return {
-                'title': 'Untitled work', 'composer': 'Unknown composer',
-                'instruments': ['Error'], 'time_signature': '',
-                'key_signature': '', 'tempo': '', 'number_of_bars': '',
-                'rhythm_range': [], 'octave_range': {'min': 0, 'max': 0},
-                'beat_division_options': []
-            }
+        score = Music21TalkingScore(data_filepath)
+        return {
+            'title': score.get_title(),
+            'composer': score.get_composer(),
+            'time_signature': score.get_initial_time_signature(),
+            'key_signature': score.get_initial_key_signature(),
+            'tempo': score.get_initial_tempo(),
+            'instruments': score.get_instruments(),
+            'number_of_bars': score.get_number_of_bars(),
+            'number_of_parts': score.get_number_of_parts(),
+            'rhythm_range': score.get_rhythm_range(),
+            'octave_range': score.get_octave_range(),
+            'beat_division_options': score.get_beat_division_options(),
+        }
 
     def get_data_file_path(self, root=MEDIA_ROOT):
         if not self.id or not self.filename:
@@ -485,21 +489,48 @@ class TSScore(object):
         # Only the code paths that write a file create its directory.
         return os.path.join(root, self.id, safe_filename)
 
-    def get_html_cache_file_path(self):
+    def _page_cache_path(self, suffix):
         data_path = self.get_data_file_path()
-        return data_path + ".html" if data_path else None
+        return f"{data_path}.p{PAGE_FORMAT}.{suffix}" if data_path else None
+
+    def get_html_cache_file_path(self):
+        return self._page_cache_path("html")
 
     def get_export_cache_file_path(self, export_theme):
-        data_path = self.get_data_file_path()
-        return f"{data_path}.export-{export_theme or 'plain'}.html" if data_path else None
+        return self._page_cache_path(f"export-{export_theme or 'plain'}.html")
 
     def get_text_cache_file_path(self):
-        data_path = self.get_data_file_path()
-        return data_path + ".txt" if data_path else None
+        return self._page_cache_path("txt")
 
     def get_braille_cache_file_path(self):
+        return self._page_cache_path("brf")
+
+    def get_pickup_file_path(self):
+        return self._page_cache_path("pickup")
+
+    def pickup_bar(self):
+        """The number of the bar the page reads as the pickup bar, or None when it has none or has not been written."""
+        path = self.get_pickup_file_path()
+        try:
+            with open(path, "r", encoding="utf-8") as pickup_file:
+                number = json.load(pickup_file).get("pickupBar")
+        except (OSError, TypeError, AttributeError, json.JSONDecodeError):
+            return None
+        return number if isinstance(number, int) else None
+
+    def _remove_older_format_caches(self):
+        """Remove pages, text and braille written under another PAGE_FORMAT, which are never served."""
         data_path = self.get_data_file_path()
-        return data_path + ".brf" if data_path else None
+        folder, name = os.path.split(data_path)
+        current = re.compile(re.escape(name) + r"\.p%d\." % PAGE_FORMAT)
+        older = re.compile(re.escape(name) + r"\.(?:p\d+\.)?(?:html|txt|brf|pickup|export-\w+\.html)$")
+        try:
+            names = os.listdir(folder)
+        except OSError:
+            return
+        for entry in names:
+            if older.match(entry) and not current.match(entry):
+                remove_file_quietly(os.path.join(folder, entry))
 
     def get_processing_status_file_path(self):
         data_path = self.get_data_file_path()
@@ -702,7 +733,8 @@ class TSScore(object):
     def clear_generated_html_state(self):
         exports = tuple(self.get_export_cache_file_path(theme) for theme in EXPORT_THEMES)
         for path in (self.get_html_cache_file_path(), self.get_text_cache_file_path(),
-                     self.get_braille_cache_file_path(), self.get_processing_status_file_path()) + exports:
+                     self.get_braille_cache_file_path(), self.get_pickup_file_path(),
+                     self.get_processing_status_file_path()) + exports:
             if path and os.path.exists(path):
                 os.remove(path)
 
@@ -825,9 +857,12 @@ class TSScore(object):
             if export_mode:
                 write_text_file_atomic(self.get_export_cache_file_path(export_theme), html_content)
             elif html_cache_path:
+                self._remove_older_format_caches()
                 write_text_file_atomic(html_cache_path, html_content)
                 write_text_file_atomic(self.get_text_cache_file_path(), tsf.render_text())
                 write_text_file_atomic(self.get_braille_cache_file_path(), tsf.render_braille())
+                # The saved MIDI file names the pickup bar the way the page does.
+                write_text_file_atomic(self.get_pickup_file_path(), json.dumps({"pickupBar": pickup_bar_of(tsf)}))
         return html_content
 
     @classmethod
@@ -848,13 +883,11 @@ class TSScore(object):
             raise Exception("Could not determine file destination path.")
         os.makedirs(os.path.dirname(destination_path), exist_ok=True)
 
-        opts_path = destination_path + '.opts'
-        if os.path.exists(opts_path):
-            try:
-                os.remove(opts_path)
-                score.logger.info(f"Removed stale options file: {opts_path}")
-            except OSError as e:
-                score.logger.error(f"Could not remove stale options file {opts_path}: {e}")
+        # The id is the digest of these bytes, so a stored file under it already
+        # holds them. Its options stay, so every link to its talking score still
+        # opens it, and the reader who uploaded it again lands on the same page.
+        if os.path.isfile(destination_path) and os.path.getsize(destination_path) > 0:
+            return score
 
         uploaded_file.seek(0)
         
@@ -943,10 +976,14 @@ class TSScore(object):
         if names:
             write_score_names(destination_path, names.get("title"), names.get("composer"))
 
+        # A file that is not a score is not kept, so fetching it again reads it again
+        # rather than finding it stored.
         try:
             Music21TalkingScore(destination_path)
         except Exception as e:
             logger.exception(f"Fetched file failed validation at final destination: {destination_path}")
+            remove_file_quietly(destination_path)
+            remove_directory_if_empty(os.path.dirname(destination_path))
             raise e
 
         if source:
