@@ -136,7 +136,7 @@
                     <input type="hidden" name="csrfmiddlewaretoken" value="">
                     <fieldset class="field">
                         <legend>Style</legend>
-                        {% if style_customised %}<p class="hint" id="own-wording">Your own wording, based on {{ style_name }}, until you choose a style here</p>{% endif %}
+                        {% if style_customised %}<p class="hint" id="own-wording">Your own wording, based on {{ style_name }}</p>{% endif %}
                         {% for choice in style_choices %}
                         <label class="check style-choice"><input type="radio" name="style" value="{{ choice.id }}"{% if choice.id == style_id and not style_customised %} checked{% endif %}><span><span class="name">{{ choice.name }}</span> <span class="hint">{{ choice.summary }}</span></span></label>
                         {% endfor %}
@@ -229,7 +229,7 @@
                         <input class="input" type="text" id="share-link" value="{{ share_path }}" data-path="{{ share_path }}" readonly aria-describedby="share-link-hint">
                         <button class="btn" type="button" id="copy-share-link">Copy link</button>
                     </div>
-                    <p class="small muted" id="share-link-hint">{% if share_kept %}Anyone with the link gets this talking score, worded as you see it{% else %}Works for as long as your uploaded file is kept here{% endif %}</p>
+                    <p class="small muted" id="share-link-hint">{% if share_kept %}Opens this talking score with the same wording{% else %}Works for as long as your uploaded file is kept here{% endif %}</p>
                     <p class="small" id="share-link-status" aria-live="polite"></p>
                     <p class="small" id="listing-status" hidden></p>
                 </div>

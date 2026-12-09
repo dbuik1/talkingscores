@@ -3315,7 +3315,7 @@ class LibraryScoreTests(TestCase):
 
         self.assertIn('data-path="/s/aus-meines-herzens-grunde-bwv-269"', html)
         self.assertIn('id="copy-share-link"', html)
-        self.assertIn("Anyone with the link gets this talking score, worded as you see it", html)
+        self.assertIn("Opens this talking score with the same wording", html)
         self.assertIn('href="/midi-player"', html)
 
     def test_a_downloaded_talking_score_has_no_short_link(self):
