@@ -47,15 +47,15 @@
     <main id="main">
     <div>
         <h1>{{ basic_information.title }}</h1>
-        <p class="meta"><b>{{ basic_information.composer }}</b>{% for item in meta_line %} · {{ item }}{% endfor %}</p>
+        <p class="meta"><b>{{ basic_information.composer }}</b>{% for item in meta_line %}, {{ item }}{% endfor %}</p>
     </div>
 
     {% if read_from_image %}
-    <p class="callout" id="read-from-image"><strong>Read from an image of the printed music.</strong> Some notes or markings may not match the page.</p>
+    <p class="callout" id="read-from-image"><strong>Read from a picture of the printed music.</strong> A few notes or markings may not match the page.</p>
     {% endif %}
 
     {% if music_segments %}
-    <noscript><p class="callout noscript">Every bar is on this page. Use your browser's find command or the headings list to move between bars. Playback and the group controls need JavaScript.</p></noscript>
+    <noscript><p class="callout noscript">Every bar is on this page. Use your browser’s find command or the headings list to move between bars. Playback and the group controls need JavaScript.</p></noscript>
 
     <div class="toolbar" id="toolbar" role="group" aria-label="Talking score controls" hidden>
         <div class="cluster">
@@ -127,7 +127,7 @@
                     <label class="check"><input type="checkbox" id="setting-stack" aria-describedby="stack-locked">One note per line</label>
                     <p class="hint" id="stack-locked" hidden>Always on at Extra large</p>
                     <label class="goto"><span>Colours</span><select class="input" id="setting-theme"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-                    <p class="hint">Kept on this device{% if options_url %}; the wording is set under <a href="{{ options_url }}">Options</a>{% endif %}</p>
+                    <p class="hint">Saved on this device for every score</p>
                 </form>
 
                 {% if options_url %}
@@ -136,16 +136,16 @@
                     <input type="hidden" name="csrfmiddlewaretoken" value="">
                     <fieldset class="field">
                         <legend>Style</legend>
-                        {% if style_customised %}<p class="hint" id="own-wording">Now your own wording, starting from {{ style_name }}; a style picked here replaces it</p>{% endif %}
+                        {% if style_customised %}<p class="hint" id="own-wording">Your own wording, based on {{ style_name }}</p>{% endif %}
                         {% for choice in style_choices %}
                         <label class="check style-choice"><input type="radio" name="style" value="{{ choice.id }}"{% if choice.id == style_id and not style_customised %} checked{% endif %}><span><span class="name">{{ choice.name }}</span> <span class="hint">{{ choice.summary }}</span></span></label>
                         {% endfor %}
                     </fieldset>
                     <div class="row">
                         <button class="btn" type="submit" id="rewrite-score">Rewrite the talking score</button>
-                        <a href="{{ options_url }}">Change every option</a>
+                        <a href="{{ options_url }}">All options</a>
                     </div>
-                    <p class="hint">You come back to the same bar once it is rewritten</p>
+                    <p class="hint">The page reopens at the bar you were reading</p>
                     <p class="error" id="rewrite-error" role="alert"></p>
                 </form>
                 {% endif %}
@@ -153,11 +153,11 @@
                 <form class="tab-panel" id="read-aloud-settings" role="tabpanel" aria-labelledby="tab-reading" onsubmit="return false" hidden>
                     <label class="goto stacked"><span>Speaking voice</span><select class="input" id="setting-speaking-voice"><option value="">The device’s usual voice</option></select></label>
                     <div class="natural" id="natural-voices" hidden>
-                        <p id="natural-voices-text">Natural voices sound closer to a person reading. They download once, about 90 MB, then work in this browser without a connection.</p>
+                        <p id="natural-voices-text">Natural voices sound more like a person reading. They are a one-off 90 MB download, then work offline in this browser.</p>
                         <button class="btn" type="button" id="download-voices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download natural voices</button>
                     </div>
                     <div class="row">
-                        <label class="goto"><span>Reading speed</span><select class="input" id="setting-reading-speed"><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select></label>
+                        <label class="goto"><span>Reading speed</span><select class="input" id="setting-reading-speed"><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
                         <button class="btn" type="button" id="try-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg>Hear this voice</button>
                     </div>
                     {% if score_data.midi %}
@@ -170,7 +170,7 @@
                 {% if score_data.midi %}
                 <form class="tab-panel" id="panel-playback" role="tabpanel" aria-labelledby="tab-playback" onsubmit="return false" hidden>
                     <div class="row">
-                        <label class="goto"><span>Speed</span><select class="input" id="speed"><option value="25">25 %</option><option value="50">50 %</option><option value="75">75 %</option><option value="100" selected>100 %</option><option value="125">125 %</option><option value="150">150 %</option><option value="200">200 %</option></select></label>
+                        <label class="goto"><span>Speed</span><select class="input" id="speed"><option value="25">25%</option><option value="50">50%</option><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
                         {% if score_data.midi.voices|length > 1 %}
                         <label class="goto"><span>Parts to play</span><select class="input" id="setting-voice">{% for voice in score_data.midi.voices %}<option value="{{ loop.index0 }}">{{ voice.label }}</option>{% endfor %}</select></label>
                         {% endif %}
@@ -180,8 +180,8 @@
                     </div>
                     <label class="check"><input type="checkbox" id="setting-click">Metronome click</label>
                     <label class="check"><input type="checkbox" id="setting-repeat">Repeat playback</label>
-                    <label class="check"><input type="checkbox" id="setting-sampled" checked>Instrument sounds (an 8 MB download the first time)</label>
-                    <p class="hint">A change while anything is playing starts it again</p>
+                    <label class="check"><input type="checkbox" id="setting-sampled" checked>Instrument sounds (8 MB download the first time)</label>
+                    <p class="hint">Changing these restarts playback</p>
                 </form>
                 {% endif %}
 
@@ -195,6 +195,7 @@
                         {% if score_data.midi %}<dt>Alt + L</dt><dd>Play this group, or stop playback</dd>{% endif %}
                         <dt>Alt + G</dt><dd>Go to a bar</dd>
                     </dl>
+                    <p class="hint">On a Mac, press Option in place of Alt</p>
                 </form>
             </div>
         </details>
@@ -207,7 +208,7 @@
                 </dl>
                 {% if facts.octave_reference %}<p>{{ facts.octave_reference }}</p>{% endif %}
                 {% if facts.changes %}
-                <h2>Changes along the way</h2>
+                <h2>Key and time changes</h2>
                 <ul>{% for change in facts.changes %}<li>{{ change }}</li>{% endfor %}</ul>
                 {% endif %}
                 {% for part in facts.parts %}
@@ -229,7 +230,7 @@
                         <input class="input" type="text" id="share-link" value="{{ share_path }}" data-path="{{ share_path }}" readonly aria-describedby="share-link-hint">
                         <button class="btn" type="button" id="copy-share-link">Copy link</button>
                     </div>
-                    <p class="small muted" id="share-link-hint">{% if share_kept %}Opens this talking score with the same wording{% else %}Opens this talking score while the uploaded file is stored here{% endif %}</p>
+                    <p class="small muted" id="share-link-hint">{% if share_kept %}Opens this talking score with the same wording{% else %}Works for as long as your uploaded file is kept here{% endif %}</p>
                     <p class="small" id="share-link-status" aria-live="polite"></p>
                     <p class="small" id="listing-status" hidden></p>
                 </div>
@@ -237,11 +238,12 @@
                 <div class="links">
                     {% if download_html_url %}<a class="btn" href="{{ download_html_url }}">Download as a web page</a>{% endif %}
                     {% if download_text_url %}<a class="btn" href="{{ download_text_url }}">Download as text</a>{% endif %}
-                    {% if download_braille_url %}<a class="btn" href="{{ download_braille_url }}">Download as braille</a>{% endif %}
+                    {% if download_braille_url %}<a class="btn" href="{{ download_braille_url }}">Download as braille text</a>{% endif %}
+                    {% if download_braille_music_url %}<a class="btn" href="{{ download_braille_music_url }}">Download as braille music</a>{% endif %}
                     {% if score_data.midi %}<a class="btn" id="download-midi" href="{{ score_data.midi.base }}?start={{ score_data.firstBar }}&amp;end={{ score_data.firstBar }}" download>Download as MIDI</a> <a class="btn" id="download-whole-midi" href="{{ score_data.midi.base }}?start={{ score_data.firstBar }}&amp;end={{ score_data.lastBar }}&amp;repeats=1" download>Download the whole score as MIDI</a>{% endif %}
                     <button class="btn" type="button" id="print-score">Print every bar</button>
                 </div>
-                {% if not export_mode %}<p class="small muted">The braille file is uncontracted text for a 40-cell display or embosser.{% if score_data.midi %} The first MIDI file holds the group on screen. A saved MIDI file plays in the <a href="/midi-player">MIDI player</a>.{% endif %}</p>{% endif %}
+                {% if not export_mode %}<p class="small muted">Braille text is uncontracted. Braille music follows the Music Braille Code. Both use 40-cell lines for a display or embosser.{% if score_data.midi %} Saved MIDI files play in the <a href="/midi-player">MIDI player</a>.{% endif %}</p>{% endif %}
             </div>
         </details>
     </div>
@@ -293,7 +295,7 @@
 
     <footer class="footer">
         {% if export_mode %}
-        <span>Downloaded from Talking Scores. Words: {{ style_name }}.</span>
+        <span>Downloaded from Talking Scores. Style: {{ style_name }}.</span>
         {% else %}
         <span>Based on <a href="https://github.com/bentimms/talkingscores" rel="noopener noreferrer">Talking Scores by Ben Timms</a></span>
         <a href="/change-log">Change log</a>

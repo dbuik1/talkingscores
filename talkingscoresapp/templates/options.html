@@ -5,9 +5,10 @@
 
 {% block content %}
 <div>
-    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %} · <a href="{% url 'index' %}">Open a different score</a></p>
+    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</p>
+    <p class="meta"><a href="{% url 'index' %}">Open a different score</a></p>
     <h1 style="margin-top: 8px;">Options</h1>
-    {% if current %}<p class="hint">These are the options this talking score was made with</p>{% endif %}
+    {% if current %}<p class="hint">This talking score was made with the options below</p>{% endif %}
 </div>
 
 {% if form.errors %}
@@ -33,7 +34,7 @@
 
     <fieldset class="option-section">
         <legend class="section-title">How bars are written</legend>
-        <p class="hint" id="styles-hint">Each example is the same bar written in that style</p>
+        <p class="hint" id="styles-hint">Each example shows the same bar in that style</p>
         <div class="cards">
             {% for choice in style_choices %}
             <div class="card">
@@ -52,7 +53,7 @@
 
     <section class="option-section" aria-labelledby="text-title">
         <h2 class="section-title" id="text-title">Text size and colours</h2>
-        <p class="hint">Applies to every score on this device, and to this page as you choose</p>
+        <p class="hint">Applies to every score on this device</p>
         <fieldset class="field">
             <legend>Text size</legend>
             <div class="row">
@@ -68,7 +69,7 @@
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
-        <p class="hint">A change to the wording makes it your own, starting from the style chosen above</p>
+        <p class="hint">Any change here turns the style above into your own</p>
 
         <div class="sections">
         <details class="section" name="option-details">
@@ -98,7 +99,7 @@
                         <option value="phonetic">Phonetic alphabet (Charlie, Delta, Echo)</option>
                         <option value="none">Leave out the pitch</option>
                     </select></span>
-                <span class="setting"><label for="word_order">Order</label>
+                <span class="setting"><label for="word_order">Word order</label>
                     <select class="input" name="word_order" id="word_order">
                         <option value="rhythm_first" selected>Rhythm, then pitch (crotchet C)</option>
                         <option value="pitch_first">Pitch, then rhythm (C crotchet)</option>
@@ -166,7 +167,7 @@
                 <span class="setting"><label for="rests">Rests</label>
                     <select class="input" name="rests" id="rests">
                         <option value="all" selected>Every rest</option>
-                        <option value="structural">Rests of a beat or more, or that start a bar</option>
+                        <option value="structural">Rests that fill a beat or start a bar</option>
                         <option value="none">Leave out rests</option>
                     </select></span>
                 <span class="setting"><label for="repetition_mode">Repeated bars</label>
@@ -187,7 +188,7 @@
                         <option value="name" selected>Name the chord (C seventh)</option>
                         <option value="notes">Name the chord and its notes (C seventh, notes C, E, G and B flat)</option>
                         <option value="written">As written (C7)</option>
-                        <option value="none">Leave them out</option>
+                        <option value="none">Leave out chord symbols</option>
                     </select></span>
                 <label class="check"><input type="checkbox" name="chk_chord_symbol_line" value="checked" data-any-style checked>Chord symbols on their own line</label>
             </div>
@@ -198,19 +199,19 @@
                 <span class="setting"><label for="fingering">Say fingering</label>
                     <select class="input" name="fingering" id="fingering" aria-describedby="fingering-help" data-any-style>
                         <option value="printed" selected>Only where the music prints it</option>
-                        <option value="suggested">Printed, plus suggestions</option>
-                        <option value="none">Never</option>
+                        <option value="suggested">Printed and suggested</option>
+                        <option value="none">Leave out fingering</option>
                     </select></span>
-                <p class="hint" id="fingering-help">Suggestions fill in the notes the score leaves unfingered on piano, guitar, violin and trumpet, and are read as suggested fingering</p>
+                <p class="hint" id="fingering-help">Suggestions go on notes with no printed fingering</p>
                 <span class="setting"><label for="fingering_instrument">Fingering for</label>
                     <select class="input" name="fingering_instrument" id="fingering_instrument" aria-describedby="fingering-instrument-help" data-any-style>
                         <option value="score" selected>The instrument each part is written for</option>
                         <option value="piano">Piano</option>
                         <option value="guitar">Guitar</option>
-                        <option value="violin">Violin, first position</option>
+                        <option value="violin">Violin in first position</option>
                         <option value="trumpet">Trumpet in B flat</option>
                     </select></span>
-                <p class="hint" id="fingering-instrument-help">Another instrument gives every part suggested fingering for that instrument in place of the printed fingers</p>
+                <p class="hint" id="fingering-instrument-help">Another instrument replaces printed fingering with suggestions for it</p>
             </div>
         </details>
 
@@ -227,8 +228,8 @@
                     </div>
                 </fieldset>
                 <fieldset class="field" aria-describedby="playback-help">
-                    <legend>Choices under Parts to play</legend>
-                    <p class="hint" id="playback-help">Each one ticked is a choice in the score page’s playback settings</p>
+                    <legend>Offer in playback</legend>
+                    <p class="hint" id="playback-help">Each ticked choice appears under Parts to play on the talking score</p>
                     <div class="checks">
                         <label class="check"><input type="checkbox" name="chk_playAll" value="checked" data-any-style checked>Every part together</label>
                         <label class="check"><input type="checkbox" name="chk_playSelected" value="checked" data-any-style checked>The parts written out</label>
@@ -411,10 +412,10 @@
         ownRadio.value = base;
         ownRadio.checked = true;
         ownCard.hidden = false;
-        ownName.textContent = "Your own, starting from " + styleName(base);
+        ownName.textContent = "Your own, based on " + styleName(base);
         ownChanges.textContent = "Changed: " + changes.join(", ").toLowerCase().replace(/^./, function (c) { return c.toUpperCase(); });
         if (announceIt) {
-            say("Your own wording, starting from " + styleName(base) + ".");
+            say("Your own wording, based on " + styleName(base));
         }
     }
 
@@ -432,7 +433,7 @@
                     var off = Array.prototype.filter.call(target.closest("details").querySelectorAll('input[type="checkbox"]'), function (box) {
                         return !box.checked;
                     }).length + (form.rests.value === "none" ? 1 : 0);
-                    return off ? off + " left out" : "Everything";
+                    return off ? off + " left out" : "Nothing left out";
                 }
                 if (key === "instruments") {
                     var parts = form.querySelectorAll('input[name="instruments"]');
@@ -448,7 +449,7 @@
                 var text = option ? option.textContent.replace(/\s*\(.*\)$/, "") : "";
                 return key === "bars_at_a_time" ? text + (text === "1" ? " bar" : " bars") : text;
             }).filter(Boolean);
-            target.textContent = parts.join(" · ");
+            target.textContent = parts.join(". ");
         });
     }
 

@@ -72,3 +72,26 @@ test("a reading cut short tells its caller it was not heard", () => {
     spoken[0].onend();
     assert.deepEqual(outcomes, [["first", false], ["second", true]]);
 });
+
+test("the Braille display style's short forms are spoken in full", () => {
+    assert.equal(speakable("b1 mf, Fsh 5 mnd sl, b3 Bfl cr end sl"),
+        "beat 1 mezzo forte, F sharp 5 dotted minim slur, beat 3 B flat crotchet end slur");
+    assert.equal(speakable("v2: b1 2ch Efl 2 Efl 3 qv, qv r"),
+        "voice 2: beat 1 2-note chord E flat 2 E flat 3 quaver, quaver rest");
+    assert.equal(speakable("rhythm = bar 2"), "rhythm same as bar 2");
+    assert.equal(speakable("b2 G 10:8 dsq, bar r"), "beat 2 G 10 in 8 demisemiquaver, bar rest");
+    assert.equal(speakable("C sqd, D dsqd, E crdd"),
+        "C dotted semiquaver, D dotted demisemiquaver, E double dotted crotchet");
+});
+
+test("a voice that fails on its first piece is reported as not heard", () => {
+    const spoken = [];
+    const engine = { speaking: false, pending: false, speak(u) { spoken.push(u); }, cancel() {} };
+    function Utterance(text) { this.text = text; }
+    const speech = load({ speechSynthesis: engine, SpeechSynthesisUtterance: Utterance });
+    const outcomes = [];
+    speech.create({}).say("Bar 1.", heard => outcomes.push(heard));
+    spoken[0].onerror({ error: "synthesis-failed" });
+    spoken[0].onend();
+    assert.deepEqual(outcomes, [false]);
+});

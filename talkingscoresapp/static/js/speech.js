@@ -19,12 +19,36 @@
 
     // The abbreviated style's names, matched as whole lower-case words so part
     // names such as "Fl." keep their own reading.
-    var ABBREVIATIONS = {
+    var DURATIONS = {
         sb: "semibreve", mn: "minim", cr: "crotchet", qv: "quaver", sq: "semiquaver",
-        dsq: "demisemiquaver", hdsq: "hemidemisemiquaver", br: "breve", gr: "grace note",
-        sh: "sharp", fl: "flat", nat: "natural", dsh: "double sharp", dfl: "double flat"
+        dsq: "demisemiquaver", hdsq: "hemidemisemiquaver", br: "breve"
     };
+    var ACCIDENTALS = { sh: "sharp", fl: "flat", nat: "natural", dsh: "double sharp", dfl: "double flat" };
+    var ABBREVIATIONS = {
+        gr: "grace note", r: "rest", sl: "slur", tie: "tie",
+        st: "staccato", stt: "staccatissimo", ac: "accent", sac: "strong accent",
+        tn: "tenuto", dl: "detached legato", sp: "spiccato",
+        ppp: "pianississimo", pp: "pianissimo", p: "piano", mp: "mezzo piano",
+        mf: "mezzo forte", f: "forte", ff: "fortissimo", fff: "fortississimo",
+        sf: "sforzando", sfz: "sforzando", fp: "fortepiano"
+    };
+    [DURATIONS, ACCIDENTALS].forEach(function (table) {
+        Object.keys(table).forEach(function (key) { ABBREVIATIONS[key] = table[key]; });
+    });
     var ABBREVIATED = new RegExp("\\b(" + Object.keys(ABBREVIATIONS).join("|") + ")\\b", "g");
+    // A dot is a "d" written after the duration: "mnd" is a dotted minim and
+    // "dsq" a demisemiquaver.
+    var DOTTED = new RegExp("\\b(" + Object.keys(DURATIONS).join("|") + ")(d{1,3})\\b", "g");
+    // An accidental is written onto the letter: "Fsh", "Bfl".
+    var ON_LETTER = new RegExp("\\b([A-G])(" + Object.keys(ACCIDENTALS).join("|") + ")\\b", "g");
+    var DOT_COUNT = ["", "dotted", "double dotted", "triple dotted"];
+    var SHORT_FORMS = [
+        [/\bb(\d+)\b/g, "beat $1"],
+        [/\bv(\d+)\b/g, "voice $1"],
+        [/\b(\d+)ch\b/g, "$1-note chord"],
+        [/\b(\d+):(\d+)\b/g, "$1 in $2"],
+        [/=\s*bar\b/g, "same as bar"]
+    ];
 
     // Chrome stops an utterance that runs past about fifteen seconds, so long text
     // is spoken in pieces that end where a sentence or a list item does.
@@ -33,6 +57,15 @@
     function speakable(text) {
         var spoken = String(text);
         SYMBOLS.forEach(function (pair) {
+            spoken = spoken.replace(pair[0], pair[1]);
+        });
+        spoken = spoken.replace(ON_LETTER, function (whole, letter, accidental) {
+            return letter + " " + ACCIDENTALS[accidental];
+        });
+        spoken = spoken.replace(DOTTED, function (whole, duration, dots) {
+            return DOT_COUNT[dots.length] + " " + DURATIONS[duration];
+        });
+        SHORT_FORMS.forEach(function (pair) {
             spoken = spoken.replace(pair[0], pair[1]);
         });
         spoken = spoken.replace(ABBREVIATED, function (word) { return ABBREVIATIONS[word]; });
@@ -263,20 +296,24 @@
                     if (stopped()) {
                         return;
                     }
-                    if (options && options.failed) {
-                        options.failed("The natural voice stopped working, so the device’s voice reads instead.");
-                    }
-                    if (deviceSpeech()) {
-                        sayWithDevice(queue, rate, mine, finish);
-                    } else {
+                    if (!deviceSpeech()) {
                         finish(false);
+                        return;
                     }
+                    if (options && options.failed) {
+                        options.failed("Natural voice stopped. Reading with the device voice.");
+                    }
+                    sayWithDevice(queue, rate, mine, finish);
                 });
             }
             next();
         }
 
+        // Some engines fire both end and error for one piece, so each piece moves
+        // the queue on once. A voice that fails on its first piece is reported as
+        // unheard; one that fails part way still lets the rest be heard.
         function sayWithDevice(queue, rate, mine, finish) {
+            var heardAny = false;
             function next() {
                 if (mine !== run) {
                     return;
@@ -285,14 +322,26 @@
                     finish();
                     return;
                 }
+                var settled = false;
                 speaking = utterance(queue.shift(), rate);
-                speaking.onend = next;
-                speaking.onerror = function (event) {
-                    if (mine !== run || event.error === "interrupted" || event.error === "canceled") {
+                speaking.onend = function () {
+                    if (settled) {
                         return;
                     }
-                    // A voice that fails on one piece still lets the rest be heard.
+                    settled = true;
+                    heardAny = true;
                     next();
+                };
+                speaking.onerror = function (event) {
+                    if (settled || mine !== run || event.error === "interrupted" || event.error === "canceled") {
+                        return;
+                    }
+                    settled = true;
+                    if (heardAny) {
+                        next();
+                    } else {
+                        finish(false);
+                    }
                 };
                 engine.speak(speaking);
             }
@@ -343,6 +392,11 @@
             if (waiting) {
                 waiting(false);
             }
+        }
+
+        // Some browsers go on speaking after the page is left.
+        if (window.addEventListener) {
+            window.addEventListener("pagehide", cancel);
         }
 
         return { say: say, cancel: cancel };
