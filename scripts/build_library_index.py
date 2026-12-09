@@ -93,7 +93,16 @@ def corpus_paths():
     return sorted(paths)
 
 
+# Titles misspelt in music21's chorale tables, by BWV number, with the title
+# to show instead. A table fixed upstream leaves its entry here harmless.
+CHORALE_TITLE_FIXES = {
+    "2.6": "Ach Gott, vom Himmel sieh\u2019 darein",
+}
+
+
 def chorale_title(bwv):
+    if bwv in CHORALE_TITLE_FIXES:
+        return CHORALE_TITLE_FIXES[bwv]
     by_rk = chorales.ChoraleListRKBWV().byBWV
     by_number = chorales.ChoraleList().byBWV
     if bwv in by_rk:
