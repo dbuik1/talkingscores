@@ -1,0 +1,253 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T16:00:00Z"
+ },
+ "title": "Talking Scores – music-based styles",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "A-home-desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 2303,
+   "title": "A Urtext, home desktop. Henle-style title pages: Source Serif titles on paper, slate as the one accent, three hairlines, upright bar numbers in the margin"
+  },
+  "A-home-phone.dc.html": {
+   "x": 1360,
+   "y": 0,
+   "w": 390,
+   "h": 2729,
+   "title": "A Urtext, home phone. Henle-style title pages: Source Serif titles on paper, slate as the one accent, three hairlines, upright bar numbers in the margin"
+  },
+  "A-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 0,
+   "w": 1280,
+   "h": 3126,
+   "title": "A Urtext, score desktop. Henle-style title pages: Source Serif titles on paper, slate as the one accent, three hairlines, upright bar numbers in the margin"
+  },
+  "A-dark.dc.html": {
+   "x": 3190,
+   "y": 0,
+   "w": 1280,
+   "h": 2303,
+   "title": "A Urtext, home desktop, dark. Henle-style title pages: Source Serif titles on paper, slate as the one accent, three hairlines, upright bar numbers in the margin"
+  },
+  "B-home-desktop.dc.html": {
+   "x": 0,
+   "y": 3766,
+   "w": 1280,
+   "h": 2123,
+   "title": "B Rehearsal mark, home desktop. A conductor's marked-up copy: boxed rehearsal numbers, red only on the current group's box, the others in a grey hairline"
+  },
+  "B-home-phone.dc.html": {
+   "x": 1360,
+   "y": 3766,
+   "w": 390,
+   "h": 2490,
+   "title": "B Rehearsal mark, home phone. A conductor's marked-up copy: boxed rehearsal numbers, red only on the current group's box, the others in a grey hairline"
+  },
+  "B-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 3766,
+   "w": 1280,
+   "h": 2868,
+   "title": "B Rehearsal mark, score desktop. A conductor's marked-up copy: boxed rehearsal numbers, red only on the current group's box, the others in a grey hairline"
+  },
+  "B-dark.dc.html": {
+   "x": 3190,
+   "y": 3766,
+   "w": 1280,
+   "h": 2123,
+   "title": "B Rehearsal mark, home desktop, dark. A conductor's marked-up copy: boxed rehearsal numbers, red only on the current group's box, the others in a grey hairline"
+  },
+  "C-home-desktop.dc.html": {
+   "x": 0,
+   "y": 7274,
+   "w": 1280,
+   "h": 2230,
+   "title": "C Programme, home desktop. A recital programme: Literata titles, composer in small caps, dark ochre bar numbers, dotted leaders on desktop only"
+  },
+  "C-home-phone.dc.html": {
+   "x": 1360,
+   "y": 7274,
+   "w": 390,
+   "h": 2701,
+   "title": "C Programme, home phone. A recital programme: Literata titles, composer in small caps, dark ochre bar numbers, dotted leaders on desktop only"
+  },
+  "C-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 7274,
+   "w": 1280,
+   "h": 3078,
+   "title": "C Programme, score desktop. A recital programme: Literata titles, composer in small caps, dark ochre bar numbers, dotted leaders on desktop only"
+  },
+  "C-dark.dc.html": {
+   "x": 3190,
+   "y": 7274,
+   "w": 1280,
+   "h": 2230,
+   "title": "C Programme, home desktop, dark. A recital programme: Literata titles, composer in small caps, dark ochre bar numbers, dotted leaders on desktop only"
+  },
+  "D-home-desktop.dc.html": {
+   "x": 0,
+   "y": 10992,
+   "w": 1280,
+   "h": 2102,
+   "title": "D Signage, home desktop. Concert-hall wayfinding: cobalt band, bar numbers on sign plates, the metronome mark as a sign, sentence-case labels"
+  },
+  "D-home-phone.dc.html": {
+   "x": 1360,
+   "y": 10992,
+   "w": 390,
+   "h": 2812,
+   "title": "D Signage, home phone. Concert-hall wayfinding: cobalt band, bar numbers on sign plates, the metronome mark as a sign, sentence-case labels"
+  },
+  "D-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 10992,
+   "w": 1280,
+   "h": 3135,
+   "title": "D Signage, score desktop. Concert-hall wayfinding: cobalt band, bar numbers on sign plates, the metronome mark as a sign, sentence-case labels"
+  },
+  "D-dark.dc.html": {
+   "x": 3190,
+   "y": 10992,
+   "w": 1280,
+   "h": 2102,
+   "title": "D Signage, home desktop, dark. Concert-hall wayfinding: cobalt band, bar numbers on sign plates, the metronome mark as a sign, sentence-case labels"
+  },
+  "E-home-desktop.dc.html": {
+   "x": 0,
+   "y": 14767,
+   "w": 1280,
+   "h": 2181,
+   "title": "E Engraved, home desktop. An engraved plate: heavy Atkinson display, ink only, barlines as dividers and button edges, Bravura metronome and simile glyphs"
+  },
+  "E-home-phone.dc.html": {
+   "x": 1360,
+   "y": 14767,
+   "w": 390,
+   "h": 2624,
+   "title": "E Engraved, home phone. An engraved plate: heavy Atkinson display, ink only, barlines as dividers and button edges, Bravura metronome and simile glyphs"
+  },
+  "E-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 14767,
+   "w": 1280,
+   "h": 3017,
+   "title": "E Engraved, score desktop. An engraved plate: heavy Atkinson display, ink only, barlines as dividers and button edges, Bravura metronome and simile glyphs"
+  },
+  "E-dark.dc.html": {
+   "x": 3190,
+   "y": 14767,
+   "w": 1280,
+   "h": 2181,
+   "title": "E Engraved, home desktop, dark. An engraved plate: heavy Atkinson display, ink only, barlines as dividers and button edges, Bravura metronome and simile glyphs"
+  },
+  "F-home-desktop.dc.html": {
+   "x": 0,
+   "y": 18424,
+   "w": 1280,
+   "h": 2209,
+   "title": "F Urtext and barlines, home desktop. Urtext type with engraved barlines: Source Serif titles, slate accent, bars framed by barlines, simile and metronome glyphs"
+  },
+  "F-home-phone.dc.html": {
+   "x": 1360,
+   "y": 18424,
+   "w": 390,
+   "h": 2740,
+   "title": "F Urtext and barlines, home phone. Urtext type with engraved barlines: Source Serif titles, slate accent, bars framed by barlines, simile and metronome glyphs"
+  },
+  "F-score-desktop.dc.html": {
+   "x": 1830,
+   "y": 18424,
+   "w": 1280,
+   "h": 3173,
+   "title": "F Urtext and barlines, score desktop. Urtext type with engraved barlines: Source Serif titles, slate accent, bars framed by barlines, simile and metronome glyphs"
+  },
+  "F-dark.dc.html": {
+   "x": 3190,
+   "y": 18424,
+   "w": 1280,
+   "h": 2209,
+   "title": "F Urtext and barlines, home desktop, dark. Urtext type with engraved barlines: Source Serif titles, slate accent, bars framed by barlines, simile and metronome glyphs"
+  }
+ },
+ "order": [
+  "A-home-desktop.dc.html",
+  "A-home-phone.dc.html",
+  "A-score-desktop.dc.html",
+  "A-dark.dc.html",
+  "B-home-desktop.dc.html",
+  "B-home-phone.dc.html",
+  "B-score-desktop.dc.html",
+  "B-dark.dc.html",
+  "C-home-desktop.dc.html",
+  "C-home-phone.dc.html",
+  "C-score-desktop.dc.html",
+  "C-dark.dc.html",
+  "D-home-desktop.dc.html",
+  "D-home-phone.dc.html",
+  "D-score-desktop.dc.html",
+  "D-dark.dc.html",
+  "E-home-desktop.dc.html",
+  "E-home-phone.dc.html",
+  "E-score-desktop.dc.html",
+  "E-dark.dc.html",
+  "F-home-desktop.dc.html",
+  "F-home-phone.dc.html",
+  "F-score-desktop.dc.html",
+  "F-dark.dc.html"
+ ],
+ "notes": {
+  "A": {
+   "x": 0,
+   "y": -320,
+   "text": "A Urtext: Henle-style title pages: Source Serif titles on paper, slate as the one accent, three hairlines, upright bar numbers in the margin",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "B": {
+   "x": 0,
+   "y": 3446,
+   "text": "B Rehearsal mark: A conductor's marked-up copy: boxed rehearsal numbers, red only on the current group's box, the others in a grey hairline",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "C": {
+   "x": 0,
+   "y": 6954,
+   "text": "C Programme: A recital programme: Literata titles, composer in small caps, dark ochre bar numbers, dotted leaders on desktop only",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "D": {
+   "x": 0,
+   "y": 10672,
+   "text": "D Signage: Concert-hall wayfinding: cobalt band, bar numbers on sign plates, the metronome mark as a sign, sentence-case labels",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "E": {
+   "x": 0,
+   "y": 14447,
+   "text": "E Engraved: An engraved plate: heavy Atkinson display, ink only, barlines as dividers and button edges, Bravura metronome and simile glyphs",
+   "kind": "title1",
+   "maxW": 5000
+  },
+  "F": {
+   "x": 0,
+   "y": 18104,
+   "text": "F Urtext and barlines: Urtext type with engraved barlines: Source Serif titles, slate accent, bars framed by barlines, simile and metronome glyphs",
+   "kind": "title1",
+   "maxW": 5000
+  }
+ },
+ "designSystems": []
+}
