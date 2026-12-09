@@ -1054,7 +1054,7 @@ class CacheAndMaintenanceTests(TestCase):
                         with self.assertRaises(ValueError):
                             score.html(force_refresh=True, raise_errors=True)
 
-                        self.assertIn("The talking score could not be created", score.html(force_refresh=True))
+                        self.assertIn("The talking score could not be made", score.html(force_refresh=True))
 
     @patch("talkingscoresapp.models.socket.getaddrinfo", return_value=PUBLIC_ADDRINFO)
     @patch("talkingscoresapp.models.Music21TalkingScore")
@@ -3965,9 +3965,9 @@ class HomepageExampleTests(TestCase):
         self.assertEqual([n["onset"] for n in left["notes"]], [i * 0.5 for i in range(16)])
         self.assertTrue(all(n["duration"] == 0.5 for n in left["notes"]))
 
-        lengths = {"minim": 2.0, "dotted crotchet": 1.5, "crotchet": 1.0, "quaver": 0.5, "semi-quaver": 0.25}
+        lengths = {"minim": 2.0, "dotted crotchet": 1.5, "crotchet": 1.0, "quaver": 0.5, "semiquaver": 0.25}
         octaves = {"low": 3, "mid": 4, "high": 5}
-        token = re.compile(r"Beat (\d)|(dotted crotchet|semi-quaver|crotchet|minim|quaver)|\b(low|mid|high)\b|\b(rest)\b|\b([A-G])\b")
+        token = re.compile(r"Beat (\d)|(dotted crotchet|semiquaver|crotchet|minim|quaver)|\b(low|mid|high)\b|\b(rest)\b|\b([A-G])\b")
         for part in example["parts"]:
             notes = iter(part["notes"])
             beat = length = octave = None
@@ -3998,7 +3998,7 @@ class HomepageExampleTests(TestCase):
         # Each bar's words are one sentence in one element, and the drawing beside them is hidden.
         sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words">(.*?)</p>', content)]
         self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
-        self.assertEqual(content.count('class="beat-strip" aria-hidden="true"'), 4)
+        self.assertEqual(len(re.findall(r'class="beat-strip(?: repeat)?" aria-hidden="true"', content)), 4)
         self.assertIn('class="mini-keys" aria-hidden="true"', content)
         self.assertIn('class="mk white middle-c" data-midi="60"', content)
         self.assertIn('data-bpm="132', content)

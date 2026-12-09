@@ -42,9 +42,9 @@
     <div class="fallboard-bar">
         <div class="fallboard-inner">
             {% if export_mode %}
-            <span class="brand"><svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span></span>
+            <span class="brand"><svg class="brand-mark" viewBox="0 0 34 30" width="34" height="30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span></span>
             {% else %}
-            <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
+            <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 34 30" width="34" height="30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
             <nav aria-label="Site">
                 <a href="/find-a-score">Find a score</a>
                 <a href="/midi-player">MIDI player</a>
@@ -72,19 +72,19 @@
     <noscript><p class="callout noscript">Every bar is on this page. Use your browser's find command or the headings list to move between bars. Playback and the group controls need JavaScript.</p></noscript>
 
     <div class="toolbar" id="toolbar" role="group" aria-label="Talking score controls" hidden>
+        <p class="status" id="status-text">{% if score_data.midi %}Nothing is playing.{% endif %}</p>
         <div class="cluster">
-            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="key-word">Previous</span> <span class="key-more">group</span></button>
-            <a class="pos" id="position" href="#score"></a>
-            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
+            <button class="btn" type="button" id="previous-group" aria-keyshortcuts="Alt+P"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg><span class="key-word">Previous</span> <span class="key-more">group</span></button>
+            <a class="pos" id="position" href="#score"><span class="pos-text"></span><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></a>
+            <button class="btn" type="button" id="next-group" aria-keyshortcuts="Alt+N"><span class="key-word">Next</span> <span class="key-more">group</span><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg></button>
         </div>
         <div class="cluster">
-            <button class="btn listen" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
+            <button class="btn listen" type="button" id="read-aloud" aria-keyshortcuts="Alt+R" aria-describedby="status-text" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path><path d="M18.5 6.5a8 8 0 0 1 0 11"></path></svg><span class="label">Read aloud</span></button>
             {% if score_data.midi %}
-            <button class="btn" type="button" id="play-group" aria-keyshortcuts="Alt+L" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play this group</span></button>
-            <button class="btn" type="button" id="play-whole-score" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4l10 8-10 8z"></path><path d="M18 4v16"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play the whole score</span></button>
+            <button class="btn" type="button" id="play-group" aria-keyshortcuts="Alt+L" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play this group</span></button>
+            <button class="btn" type="button" id="play-whole-score" aria-describedby="status-text"><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 4l10 8-10 8z"></path><path d="M18 4v16"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6" y="6" width="12" height="12"></rect></svg><span class="label">Play the whole score</span></button>
             {% endif %}
         </div>
-        <p class="status" id="status-text">{% if score_data.midi %}Nothing is playing.{% endif %}</p>
     </div>
     <p class="live" id="reader-live" aria-live="polite"></p>
     {% endif %}
@@ -92,7 +92,7 @@
     <div class="disc-row">
         {% if music_segments %}
         <details id="go-to" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Go to a bar</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Go to a bar</summary>
             <div class="panel">
                 <div class="row goto-row">
                     <label class="goto"><span>Bar number</span><input class="input" type="number" id="goto-bar" min="{{ score_data.firstPrintedBar }}" max="{{ score_data.lastPrintedBar }}" value="{{ score_data.firstPrintedBar }}" aria-describedby="goto-error" aria-keyshortcuts="Alt+G"></label>
@@ -117,7 +117,7 @@
             </div>
         </details>
         <details id="settings" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Options</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Options</summary>
             <div class="panel settings">
                 <div class="tabs" role="tablist" aria-label="Options" hidden>
                     <button class="tab" type="button" role="tab" id="tab-text" aria-controls="panel-text" aria-selected="true">Text and colours</button>
@@ -168,11 +168,11 @@
                     <label class="goto stacked"><span>Speaking voice</span><select class="input" id="setting-speaking-voice"><option value="">The device’s usual voice</option></select></label>
                     <div class="natural" id="natural-voices" hidden>
                         <p id="natural-voices-text">Natural voices sound closer to a person reading. They download once, about 90 MB, then work in this browser without a connection.</p>
-                        <button class="btn" type="button" id="download-voices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download natural voices</button>
+                        <button class="btn" type="button" id="download-voices"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 4v11"></path><path d="M7 10l5 5 5-5"></path><path d="M5 20h14"></path></svg>Download natural voices</button>
                     </div>
                     <div class="row">
                         <label class="goto"><span>Reading speed</span><select class="input" id="setting-reading-speed"><option value="75">75%</option><option value="100" selected>100%</option><option value="125">125%</option><option value="150">150%</option><option value="200">200%</option></select></label>
-                        <button class="btn" type="button" id="try-voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg>Hear this voice</button>
+                        <button class="btn" type="button" id="try-voice"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4l12 8-12 8z"></path></svg>Hear this voice</button>
                     </div>
                     {% if score_data.midi %}
                     <label class="check"><input type="checkbox" id="setting-read-and-play">Play each bar after reading it</label>
@@ -214,7 +214,7 @@
         </details>
         {% endif %}
         <details id="about" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>About this score</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>About this score</summary>
             <div class="panel about">
                 <dl class="facts">
                     {% for fact in facts.piece %}<dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd>{% endfor %}
@@ -234,7 +234,7 @@
             </div>
         </details>
         <details id="download" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{% if export_mode %}Print{% else %}Share, download or print{% endif %}</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{% if export_mode %}Print{% else %}Share, download or print{% endif %}</summary>
             <div class="panel">
                 {% if share_path %}
                 <div class="field share">
@@ -288,7 +288,7 @@
                             <ul class="beats"><li class="unlabelled"><span class="notes">{{ part.bar.rest_text }}</span></li></ul>
                             {% elif part.bar.collapsed %}
                             <details>
-                                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Show the notes</summary>
+                                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Show the notes</summary>
                                 {% include 'beats.html' %}
                             </details>
                             {% else %}

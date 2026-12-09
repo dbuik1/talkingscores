@@ -49,7 +49,7 @@ NAT64_NETWORKS = (ipaddress.ip_network("64:ff9b::/96"), ipaddress.ip_network("64
 # the host the request actually connects to.
 NO_PROXIES = {"http": None, "https": None}
 
-GENERATION_FAILED_MESSAGE = "The talking score could not be created from this file."
+GENERATION_FAILED_MESSAGE = "The talking score could not be made from this file."
 EXPORT_THEMES = ("light", "dark", None)
 
 _generation_slots = None
@@ -762,7 +762,7 @@ class TSScore(object):
         except Exception:
             if raise_errors:
                 raise
-            return "<h1>The talking score could not be created</h1><p>Talking Scores could not finish writing out this file. Try a different MusicXML file.</p><p><a href=\"/\">Open a different score</a></p>"
+            return "<h1>The talking score could not be made</h1><p>Talking Scores could not finish writing out this file. Try a different MusicXML file.</p><p><a href=\"/\">Open a different score</a></p>"
         finally:
             self.release_generation_lock()
 

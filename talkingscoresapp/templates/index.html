@@ -10,7 +10,7 @@
 <div class="home">
     <div class="home-intro">
         <h1>Talking Scores</h1>
-        <p class="lead">Talking Scores turns a MusicXML file into a talking score: the music written out bar by bar, with audio. It is for blind and partially sighted musicians who read with a screen reader, braille display or magnifier.</p>
+        <p class="lead">Talking Scores turns a MusicXML file into a talking score: the music written out bar by bar, with playback. It is for blind and partially sighted musicians who read with a screen reader, braille display or magnifier.</p>
     </div>
 
     <form id="open" class="open-card" action="{% url 'index' %}" method="post" enctype="multipart/form-data" aria-labelledby="open-title">
@@ -19,7 +19,7 @@
         <div class="open-body">
             {% if upload_errors %}
             <div class="callout error-callout" id="upload-problem" tabindex="-1">
-                <h3 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h3>
+                <h3 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h3>
                 <ul class="error-list">
                     {% for message in messages %}
                     <li>{% if message.extra_tags == "url" %}<a href="#id_url">{{ message }}</a>{% elif message.extra_tags == "filename" %}<a href="#id_filename">{{ message }}</a>{% else %}{{ message }}{% endif %}</li>
@@ -57,12 +57,12 @@
                 <div class="dropzone">
                     <label class="file-key"><input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>Choose a file</label>
                     <span class="file-name" id="file-name" aria-hidden="true"></span>
-                    <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
+                    <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
                 </div>
                 <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
             </div>
             <details class="plain"{% if upload_errors.url %} open{% endif %}>
-                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><span class="summary-link">Use a link instead</span></summary>
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><span class="summary-link">Use a link instead</span></summary>
                 <div class="field{% if upload_errors.url %} invalid{% endif %}">
                     <label for="id_url">Link to a MusicXML file</label>
                     <p class="hint" id="url-help">A link straight to the file, or to its page on GitHub</p>
@@ -92,10 +92,11 @@
                     {% for bar in part.bars %}
                     <div class="example-bar">
                         <h4><span class="bar-word">{{ bar.label_parts.word }}</span> <span class="bar-number">{{ bar.label_parts.number }}</span></h4>
-                        <div class="beat-strip" aria-hidden="true">
+                        <div class="beat-strip{% if "Same rhythm as" in bar.text %} repeat{% endif %}" aria-hidden="true">
                             {% for beat in bar.strip.beats %}<span class="beat-cell" data-beat="{{ beat.beat }}" style="left:{{ beat.left }}%;width:{{ bar.strip.beat_width }}%"></span>{% endfor %}
                             {% for line in bar.strip.lines %}<span class="dur{% if line.rest %} rest{% endif %}" data-onset="{{ line.onset }}" data-duration="{{ line.duration }}"{% if line.midi %} data-midi="{{ line.midi }}"{% endif %} style="left:{{ line.left }}%;width:{{ line.width }}%"><span class="dur-fill"></span></span>{% endfor %}
-                            {% for slur in bar.strip.slurs %}<svg class="slur" viewBox="0 0 100 12" preserveAspectRatio="none" focusable="false" style="left:{{ slur.left }}%;width:{{ slur.width }}%"><path d="M1 11Q50 -3 99 11" vector-effect="non-scaling-stroke"></path></svg>{% endfor %}
+                            {% for slur in bar.strip.slurs %}<svg class="slur" viewBox="0 0 100 12" height="12" preserveAspectRatio="none" focusable="false" style="left:{{ slur.left }}%;width:{{ slur.width }}%"><path d="M1 11Q50 -3 99 11" vector-effect="non-scaling-stroke"></path></svg>{% endfor %}
+                            {% if "Same rhythm as" in bar.text %}<svg class="repeat-mark" viewBox="0 0 24 24" width="24" height="24" focusable="false"><path d="M6 19L18 5"></path><circle cx="7" cy="8" r="2"></circle><circle cx="17" cy="16" r="2"></circle></svg>{% endif %}
                         </div>
                         <p class="bar-words">{% for run in bar.runs %}{% if run.beat %}<b>{{ run.text }}</b>{% else %}{{ run.text }}{% endif %}{% endfor %}</p>
                     </div>
@@ -116,8 +117,8 @@
         </div>
         <div class="example-actions">
             {% if example.audio %}
-            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
-            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as audio</a>
+            <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
+            <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
             {% endif %}
             <a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a>
         </div>
@@ -301,15 +302,15 @@
         <h2 id="more-title">More scores and help</h2>
         <div class="references disclosures">
             <details class="reference">
-                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>What a talking score includes</h3></summary>
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>What a talking score includes</h3></summary>
                 <p>Notes, rests, rhythm, dynamics and repeats for every bar. It downloads as a web page, a text file or braille.</p>
             </details>
             <details class="reference">
-                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Getting a MusicXML file</h3></summary>
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Getting a MusicXML file</h3></summary>
                 <p>Download one from <a href="https://musescore.com/sheetmusic" rel="noopener noreferrer">MuseScore.com</a> or <a href="https://www.cpdl.org/" rel="noopener noreferrer">CPDL</a>, or open one from <a href="{% url 'find-a-score' %}">Find a score</a>. MuseScore, Sibelius and Dorico export it from File, Export.</p>
             </details>
             <details class="reference">
-                <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Limits</h3></summary>
+                <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 5.5l6.5 6.5-6.5 6.5"></path></svg><h3>Limits</h3></summary>
                 {% if reads_images %}
                 <p>Handwritten music cannot be read. A PDF or photo is read by a scanning program that can misread notes. Lyrics and chord symbols appear only when the file includes them.</p>
                 {% else %}
@@ -319,9 +320,9 @@
         </div>
         <ul class="link-list">
             {% for entry in examples %}{% if entry.id != example.entry_id %}
-            <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{% if entry.composer %}{{ entry.composer.split|last }}, {% endif %}{{ entry.title }}</span></a></li>
+            <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{{ entry.title }}</span>{% if entry.composer %}<span class="link-composer"><span class="visually-hidden">, </span>{{ entry.composer.split|last }}</span>{% endif %}</a></li>
             {% endif %}{% endfor %}
-            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: {{ library_size }} free scores</span></a></li>
+            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: {{ library_size }} free scores</span></a></li>
         </ul>
     </section>
 </div>

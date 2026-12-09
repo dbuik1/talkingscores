@@ -1,11 +1,11 @@
 {% extends "base_site.html" %}
 
-{% block title %}The talking score could not be created - Talking Scores{% endblock %}
+{% block title %}The talking score could not be made - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
 <div class="page-head">
-    <h1>The talking score could not be created</h1>
+    <h1>The talking score could not be made</h1>
     <p class="lead">Talking Scores opened <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b> but could not finish writing out the bars.</p>
 </div>
 
@@ -15,7 +15,7 @@
         <p class="hint">In MuseScore, choose File, Export, then MusicXML, uncompressed (.musicxml)</p>
     </div>
     <a class="btn primary" href="{% url 'index' %}">Open the new file</a>
-    <p class="hint">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
+    <p class="hint">To report this problem, {% with subject="Talking score could not be made from "|add:filename %}<a href="mailto:contact@davidbuik.com?subject={{ subject|urlencode:"" }}">email the file</a>{% endwith %} to contact@davidbuik.com</p>
 </div>
 
 <p class="page-note">Or <a href="{% url 'find-a-score' %}">find a score in the library</a></p>

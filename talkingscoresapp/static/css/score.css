@@ -29,10 +29,11 @@ body.reader h1 {
 .meta b { color: var(--ink); font-weight: 700; }
 
 /* The controls: a heavy ink rule over one row of keys, like the lid over a
-   keyboard. Moving sits at the left, playing at the right, and the status line
-   runs underneath. Pinned, the row is all that shows: the status line leaves the
-   screen and stays the keys' description, and the solid ground and an ink rule
-   below cover the bars scrolled under it whole. */
+   keyboard. The status line sits under the rule, directly above the position it
+   reports on; moving sits at the left, playing at the right. Pinned, the row is
+   all that shows: the status line leaves the screen and stays the keys'
+   description, and the solid ground and an ink rule below cover the bars
+   scrolled under it whole. */
 
 body.reader .toolbar {
     justify-content: space-between;
@@ -58,24 +59,38 @@ body.reader .toolbar .btn svg { width: 1.125em; height: 1.125em; }
    such as "Bars 100 to 120 of 340" takes two lines between the arrows instead. */
 @media (min-width: 900px) {
     body.reader .toolbar { display: grid; grid-template-columns: minmax(0, max-content) max-content; justify-content: space-between; align-items: center; }
-    body.reader .toolbar .cluster:first-child { min-width: 0; }
+    body.reader .toolbar .cluster:first-of-type { min-width: 0; }
     body.reader .toolbar .pos { flex: 0 1 auto; min-width: 0; white-space: normal; text-wrap: balance; line-height: 1.2; text-align: center; }
     body.reader .toolbar .status { grid-column: 1 / -1; }
 }
+/* The position takes the reader to the top of the group's text, so it is a
+   flat key: a rule outline open at the top, ink words and a down arrow, with no
+   lift and no felt, quieter than the keys either side of it. */
 body.reader .pos {
     font-weight: 700;
     font-size: 1.0625rem;
     font-variant-numeric: lining-nums tabular-nums;
     min-width: 0;
     min-height: 44px;
-    padding: 0 4px;
+    padding: 0 6px 2px 10px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 2px;
     white-space: nowrap;
+    color: var(--ink);
+    text-decoration: none;
+    background: transparent;
+    border: 1px solid var(--rule);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    transition: background-color 120ms ease-out;
 }
+body.reader .pos:hover { color: var(--ink); background: var(--key-hover); border-color: var(--edge); }
+body.reader .pos:active { background: var(--panel2); }
+body.reader .pos svg { width: 1em; height: 1em; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 /* The status line is read with each play key, so it is set as body text in full ink. */
-body.reader .status { font-size: 1rem; line-height: 1.4; color: var(--ink); padding-bottom: 2px; }
+body.reader .status { font-size: 1rem; line-height: 1.4; color: var(--ink); padding-top: 2px; }
 /* A bottom margin of the height the status line gave up keeps the bars below
    from moving when the row pins. */
 body.reader .toolbar.pinned {
@@ -103,16 +118,17 @@ body.reader .toolbar.pinned .status {
 }
 
 /* Previous at the first group and Next at the last stay focusable and say where
-   the reader is, so they are dimmed rather than disabled. */
+   the reader is, so they are dimmed rather than disabled: the same key outline in
+   the rule colour, 3:1 or more on the ground, with muted words, a flat lip and
+   no lift or felt. */
 body.reader .toolbar .btn[aria-disabled="true"],
 body.reader .toolbar .btn[aria-disabled="true"]:hover,
 body.reader .toolbar .btn[aria-disabled="true"]:active {
     color: var(--muted);
-    background: var(--panel);
-    border-color: var(--rule);
-    border-style: dashed;
+    background: var(--paper);
+    border: 2px solid var(--rule);
     border-top: 0;
-    box-shadow: none;
+    box-shadow: inset 0 -2px 0 var(--key-side);
     transform: none;
     cursor: default;
 }
@@ -485,9 +501,10 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
        one screen. The word "group" stays in each key's name for a screen reader. */
     body.reader .toolbar { gap: 6px; padding: 6px 0 4px; }
     .toolbar .cluster { gap: 6px; }
-    .toolbar .cluster:first-child { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-    .toolbar .cluster:first-child .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
-    .toolbar .cluster:first-child .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; padding: 0; font-size: 1.0625rem; font-variant-numeric: lining-nums proportional-nums; }
+    .toolbar .cluster:first-of-type { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
+    .toolbar .cluster:first-of-type .btn { padding-left: 8px; padding-right: 8px; gap: 4px; }
+    .toolbar .cluster:first-of-type .pos { order: 0; flex-basis: auto; justify-content: center; text-align: center; min-width: 0; padding: 0 4px 2px; font-size: 1.0625rem; font-variant-numeric: lining-nums proportional-nums; }
+    .toolbar .cluster:first-of-type .pos svg { display: none; }
     .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
     .toolbar .cluster .btn { min-width: 0; min-height: 44px; padding: 2px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
     .toolbar .cluster + .cluster .btn { flex: 1 1 auto; }

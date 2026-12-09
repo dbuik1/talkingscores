@@ -199,7 +199,7 @@
                 // a time, so its own button would have nothing to do.
                 var here = document.createElement("span");
                 here.className = "here";
-                here.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+                here.innerHTML = '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
                 here.appendChild(document.createTextNode(rangeLabel(start, end, true)));
                 heading.appendChild(here);
                 var toggle = document.createElement("button");
@@ -207,7 +207,7 @@
                 toggle.className = "group-toggle";
                 toggle.setAttribute("aria-expanded", "false");
                 toggle.setAttribute("aria-controls", section.id + "-body");
-                toggle.innerHTML = '<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+                toggle.innerHTML = '<svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
                 toggle.appendChild(document.createTextNode(rangeLabel(start, end, true)));
                 toggle.addEventListener("click", function () {
                     if (index === current) {
@@ -240,7 +240,7 @@
                     var readNext = document.createElement("button");
                     readNext.type = "button";
                     readNext.className = "btn";
-                    readNext.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
+                    readNext.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"></path><path d="M16 9a4 4 0 0 1 0 6"></path></svg>Read next group';
                     readNext.addEventListener("click", function () {
                         show(index + 1, true);
                         readAloud();
@@ -251,7 +251,7 @@
                     var button = document.createElement("button");
                     button.type = "button";
                     button.className = "btn";
-                    button.innerHTML = 'Next group<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
+                    button.innerHTML = 'Next group<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>';
                     button.addEventListener("click", function () { show(index + 1, true); });
                     endline.appendChild(button);
                 }
@@ -338,7 +338,8 @@
                 stopReading(true);
             }
             if (position) {
-                position.textContent = positionText(group).replace(/\.$/, "");
+                var positionLabel = position.querySelector(".pos-text") || position;
+                positionLabel.textContent = positionText(group).replace(/\.$/, "");
                 position.href = "#" + group.section.id;
             }
             if (gotoInput && !keepTyped) {

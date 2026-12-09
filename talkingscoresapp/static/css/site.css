@@ -891,26 +891,27 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 
 /* The one felt key, on a bar held at the foot of the window while the form
    scrolls: solid ground, a heavy ink rule and room for the home indicator. The
-   ground reaches both edges of the window; focus scrolls clear of it. */
-html:has(.options-submit) { scroll-padding-bottom: 176px; }
+   ground reaches both edges of the window; focus and anchors scroll clear of it.
+   --submit-bar is the bar's drawn height, so the scroll padding matches it. */
+html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(--submit-bar) + env(safe-area-inset-bottom)); }
 .options-submit {
     position: sticky;
     bottom: 0;
     z-index: 2;
     flex-direction: row;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
     align-items: center;
     gap: 12px 32px;
-    padding: 16px 0 calc(16px + env(safe-area-inset-bottom));
+    padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
     border-top: 3px solid var(--ink);
     background: var(--paper);
     box-shadow: 0 0 0 100vmax var(--paper);
     clip-path: inset(0 -100vmax);
 }
-.options-submit .check { min-height: 44px; margin-left: auto; }
+.options-submit .check { min-height: 44px; margin-left: auto; white-space: nowrap; }
 /* The key with what it does next beside it, at the start of the bar. */
 .submit-key { order: -1; display: flex; align-items: center; gap: 4px 20px; }
-.options-submit .btn.primary { min-height: 56px; flex: none; }
+.options-submit .btn.primary { min-height: 52px; flex: none; }
 .submit-key .hint { margin: 0; line-height: 1.3; }
 
 /* Find a score: the search is the square working surface; the results are rows,
@@ -981,7 +982,10 @@ html:has(.options-submit) { scroll-padding-bottom: 176px; }
 .score-list .result-download:hover,
 .score-list .result-download:focus-visible { color: var(--ink); text-decoration-color: var(--felt-edge); text-decoration-thickness: 3px; }
 .pager { margin-top: 12px; gap: 12px 24px; }
-.pager-count { color: var(--muted); font-size: 1.0625rem; }
+/* The count with the next page's key beside it; the key wraps under the count
+   when the row is too narrow for both. */
+.results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
+.results-head #search-status { flex: 1 1 20rem; font-size: 1.1875rem; font-weight: 700; }
 
 /* Change log: each date in the octave rail, its changes beside it; the newest
    month open, every earlier month and year a closed line. */
@@ -1091,7 +1095,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     border: 2px dashed var(--rule);
     background: var(--panel);
 }
-.drop-hint { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; padding-bottom: 6px; }
+.drop-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; padding-bottom: 6px; }
 .icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 /* While a dragged file is over the field the border turns solid felt as well as
    the fill turning lit, so the change still reads under a colour filter. */
@@ -1170,6 +1174,25 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .dur::before { content: ""; background: var(--ink); }
 .dur::after { content: ""; position: absolute; left: 5px; bottom: 0; width: 3px; height: 14px; background: var(--ink); }
 .dur-fill { background: var(--felt); transform: scaleX(0); transform-origin: left; }
+/* A bar with the same rhythm as the bar before: its lines dimmed under a
+   one-bar repeat mark, so the drawing says what the words say. A line still
+   lights at full strength while it sounds. */
+.beat-strip.repeat .dur:not(.now) { opacity: 0.3; }
+.repeat-mark {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 40px;
+    height: 40px;
+    padding: 6px;
+    transform: translate(-50%, -50%);
+    background: var(--paper);
+    fill: none;
+    stroke: var(--ink);
+    stroke-width: 2.5;
+    stroke-linecap: square;
+}
+.repeat-mark circle { fill: var(--ink); stroke: none; }
 .dur.rest::before { background: none; border: 1.5px dashed var(--muted); height: 5px; }
 .dur.rest::after, .dur.rest .dur-fill { display: none; }
 .slur { position: absolute; top: 4px; height: 12px; margin-left: 5px; overflow: visible; }
@@ -1241,6 +1264,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .link-list a:hover span, .link-list a:focus-visible span { text-decoration-color: var(--felt-edge); text-decoration-thickness: 3px; }
 .link-list .icon { color: var(--muted); stroke-width: 1.75; width: 22px; height: 22px; }
 .link-list .strong { font-weight: 700; }
+.link-list a span.link-composer { text-decoration: none; color: var(--muted); font-size: 1rem; white-space: nowrap; }
 .link-list .icon.go { color: var(--felt-edge); stroke-width: 2; }
 
 
@@ -1265,17 +1289,23 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     body:not(.reader) main { gap: 24px; padding-top: 24px; }
     .lead { font-size: 1.25rem; margin-top: 20px; }
     .site-foot { margin-top: 48px; }
-    .site-foot-inner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 4px 16px; padding-top: 24px; }
+    .site-foot-inner { gap: 0 24px; padding-top: 24px; font-size: 1rem; }
     /* The credit takes a full row of its own above the links, so it reads as one
-       sentence on one or two lines instead of three in a half-width cell. */
-    .site-foot-inner > span { grid-column: 1 / -1; display: block; padding: 9px 0 8px; line-height: 1.6; }
+       sentence on one or two lines. */
+    .site-foot-inner > span { flex-basis: 100%; display: block; padding: 9px 0 8px; line-height: 1.6; }
     .site-foot-inner > span a { display: inline; min-height: 0; }
-    /* The remember box over the key and its next step: 120px of bar at most. */
-    .options-submit { gap: 0; padding-top: 8px; padding-bottom: calc(8px + env(safe-area-inset-bottom)); }
+    /* The three links share one row while the row is at least --foot-row wide,
+       which is their widths and gaps; narrower, the basis turns huge and each
+       link takes a row of its own, so no link sits alone under the other two. */
+    .site-foot-inner > a { --foot-row: 18rem; flex: 0 1 calc((var(--foot-row) - 100%) * 999); min-width: max-content; }
+    /* The remember box, then the next step, then the key across the full width:
+       each on its own row, so nothing in the bar is wider than the window. */
+    html:has(.options-submit) { --submit-bar: 140px; }
+    .options-submit { flex-wrap: wrap; gap: 0; }
     .options-submit .check { order: -2; margin-left: 0; flex-basis: 100%; }
-    .submit-key { flex: 1 1 100%; flex-wrap: nowrap; gap: 16px; }
-    .options-submit .btn.primary { flex: 1 1 auto; width: auto; min-width: 0; padding: 0 16px 5px; }
-    .submit-key .hint { flex: 0 1 7.5em; font-size: 1rem; }
+    .submit-key { flex: 1 1 100%; min-width: 0; flex-direction: column; align-items: stretch; gap: 4px; }
+    .options-submit .btn.primary { width: 100%; min-width: 0; padding: 0 16px 5px; }
+    .submit-key .hint { order: -1; font-size: 1rem; }
 
     .home-intro h1 { font-size: 3.5rem; }
     .open-card { padding: var(--gutter); margin-top: 24px; }
@@ -1296,6 +1326,14 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .mini-keybed { height: 96px; }
 
     .more { margin-top: 48px; }
+    /* Each score on one line: the title alone, the composer kept for screen readers. */
+    .link-list .link-composer {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1331,6 +1369,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .dur::before, .dur::after { background: CanvasText; }
     .dur.rest::before { background: none; border-color: CanvasText; }
     .dur-fill { background: Highlight; }
+    .repeat-mark { background: Canvas; stroke: CanvasText; }
+    .repeat-mark circle { fill: CanvasText; }
     .slur path { stroke: CanvasText; }
     .beat-cell + .beat-cell, .beat-cell::after { border-color: CanvasText; background: CanvasText; }
     .beat-cell + .beat-cell { background: none; }

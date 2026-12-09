@@ -1,13 +1,12 @@
 {% extends "base_site.html" %}
 
-{% block title %}Library listing - Talking Scores{% endblock %}
+{% block title %}Who can find this score - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
 <div class="page-head">
-    <h1>Library listing</h1>
+    <h1>Who can find this score</h1>
     <p class="meta score-name"><b>{% if record.title %}{{ record.title }}{% else %}{% with filename=record.filename|default:"" %}{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}{% endwith %}{% endif %}</b>{% if record.composer %}, {{ record.composer }}{% endif %}</p>
-    <p class="lead">Choose who can find this talking score.</p>
 </div>
 
 {% if from_library %}
@@ -24,7 +23,7 @@
 <form class="k-card form" method="post">
     {% csrf_token %}
     <fieldset class="choices">
-        <legend>Who can find it</legend>
+        <legend>Listing</legend>
         <label class="choice"><input type="radio" name="listing" value="private"{% if choice == "private" %} checked{% endif %}> Private: only people with the link can open it</label>
         <label class="choice"><input type="radio" name="listing" value="listed"{% if choice == "listed" %} checked{% endif %}> Listed: anyone can find it in Find a score</label>
     </fieldset>

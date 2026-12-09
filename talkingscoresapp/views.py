@@ -569,7 +569,7 @@ def midi(request, id, filename):
         return HttpResponse("There is nothing to play for that range.", status=404)
     except Exception:
         logger.exception("Unable to generate MIDI: http://%s%s" % (request.get_host(), request.get_full_path()))
-        return HttpResponse("The audio for those bars could not be created.", status=500)
+        return HttpResponse("The playback for those bars could not be made.", status=500)
     
     if os.path.exists(midi_file_path):
         fr = FileResponse(

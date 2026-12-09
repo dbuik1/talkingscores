@@ -31,6 +31,7 @@
 
 <div class="results">
 {% if query or collection %}
+<div class="results-head">
 <p id="search-status" tabindex="-1">
     {% if total %}
         {% if query %}{{ total_text }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total_text }} score{{ total|pluralize }}.{% endif %}
@@ -39,6 +40,8 @@
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
     {% endif %}
 </p>
+{% if results and next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next: scores {{ next_first }} to {{ next_last }}</a>{% endif %}
+</div>
 <script>
     document.getElementById("search-status").focus();
 </script>
@@ -62,7 +65,6 @@
 <nav aria-label="More results" class="row pager">
     {% if previous_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ previous_page }}">Previous: scores {{ previous_first }} to {{ previous_last }}</a>{% endif %}
     {% if next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next: scores {{ next_first }} to {{ next_last }}</a>{% endif %}
-    <p class="pager-count">{{ first }} to {{ last }} of {{ total_text }}</p>
 </nav>
 {% endif %}
 {% endif %}

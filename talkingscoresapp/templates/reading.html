@@ -11,7 +11,7 @@
 
 <div class="k-card wait-card">
     <div class="ticks" aria-hidden="true"><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span></div>
-    <p id="reading-status" class="wait-status" role="status">Reading the notes on the page</p>
+    <p id="reading-status" class="wait-status" role="status"></p>
     <div id="reading-next" class="wait-next" tabindex="-1" hidden>
         <p id="reading-next-message"></p>
         <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
@@ -33,9 +33,16 @@
     const readingNextMessage = document.getElementById('reading-next-message');
     const pollDeadline = Date.now() + 30 * 60 * 1000;
 
+    // The first stage restates the heading, so the line stays empty until the
+    // reading waits its turn or moves on to writing out the bars.
+    const headingStage = 'Reading the notes on the page';
+
     function setReadingStatus(message) {
+        if (message === headingStage) {
+            message = '';
+        }
         // Writing the same text again re-announces it, so an unchanged poll is silent.
-        if (readingStatus && message && readingStatus.textContent !== message) {
+        if (readingStatus && typeof message === 'string' && readingStatus.textContent !== message) {
             readingStatus.textContent = message;
         }
     }
