@@ -42,9 +42,10 @@
                 <span>Talking Scores</span><span class="visually-hidden">, home page</span>
             </a>
             <nav aria-label="Site">
-                <a href="{% url 'find-a-score' %}">Find a score</a>
-                <a href="{% url 'midi-player' %}">MIDI player</a>
-                <a href="{% url 'change-log' %}">Change log</a>
+                {% url 'find-a-score' as find_url %}{% url 'midi-player' as midi_url %}{% url 'change-log' as log_url %}
+                <a href="{{ find_url }}"{% if request.path == find_url %} aria-current="page"{% endif %}>Find a score</a>
+                <a href="{{ midi_url }}"{% if request.path == midi_url %} aria-current="page"{% endif %}>MIDI player</a>
+                <a href="{{ log_url }}"{% if request.path == log_url %} aria-current="page"{% endif %}>Change log</a>
             </nav>
         </div>
     </div>

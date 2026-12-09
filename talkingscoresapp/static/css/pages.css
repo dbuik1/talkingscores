@@ -12,6 +12,24 @@
     font-weight: 700;
     letter-spacing: -0.02em;
 }
+/* One octave of white keys with its five black keys, 168px across, ruled in
+   quiet ink under the page title. Generated content with no text, so nothing
+   is read out. */
+.page-head h1::after {
+    content: "";
+    display: block;
+    width: 169px;
+    height: 20px;
+    margin-top: 20px;
+    background:
+        linear-gradient(var(--ink), var(--ink)) 17px 0 / 14px 12px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 41px 0 / 14px 12px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 89px 0 / 14px 12px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 113px 0 / 14px 12px no-repeat,
+        linear-gradient(var(--ink), var(--ink)) 137px 0 / 14px 12px no-repeat,
+        linear-gradient(var(--rule), var(--rule)) 0 100% / 100% 2px no-repeat,
+        repeating-linear-gradient(to right, var(--rule) 0 1px, transparent 1px 24px);
+}
 .page-head .lead { margin-top: 12px; max-width: 34em; }
 .page-head .meta { font-size: 1.125rem; overflow-wrap: anywhere; }
 
@@ -21,7 +39,7 @@
     background: var(--card);
     border: 1px solid var(--hairline);
     border-top: 3px solid var(--ink);
-    padding: 32px 48px 40px;
+    padding: 24px;
     display: flex;
     flex-direction: column;
     gap: 24px;
@@ -32,6 +50,11 @@
 .k-card .field > label, .k-card .field > legend { font-size: 1.1875rem; }
 .k-card .hint { margin: 0; }
 .k-card .btn.primary { width: 100%; max-width: 504px; min-height: 60px; }
+
+/* Felt marks the one key the reader presses next and the chosen state; every
+   other key on these pages has an ink top edge. */
+.k-card .btn:not(.primary), .k-card .file-key { box-shadow: inset 0 4px 0 var(--edge), inset 0 -5px 0 var(--key-side), var(--lift); }
+.k-card .btn:not(.primary):active, .k-card .file-key:active { box-shadow: inset 0 4px 0 var(--edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed); }
 
 /* A closing line under the card: what else the reader can do from here. */
 .page-note { color: var(--muted); font-size: 1.0625rem; max-width: 62ch; }
@@ -72,13 +95,13 @@
     top: 3px;
     width: 12px;
     height: 8px;
-    background: var(--felt-edge);
+    background: var(--ink);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
     opacity: 0;
 }
-.tick-line { position: absolute; left: 6px; right: 4px; bottom: 12px; height: 5px; background: var(--ink); }
+.tick-line { position: absolute; left: 6px; right: 4px; bottom: 12px; height: 5px; background: var(--rule); }
 .tick-line::before { content: ""; position: absolute; left: 0; bottom: 0; width: 3px; height: 14px; background: var(--ink); }
-.tick-fill { position: absolute; inset: 0; background: var(--felt); transform: scaleX(0); transform-origin: left; }
+.tick-fill { position: absolute; inset: 0; background: var(--ink); transform: scaleX(0); transform-origin: left; }
 
 .tick { animation: tick-lit 4s steps(1, end) infinite; }
 .tick::before { animation: tick-now 4s steps(1, end) infinite; }
@@ -89,7 +112,7 @@
 .tick:nth-child(4), .tick:nth-child(4)::before, .tick:nth-child(4) .tick-fill { animation-delay: -1s; }
 
 @keyframes tick-lit {
-    0% { background: var(--lit); box-shadow: inset 0 3px 0 var(--felt-edge); }
+    0% { background: var(--panel); box-shadow: inset 0 3px 0 var(--ink); }
     25%, 100% { background: transparent; box-shadow: none; }
 }
 @keyframes tick-now {
@@ -113,7 +136,8 @@
 /* Error page */
 
 .next-card { gap: 16px; }
-.next-card .btn.primary { align-self: flex-start; }
+.next-step { font-size: 1.1875rem; font-weight: 700; max-width: 56ch; }
+.k-card.next-card .btn.primary { align-self: flex-start; width: auto; max-width: 100%; }
 
 /* Listing: each choice is pressed to choose, so it is key-shaped; the chosen
    one has a felt top edge, the lit fill and a filled radio. */
@@ -149,7 +173,10 @@
 .choice input[type="radio"]:focus-visible { outline: none; }
 .k-card .check { flex-wrap: nowrap; align-items: flex-start; min-height: 44px; font-weight: 700; }
 .k-card .check input { flex: none; margin-top: 1px; }
-.k-card .check + .hint { margin: -24px 0 0 38px; max-width: 56ch; }
+/* The rights box belongs to the Listed choice above it, so it sits indented
+   under that choice. */
+.choice-sub { margin: -12px 0 0 24px; display: flex; flex-direction: column; gap: 4px; }
+.choice-sub .hint { margin: -8px 0 0 38px; max-width: 56ch; }
 
 /* Contact and the privacy policy: closed sections in one list, each opened
    to text set at a reading measure. */
@@ -170,20 +197,21 @@
 }
 .prose .bullets { gap: 8px; }
 
-.contact-key .btn.primary { max-width: 100%; overflow-wrap: anywhere; text-align: center; }
+.contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.contact-key .btn.primary { max-width: 100%; text-align: center; }
+.contact-address { font-size: 1.125rem; overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
-    .k-card { padding: 24px 20px 28px; }
     .page-head h1 { font-size: 2.25rem; }
     .page-head .lead { margin-top: 8px; }
-    .midi-card #midi-play, .next-card .btn.primary { align-self: stretch; width: 100%; }
-    .contact-key .btn.primary { display: flex; width: 100%; }
+    .midi-card #midi-play, .k-card.next-card .btn.primary { align-self: stretch; width: 100%; }
+    .contact-key { align-items: stretch; }
     .midi-card .toolbar .btn { flex: 1 1 auto; }
     .ticks { height: 48px; }
     .choice { padding: 14px 16px; }
     .k-refs > details > summary { padding: 0 4px; }
     .prose { padding: 4px 4px 28px; }
-    .k-card .check + .hint { margin-left: 0; }
+    .choice-sub .hint { margin-left: 0; }
 }
 
 /* Reduced motion: the lit beat steps from cell to cell and its line shows
@@ -202,11 +230,12 @@
     .choice input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
     .choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 52%, Canvas 58%); }
     .choice:has(input:focus-visible) { outline-color: Highlight; }
-    .ticks { forced-color-adjust: none; border-color: CanvasText; --lit: Highlight; --felt-edge: CanvasText; }
+    .ticks { forced-color-adjust: none; border-color: CanvasText; --panel: Highlight; --ink: CanvasText; --rule: CanvasText; }
     .tick + .tick { border-color: CanvasText; }
     .tick-line, .tick-line::before { background: CanvasText; }
     .tick-fill, .tick::before { background: Highlight; }
     .k-refs, .k-refs > details + details { border-color: CanvasText; }
+    .page-head h1::after { forced-color-adjust: none; --ink: CanvasText; --rule: CanvasText; }
 }
 
 @media print {

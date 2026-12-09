@@ -903,6 +903,15 @@
                 repeat: document.getElementById("setting-repeat"),
                 sampled: document.getElementById("setting-sampled"),
                 rangeLabel: rangeLabel,
+                // The open group is marked as playing while it, or the whole score
+                // around it, sounds; a chosen range may lie elsewhere, so it marks nothing.
+                playback: function (what) {
+                    if (what === "group" || what === "whole") {
+                        document.body.setAttribute("data-playing", what);
+                    } else {
+                        document.body.removeAttribute("data-playing");
+                    }
+                },
                 playRange: document.getElementById("play-range"),
                 chosenRange: chosenRange,
                 remember: rememberPlayback

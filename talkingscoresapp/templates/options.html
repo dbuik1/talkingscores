@@ -50,24 +50,6 @@
         </div>
     </fieldset>
 
-    <details class="section appearance">
-        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
-        <div class="section-body">
-            <p class="hint">Applies to every score on this device, and to this page as you choose</p>
-            <fieldset class="field">
-                <legend>Text size</legend>
-                <div class="row size-choices">
-                    <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
-                    <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
-                    <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
-                    <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
-                </div>
-            </fieldset>
-            <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
-            <label class="goto stacked"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-        </div>
-    </details>
-
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
         <p class="hint">A change to the wording makes it your own, starting from the style chosen above</p>
@@ -317,9 +299,27 @@
         </div>
     </section>
 
+    <details class="section appearance">
+        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
+        <div class="section-body">
+            <p class="hint">Applies to every score on this device, and to this page as you choose</p>
+            <fieldset class="field">
+                <legend>Text size</legend>
+                <div class="row size-choices">
+                    <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
+                    <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
+                    <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
+                    <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
+                </div>
+            </fieldset>
+            <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
+            <label class="goto stacked"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+        </div>
+    </details>
+
     <div class="actions options-submit">
         <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
-        <button class="btn primary" type="submit">Create talking score</button>
+        <button class="btn primary" type="submit">Make talking score</button>
     </div>
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>

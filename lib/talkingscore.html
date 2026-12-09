@@ -3,7 +3,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ basic_information.title }} - Talking Scores</title>
+    {#- A file with no title in it is named by its file name, when the name is plain
+    enough to read once the link escaping is undone. -#}
+    {% set file_name = ((score_data.midi.base if score_data.midi else "") or download_html_url or "").rsplit("/", 1)[-1].replace("%20", " ") %}
+    {% set file_stem = file_name.rsplit(".", 1)[0] if "." in file_name else file_name %}
+    {% set shown_title = file_stem if basic_information.title == "Untitled work" and file_stem.strip() and "%" not in file_stem else basic_information.title %}
+    <title>{{ shown_title }} - Talking Scores</title>
     {% if not export_mode %}
     <meta name="robots" content="noindex">
     {% endif %}
@@ -40,7 +45,12 @@
             <span class="brand"><svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span></span>
             {% else %}
             <a class="brand" href="/"><svg class="brand-mark" viewBox="0 0 34 30" aria-hidden="true" focusable="false"><path class="mark-natural" d="M1 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M12 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-natural" d="M23 1h10v24.5q0 3.5-3.5 3.5h-3q-3.5 0-3.5-3.5z"/><path class="mark-felt" d="M2.5 22h7v3.5q0 2-2 2h-3q-2 0-2-2z"/><path class="mark-sharp" d="M8 1h6v15q0 2-2 2h-2q-2 0-2-2z"/><path class="mark-sharp" d="M19 1h6v15q0 2-2 2h-2q-2 0-2-2z"/></svg><span>Talking Scores</span><span class="visually-hidden">, home page</span></a>
-            {% if options_url %}<nav aria-label="Talking score"><a href="{{ options_url }}">Change the wording</a></nav>{% endif %}
+            <nav aria-label="Site">
+                <a href="/find-a-score">Find a score</a>
+                <a href="/midi-player">MIDI player</a>
+                <a href="/change-log">Change log</a>
+                {% if options_url %}<a href="{{ options_url }}">Change the wording</a>{% endif %}
+            </nav>
             {% endif %}
         </div>
     </div>
@@ -51,8 +61,8 @@
 
     <main id="main">
     <div class="title">
-        <h1>{{ basic_information.title }}</h1>
-        <ul class="meta"><li><b>{{ basic_information.composer }}</b></li>{% for item in meta_line %}<li>{{ item }}</li>{% endfor %}</ul>
+        <h1>{{ shown_title }}</h1>
+        <ul class="meta">{% if basic_information.composer and basic_information.composer != "Unknown composer" %}<li><b>{{ basic_information.composer }}</b></li>{% endif %}{% for item in meta_line %}<li>{{ item }}</li>{% endfor %}</ul>
     </div>
 
     {% if read_from_image %}

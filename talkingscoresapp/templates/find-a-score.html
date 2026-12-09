@@ -1,7 +1,7 @@
 {% extends "base_site.html" %}
 
 {% block title %}Find a score - Talking Scores{% endblock %}
-{% block meta-description %}Search over 2,000 free scores, from piano music and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
+{% block meta-description %}Search {{ library_size }} free scores, from piano music and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -33,7 +33,7 @@
 {% if query or collection %}
 <p id="search-status" tabindex="-1">
     {% if total %}
-        {% if query %}{{ total }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total }} score{{ total|pluralize }}.{% endif %}
+        {% if query %}{{ total_text }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total_text }} score{{ total|pluralize }}.{% endif %}
         {% if total > results|length %} Showing {{ first }} to {{ last }}.{% endif %}
     {% else %}
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.

@@ -217,7 +217,23 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse('index'))
 
         self.assertContains(response, 'Getting a MusicXML file')
-        self.assertContains(response, 'Find a score: over 2,000 free scores')
+        # The homepage and Find a score print the same count, grouped by thousands.
+        from talkingscoresapp import library
+        size = f"{library.size():,}"
+        self.assertContains(response, f'Find a score: {size} free scores')
+        self.assertContains(self.client.get(reverse('find-a-score')), f'{size} free scores')
+
+    def test_header_marks_the_page_the_reader_is_on(self):
+        content = self.client.get(reverse('change-log')).content.decode("utf-8")
+        self.assertIn('href="/change-log" aria-current="page"', content)
+        self.assertNotIn('href="/find-a-score" aria-current', content)
+        self.assertNotIn('aria-current', self.client.get(reverse('index')).content.decode("utf-8"))
+
+    def test_change_log_opens_on_the_newest_month_only(self):
+        content = self.client.get(reverse('change-log')).content.decode("utf-8")
+        latest = content[content.index('aria-label="Latest changes"'):content.index('class="changelog-years"')]
+        self.assertEqual(latest.count('class="entry"'), 1)
+        self.assertIn('October 2026', content[content.index('class="changelog-years"'):])
 
     def test_change_log_loads(self):
         response = self.client.get(reverse('change-log'))
@@ -1736,7 +1752,7 @@ class ReviewedEngineTests(TestCase):
         # The style choice is the page; the wording details are folded away after it.
         first_disclosure = content.index("<details")
         self.assertLess(content.index('name="style"'), first_disclosure)
-        self.assertIn("Create talking score", content)
+        self.assertIn("Make talking score", content)
 
         # Before the details the options form posts only the style and whether it
         # was customised; the text size controls belong to a form of their own.

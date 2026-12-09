@@ -834,6 +834,7 @@ def index(request):
         'example': homepage_example.example(),
         'reads_images': reading.reader_is_set_up(),
         'accepted_extensions': ",".join(accepted_upload_extensions()),
+        'library_size': grouped(library.size()),
     }
     return render(request, 'index.html', context)
 
@@ -893,6 +894,11 @@ def reading_status(request, id):
 
 
 SEARCH_PAGE_SIZE = 50
+
+
+def grouped(number):
+    """A count as the page prints it, with a comma between thousands: 2,141."""
+    return f"{number:,}"
 SEARCH_QUERY_MAX_LENGTH = 100
 
 
@@ -913,8 +919,9 @@ def find_a_score(request):
         page = max(1, int(request.GET.get('page', '1')))
     except ValueError:
         page = 1
-    context = {'shared_collection': library.SHARED_COLLECTION, 'query': query, 'collection': collection, 'collections': collections,
-               'library_size': library.size()}
+    context = {'shared_collection': library.SHARED_COLLECTION, 'query': query, 'collection': collection,
+               'collections': [(name, grouped(count)) for name, count in collections],
+               'library_size': grouped(library.size())}
     if matches is None:
         context.update(results=library.suggestions(), total=None)
     else:
@@ -922,8 +929,8 @@ def find_a_score(request):
         page = min(page, last_page)
         first = (page - 1) * SEARCH_PAGE_SIZE
         context.update(
-            results=matches[first:first + SEARCH_PAGE_SIZE], total=len(matches),
-            first=first + 1, last=min(first + SEARCH_PAGE_SIZE, len(matches)),
+            results=matches[first:first + SEARCH_PAGE_SIZE], total=len(matches), total_text=grouped(len(matches)),
+            first=grouped(first + 1), last=grouped(min(first + SEARCH_PAGE_SIZE, len(matches))),
             next_page=page + 1 if page < last_page else None,
             previous_page=page - 1 if page > 1 else None,
         )
@@ -1118,7 +1125,7 @@ def score_listing_status(request, name):
     })
 
 
-LISTING_RIGHTS_ERROR = "Tick the box to confirm you can share this score."
+LISTING_RIGHTS_ERROR = "Tick the box to confirm this score can be shared."
 
 
 def score_listing(request, name):

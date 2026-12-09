@@ -49,13 +49,14 @@
             <div class="field{% if upload_errors.filename %} invalid{% endif %}" id="file-field">
                 <label for="id_filename">{% if reads_images %}Score file{% else %}MusicXML file{% endif %}</label>
                 {% if reads_images %}
-                <p class="hint" id="file-rules">.musicxml, .xml, .mxl, .pdf, .png or .jpg, up to 10 MB for MusicXML and 20 MB for a PDF or photo</p>
+                <p class="hint" id="file-rules">MusicXML up to 10 MB, or a PDF or photo of printed music up to 20 MB</p>
                 {% else %}
                 <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10 MB</p>
                 {% endif %}
                 {% if upload_errors.filename %}<p class="field-status error" id="file-error"><span class="visually-hidden">Error: </span>{{ upload_errors.filename }}</p>{% endif %}
                 <div class="dropzone">
-                    <input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>
+                    <label class="file-key"><input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>Choose a file</label>
+                    <span class="file-name" id="file-name" aria-hidden="true"></span>
                     <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
                 </div>
                 <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
@@ -302,7 +303,7 @@
             {% for entry in examples %}{% if entry.id != example.entry_id %}
             <li><a href="{% url 'library-score' entry.id %}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z M14 3.5v4h4"></path><path d="M9.5 17.5v-6l4-1v6"></path><circle cx="8.5" cy="17.5" r="1"></circle><circle cx="12.5" cy="16.5" r="1"></circle></svg><span>{% if entry.composer %}{{ entry.composer.split|last }}, {% endif %}{{ entry.title }}</span></a></li>
             {% endif %}{% endfor %}
-            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: over 2,000 free scores</span></a></li>
+            <li><a class="strong" href="{% url 'find-a-score' %}"><svg class="icon go" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12h14M13 6.5l5.5 5.5-5.5 5.5"></path></svg><span>Find a score: {{ library_size }} free scores</span></a></li>
         </ul>
     </section>
 
@@ -344,6 +345,11 @@
         }
 
         var serverError = document.getElementById("file-error");
+        var fileName = document.getElementById("file-name");
+
+        function showName() {
+            fileName.textContent = input.files && input.files.length ? input.files[0].name : "";
+        }
 
         function markInvalid(isInvalid) {
             field.classList.toggle("invalid", isInvalid);
@@ -362,6 +368,8 @@
             status.textContent = text;
             status.hidden = false;
             status.classList.toggle("error", isError);
+            // A chosen file's name already shows beside the key, so only a screen reader hears it again.
+            status.classList.toggle("visually-hidden", !isError);
             markInvalid(isError);
         }
 
@@ -379,6 +387,7 @@
         });
 
         input.addEventListener("change", function () {
+            showName();
             status.hidden = true;
             if (serverError) {
                 serverError.hidden = true;
@@ -408,6 +417,7 @@
                 // leaves the field empty; the file is then chosen the usual way.
                 return;
             }
+            showName();
             showStatus(file.name + " chosen", false);
             submit.focus();
         });
@@ -426,6 +436,7 @@
         });
         // A page restored from the back button keeps its last state, so it is reset.
         window.addEventListener("pageshow", function () {
+            showName();
             submit.removeAttribute("aria-disabled");
             openStatus.textContent = "";
         });

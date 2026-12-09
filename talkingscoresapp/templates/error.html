@@ -6,10 +6,11 @@
 {% block content %}
 <div class="page-head">
     <h1>The talking score could not be created</h1>
-    <p class="lead">Talking Scores opened <b>{{ filename }}</b> but could not finish writing out the bars.</p>
+    <p class="lead">Talking Scores opened <b>{% with lower=filename|lower %}{% if lower|slice:"-9:" == ".musicxml" %}{{ filename|slice:":-9" }}{% elif lower|slice:"-4:" == ".xml" or lower|slice:"-4:" == ".mxl" %}{{ filename|slice:":-4" }}{% else %}{{ filename }}{% endif %}{% endwith %}</b> but could not finish writing out the bars.</p>
 </div>
 
 <div class="k-card next-card">
+    <p class="next-step">Export the score again as uncompressed MusicXML, then open the new file</p>
     <a class="btn primary" href="{% url 'index' %}">Open a different score</a>
     <p class="hint">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
 </div>
