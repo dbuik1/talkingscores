@@ -372,8 +372,59 @@ class AnalysePart:
                 return True
         return False
 
+    # What compare_indexes, compare_indexes_rhythm and compare_indexes_intervals
+    # each look at, so that two events match exactly when their keys are equal.
+    @staticmethod
+    def index_key(ai: AnalyseIndex, compare_type=0):
+        if compare_type == 1:
+            return (ai.event_type == 'r', ai.rhythm_chord_index[0], ai.rhythm_note_index[0], ai.rhythm_rest_index[0])
+        if compare_type == 2:
+            return (ai.event_type, ai.interval_index[0] if ai.event_type == 'n' else None)
+        if ai.event_type == 'n':
+            return ('n', ai.rhythm_note_index[0], ai.pitch_number_index[0])
+        if ai.event_type == 'c':
+            return ('c', ai.rhythm_chord_index[0], ai.chord_pitches_index[0])
+        if ai.event_type == 'r':
+            return ('r', ai.rhythm_rest_index[0])
+        return (ai.event_type,)
+
+    def _first_matches(self, entries, key, kind=0):
+        """{key: index of the first entry with that key}, kept up to date as entries are appended.
+
+        Comparing a new bar with every bar before it grows with the square of the
+        score's length, so each list is looked up by key instead.
+        """
+        caches = self.__dict__.setdefault("_match_caches", {})
+        cache = caches.get((id(entries), kind))
+        if cache is None or cache[0] is not entries:
+            cache = caches[(id(entries), kind)] = [entries, 0, {}]
+        first = cache[2]
+        if first is None:
+            return None
+        for i in range(cache[1], len(entries)):
+            entry_key = key(entries[i])
+            if entry_key is None:
+                # An entry the keys cannot stand for: every lookup in this list compares one by one.
+                first = cache[2] = None
+                break
+            first.setdefault(entry_key, i)
+        cache[1] = len(entries)
+        return first
+
+    def section_key(self, section: AnalyseSection, compare_type):
+        """None for a bar holding an event other than a note, chord or rest, which
+        compare_indexes_rhythm does not match both ways round."""
+        if any(ai.event_type not in ('n', 'c', 'r') for ai in section.analyse_indexes):
+            return None
+        return tuple(self.index_key(ai, compare_type) for ai in section.analyse_indexes)
+
     # compare_type - 0 = all, 1=rhythm, 2=intervals
     def find_section(self, section_to_find: AnalyseSection, sections_to_search, compare_type):
+        wanted = self.section_key(section_to_find, compare_type)
+        first = self._first_matches(sections_to_search, lambda s: self.section_key(s, compare_type),
+                                    kind=compare_type)
+        if wanted is not None and first is not None:
+            return first.get(wanted, -1)
         i = 0
         for s in sections_to_search:
             if self.compare_sections(s, section_to_find, compare_type):
@@ -382,12 +433,8 @@ class AnalysePart:
         return -1
 
     def find_analyse_index(self, ai):
-        ai_index = 0
-        for a in self.analyse_indexes_list:
-            if self.compare_indexes(ai, a):
-                return ai_index
-            ai_index += 1
-        return -1
+        first = self._first_matches(self.analyse_indexes_list, self.index_key)
+        return first.get(self.index_key(ai), -1)
 
     # find chord (based on midi pitches) in self.chord_pitches_list
     def find_chord(self, chord):
@@ -1190,12 +1237,21 @@ class AnalysePart:
         measure_accidentals = 0
         measure_gracenotes = 0
         measure_rests = 0
+        # A note's measureNumber is found by a search of the whole part, so each
+        # note's bar is listed once from the bars themselves.
+        bar_of = {}
+        for measure in self.part.getElementsByClass("Measure"):
+            for element in measure.recurse().notesAndRests:
+                bar_of.setdefault(id(element), measure.number)
         for n in self.part.flatten().notesAndRests:
+            bar_number = bar_of.get(id(n))
+            if bar_number is None:
+                bar_number = n.measureNumber
             # the start of a new measure
-            if (n.measureNumber > current_measure):
+            if (bar_number > current_measure):
                 # todo - if a measure doesn't have any notes or rests then it won't be added to measure_indexes etc and will cause errors later when looking for groups etc
-                self.measure_indexes[n.measureNumber] = event_index
-                current_measure = n.measureNumber
+                self.measure_indexes[bar_number] = event_index
+                current_measure = bar_number
                 if (len(measure_analyse_indexes.analyse_indexes) > 0):  # first time through will be empty
                     self.count_accidentals_in_measures[current_measure-1] = measure_accidentals
                     measure_accidentals = 0
