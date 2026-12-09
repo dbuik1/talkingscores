@@ -45,14 +45,14 @@ class FirstBarTests(SimpleTestCase):
 
     def test_key_signature_comes_from_the_first_bar_whatever_its_number(self):
         score = Music21TalkingScore(fixture("start5.musicxml"))
-        self.assertEqual(score.get_initial_key_signature(), "D major (2 sharps: F♯, C♯)")
+        self.assertEqual(score.get_initial_key_signature(), "D major (2 sharps: F sharp, C sharp)")
 
 
 class PrintedBarNumberTests(SimpleTestCase):
     def test_changes_along_the_way_name_the_printed_bar(self):
         # Printed 1, 2, 2, 3: the key change is in the fourth bar, printed 3.
         formatter = built(fixture("dup.musicxml"))
-        self.assertEqual(formatter.facts.changes, ["Key signature D major (2 sharps: F♯, C♯) from bar 3"])
+        self.assertEqual(formatter.facts.changes, ["Key signature D major (2 sharps: F sharp, C sharp) from bar 3"])
 
     def test_repeated_bars_name_the_printed_bars(self):
         repeats = part_fact(built(FLUTE), "Repeated bars")

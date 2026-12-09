@@ -167,7 +167,7 @@ test("a refused or lost download says what to do, and the range can be asked for
     controls.play.click();
     downloads[0].refuse();
     await settled();
-    assert.equal(controls.status.textContent, "The server would not send the audio for bars 1 to 2. Reload the page and try again.");
+    assert.equal(controls.status.textContent, "The audio for bars 1 to 2 did not load. Reload the page and try again.");
     controls.play.click();
     assert.equal(downloads.length, 2);
     downloads[1].lose();

@@ -80,13 +80,13 @@ test("a quick load is answered with one announcement", async () => {
 });
 
 test("a slow load says it is loading before it plays", async () => {
-    const { player, controls, announced } = setUp({ delay: 600 });
+    const { player, controls, announced } = setUp({ delay: 900 });
     player.groupChanged({ start: 1, end: 2 });
     controls.play.click();
     assert.match(controls.status.textContent, /^Loading bars 1 to 2/);
-    await pause(800);
-    assert.deepEqual(announced, ["Loading bars 1 to 2.", "Playing bars 1 to 2."]);
+    await pause(1100);
     player.stop();
+    assert.deepEqual(announced, ["Loading bars 1 to 2.", "Playing bars 1 to 2."]);
 });
 
 test("a stop during a load says nothing about loading", async () => {

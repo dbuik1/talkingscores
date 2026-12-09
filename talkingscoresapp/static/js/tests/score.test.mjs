@@ -106,7 +106,7 @@ test("a printed number shared by two bars runs a range from the first to the sec
 test("a last bar before the first names the first bar", () => {
     const page = setUp();
     assert.equal(chosen(page, 3, 2), null);
-    assert.equal(page.byId("range-error").textContent, "Enter a last bar no earlier than bar 3.");
+    assert.equal(page.byId("range-error").textContent, "Enter a last bar of 3 or later.");
     assert.equal(page.byId("range-end").getAttribute("aria-invalid"), "true");
     assert.equal(page.byId("range-start").getAttribute("aria-invalid"), null);
 });
@@ -131,7 +131,7 @@ test("Go to bar opens the first of two bars that print the same number", () => {
     page.byId("goto-bar").value = "5";
     page.byId("goto-go").click();
     assert.deepEqual(page.current(), { start: 5, end: 6 });
-    assert.equal(page.byId("position").textContent, "Bars 4 to 5 of 6");
+    assert.equal(page.byId("position").textContent, "Bars 4 to 5 of 5");
 });
 
 test("Go to bar with a number outside the score says which numbers there are", () => {
