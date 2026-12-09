@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Layout A2 phone</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+a{color:#333}a:hover{color:#000}
+</style>
+</helmet>
+<div style="width: 390px; box-sizing: border-box; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background:#ffffff; color:#1f1f1f; font-size:18px; line-height:1.5">
+  <header style="border-bottom:1px solid #dddddd; padding:0 20px">
+    <div style="max-width:100%; margin:0 auto; padding:12px 0; display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:0 24px">
+      <a href="#" style="font-size:21px; font-weight:600; text-decoration:none; color:#1f1f1f; min-height:44px; display:flex; align-items:center">Talking Scores</a>
+      <nav aria-label="Site" style="display:flex; flex-wrap:wrap; column-gap:20px; flex-basis:100%; font-size:16px"><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Find a score</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">MIDI player</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Change log</a></nav>
+    </div>
+  </header>
+  <main style="max-width:100%; margin:0 auto; padding:32px 20px 64px; box-sizing:border-box; display:flex; flex-direction:column; gap:40px">
+    <div style="display:flex; flex-direction:column; gap:12px">
+      <h1 style="font-size:32px; line-height:1.12; font-weight:600; margin:0">Read sheet music in words, bar by bar</h1>
+      <p style="margin:0; font-size:19px">For blind and partially sighted musicians. Open a MusicXML file to read each bar in words, then play any bar to hear it.</p>
+    </div>
+
+    <form style="display:flex; flex-direction:column; gap:16px; border:1px solid #dddddd; border-radius:6px; padding:20px">
+      <h2 style="margin:0; font-size:24px; font-weight:600">Open a score</h2>
+      <div style="display:flex; flex-direction:column; gap:8px">
+        <label for="f" style="font-weight:600">Score file</label>
+        <div style="border:2px dashed #8a8a8a; border-radius:6px; padding:16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px; background:#f4f4f4">
+          <button type="button" id="f" style="font:inherit; font-weight:600; min-height:48px; padding:0 20px; background:#ffffff; color:#1f1f1f; border:2px solid #1f1f1f; border-radius:6px">Choose file</button>
+          <span style="color:#5c5c5c">No file chosen</span>
+          
+        </div>
+        <p style="margin:0; font-size:15px; color:#5c5c5c">A MusicXML file (.musicxml, .xml or .mxl), up to 10 MB</p>
+      </div>
+      <details>
+        <summary style="min-height:44px; display:flex; align-items:center; gap:10px; cursor:pointer; font-weight:600"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>Or paste a link</summary>
+      </details>
+      <div style="display:flex; flex-direction:column; align-items:flex-start; gap:8px">
+        <p style="margin:0; color:#5c5c5c; font-size:15px">Next, you choose how it reads</p>
+        <button type="submit" style="font:inherit; font-weight:600; font-size:20px; min-height:56px; padding:0 40px; background:#1f1f1f; color:#ffffff; border:2px solid #1f1f1f; border-radius:6px; width:100%">Open score</button>
+      </div>
+    </form>
+
+    <section aria-labelledby="ex" style="display:flex; flex-direction:column; gap:16px">
+      <div>
+        <h2 id="ex" style="font-size:24px; font-weight:600; margin:0">Example: Mozart, Piano Sonata in C major, K. 545</h2>
+        <p style="margin:0; color:#5c5c5c; font-size:15px">Bars 1 to 2, Allegro. Mid is the octave from middle C up to the B above it. High is the octave above that.</p>
+      </div>
+      <div style="background:#f4f4f4; border-radius:6px; padding:16px; display:flex; flex-direction:column; gap:12px">
+        <h3 style="font-size:19px; font-weight:600; margin:0">Right hand</h3>
+        <div><h4 style="margin:0; font-size:18px; font-weight:600">Bar 1</h4><p style="margin:0">Beat 1 minim high C, Beat 3 crotchet E, Beat 4 G</p></div>
+        <div><h4 style="margin:0; font-size:18px; font-weight:600">Bar 2</h4><p style="margin:0">Beat 1 dotted crotchet mid B slur starts, Beat 2 semi-quaver high C, D slur ends, Beat 3 crotchet C, Beat 4 crotchet rest</p></div>
+        <h3 style="font-size:19px; font-weight:600; margin:8px 0 0">Left hand</h3>
+        <div><h4 style="margin:0; font-size:18px; font-weight:600">Bar 1</h4><p style="margin:0">Beat 1 quaver mid C, G, Beat 2 E, G, Beat 3 C, G, Beat 4 E, G</p></div>
+        <div><h4 style="margin:0; font-size:18px; font-weight:600">Bar 2</h4><p style="margin:0">Same rhythm as bar 1. Beat 1 quaver mid D, G, Beat 2 F, G, Beat 3 C, G, Beat 4 E, G</p></div>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px">
+        <button type="button" style="font:inherit; font-weight:600; min-height:48px; padding:0 20px; background:#ffffff; color:#1f1f1f; border:2px solid #1f1f1f; border-radius:6px; display:flex; align-items:center; gap:8px"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2" stroke-linejoin="round"><path d="M7 5l12 7-12 7z"></path></svg>Play bars 1 to 2</button>
+        <a href="#" style="min-height:44px; display:inline-flex; align-items:center">Open the whole score</a>
+      </div>
+    </section>
+
+    <section aria-labelledby="more" style="display:flex; flex-direction:column; gap:8px">
+      <h2 id="more" style="font-size:24px; font-weight:600; margin:0">More examples</h2>
+      <ul style="margin:0; padding:0; list-style:none; display:flex; flex-direction:column"><li style="display:flex; flex-wrap:wrap; align-items:center; column-gap:12px"><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Bach, Prelude in C major, BWV 846</a><span style="color:#5c5c5c; font-size:15px">a piano piece in two voices</span></li><li style="display:flex; flex-wrap:wrap; align-items:center; column-gap:12px"><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Bach chorale, BWV 269</a><span style="color:#5c5c5c; font-size:15px">four parts</span></li><li style="display:flex; flex-wrap:wrap; align-items:center; column-gap:12px"><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Stephen Foster, Jeanie with the Light Brown Hair</a><span style="color:#5c5c5c; font-size:15px">a song with chord symbols</span></li>
+        <li><a href="#" style="min-height:44px; display:inline-flex; align-items:center; font-weight:600">Find a score (over 2,000 free scores)</a></li>
+      </ul>
+    </section>
+
+    <div style="border-top:1px solid #dddddd">
+      <details style="border-bottom:1px solid #dddddd">
+        <summary style="min-height:56px; display:flex; align-items:center; gap:10px; cursor:pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><h2 style="margin:0; font-size:19px; font-weight:600">What a talking score includes</h2></summary>
+        <p style="margin:0; padding:0 0 16px 30px">Each bar's notes, rests, rhythms, dynamics and repeats, in the wording you choose. Download it as a web page, plain text or braille.</p>
+      </details>
+      <details style="border-bottom:1px solid #dddddd">
+        <summary style="min-height:56px; display:flex; align-items:center; gap:10px; cursor:pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><h2 style="margin:0; font-size:19px; font-weight:600">Where to find a MusicXML file</h2></summary>
+        <p style="margin:0; padding:0 0 16px 30px">MuseScore.com, CPDL, or File, Export, MusicXML in MuseScore, Sibelius or Dorico.</p>
+      </details>
+      <details style="border-bottom:1px solid #dddddd">
+        <summary style="min-height:56px; display:flex; align-items:center; gap:10px; cursor:pointer"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f1f1f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg><h2 style="margin:0; font-size:19px; font-weight:600">Limits</h2></summary>
+        <p style="margin:0; padding:0 0 16px 30px">Works best with scores for a few instruments. Lyrics and chord symbols are read when the file has them.</p>
+      </details>
+    </div>
+  </main>
+  <footer style="border-top:1px solid #dddddd; padding:0 20px">
+    <div style="max-width:100%; margin:0 auto; padding:16px 0 24px; display:flex; flex-wrap:wrap; column-gap:28px; font-size:15px">
+      <a href="#" style="min-height:44px; display:inline-flex; align-items:center">Based on Talking Scores by Ben Timms</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Contact</a><a href="#" style="min-height:44px; display:inline-flex; align-items:center">Privacy policy</a>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2550}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-09T12:20:00Z"
+ },
+ "title": "Talking Scores homepage \u2013 layouts",
+ "launch": {
+  "view": "canvas"
+ },
+ "pages": [],
+ "boards": {
+  "A-desktop.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1280,
+   "h": 1900,
+   "title": "A Open first, desktop"
+  },
+  "A-phone.dc.html": {
+   "x": 0,
+   "y": 2300,
+   "w": 390,
+   "h": 2700,
+   "title": "A Open first, phone"
+  },
+  "B-desktop.dc.html": {
+   "x": 1440,
+   "y": 0,
+   "w": 1280,
+   "h": 2100,
+   "title": "B Example first, desktop"
+  },
+  "B-phone.dc.html": {
+   "x": 1440,
+   "y": 2300,
+   "w": 390,
+   "h": 2800,
+   "title": "B Example first, phone"
+  },
+  "C-desktop.dc.html": {
+   "x": 2880,
+   "y": 0,
+   "w": 1280,
+   "h": 1500,
+   "title": "C Side by side, desktop"
+  },
+  "C-phone.dc.html": {
+   "x": 2880,
+   "y": 2300,
+   "w": 390,
+   "h": 2700,
+   "title": "C Side by side, phone"
+  },
+  "D-desktop.dc.html": {
+   "x": 4320,
+   "y": 0,
+   "w": 1280,
+   "h": 1800,
+   "title": "D Example switcher, desktop"
+  },
+  "D-phone.dc.html": {
+   "x": 4320,
+   "y": 2300,
+   "w": 390,
+   "h": 2560,
+   "title": "D Example switcher, phone"
+  },
+  "E-desktop.dc.html": {
+   "x": 5760,
+   "y": 0,
+   "w": 1280,
+   "h": 2100,
+   "title": "E Three steps, desktop"
+  },
+  "E-phone.dc.html": {
+   "x": 5760,
+   "y": 2300,
+   "w": 390,
+   "h": 2450,
+   "title": "E Three steps, phone"
+  },
+  "F-desktop.dc.html": {
+   "x": 7200,
+   "y": 0,
+   "w": 1280,
+   "h": 1700,
+   "title": "F Two doors, desktop"
+  },
+  "F-phone.dc.html": {
+   "x": 7200,
+   "y": 2300,
+   "w": 390,
+   "h": 2450,
+   "title": "F Two doors, phone"
+  },
+  "A2-desktop.dc.html": {
+   "x": 0,
+   "y": 5500,
+   "w": 1280,
+   "h": 2150,
+   "title": "A2 Open first, council fixes, desktop"
+  },
+  "A2-phone.dc.html": {
+   "x": 1440,
+   "y": 5500,
+   "w": 390,
+   "h": 2550,
+   "title": "A2 Open first, council fixes, phone"
+  }
+ },
+ "order": [
+  "A-desktop.dc.html",
+  "A-phone.dc.html",
+  "B-desktop.dc.html",
+  "B-phone.dc.html",
+  "C-desktop.dc.html",
+  "C-phone.dc.html",
+  "D-desktop.dc.html",
+  "D-phone.dc.html",
+  "E-desktop.dc.html",
+  "E-phone.dc.html",
+  "F-desktop.dc.html",
+  "F-phone.dc.html",
+  "A2-desktop.dc.html",
+  "A2-phone.dc.html"
+ ],
+ "notes": {
+  "t": {
+   "x": 0,
+   "y": -320,
+   "text": "Round 1: six homepage layouts, same words, neutral paint",
+   "kind": "title1",
+   "maxW": 8500
+  },
+  "t2": {
+   "x": 0,
+   "y": 5180,
+   "text": "A2: the council's pick, with its fixes",
+   "kind": "title1",
+   "maxW": 3000
+  }
+ },
+ "designSystems": []
+}
