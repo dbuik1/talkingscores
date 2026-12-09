@@ -4,9 +4,14 @@
    The page is set like a printed part. Rules are barlines: a 1px ink rule under
    the header, a 2px ink start barline before each bar, a thin and a thick line to
    end a group and to close the page. Keys are square, with a 2px ink border and a
-   6px right edge like a final barline; the one primary key of a view is slate,
-   its thick edge standing 3px clear of the fill. Atkinson Hyperlegible Next sets
-   every word, upright: emphasis is weight, never slant.
+   6px right edge like a final barline; the one primary key of a view is slate.
+   Atkinson Hyperlegible Next sets every word, upright: emphasis is weight,
+   never slant.
+
+   Form chrome has two border weights. Things the reader types into, picks from
+   or ticks (text fields, menus, checkboxes, radios, keys) take a 2px ink border;
+   boxes that hold choices or a control (cards, the text size keys, the file
+   drop box, the search panel) take a 1px rule.
 
    Spacing steps 0.25, 0.5, 1, 1.5 and 2rem. Type and spacing are in rem, so the
    browser's text size and zoom scale the whole page; at 320px wide (400% zoom)
@@ -45,7 +50,7 @@
     --accent: #2f4a6b;
     --accent-ink: #ffffff;
     --accent-hover: #233a56;
-    /* The thick edge and border of the primary key, darker than its fill. */
+    /* The thick edge of the primary key, darker than its fill. */
     --accent-edge: #142235;
     /* The primary key. Dark themes fill it with a deep slate under light words,
        so links and the focus ring keep the light slate --accent. */
@@ -53,6 +58,9 @@
     --primary-ink: var(--accent-ink);
     --primary-hover: var(--accent-hover);
     --primary-edge: var(--accent-edge);
+    /* The primary key's thin sides, at rest and under the pointer. */
+    --primary-border: var(--primary-edge);
+    --primary-border-hover: var(--primary-edge);
     /* The tint of a sounding group and of a chosen key. */
     --sounding: #e3e8ef;
     --key-hover: #ece8df;
@@ -119,6 +127,8 @@ html[data-theme="dark"] {
     --primary-ink: #eee8dc;
     --primary-hover: #46668a;
     --primary-edge: #eee8dc;
+    --primary-border: #3b5878;
+    --primary-border-hover: #46668a;
     --sounding: #2c3440;
     --key-hover: #2a2622;
     --panel: #26231f;
@@ -144,6 +154,8 @@ html[data-theme="dark"] {
         --primary-ink: #eee8dc;
         --primary-hover: #46668a;
         --primary-edge: #eee8dc;
+    --primary-border: #3b5878;
+    --primary-border-hover: #46668a;
         --sounding: #2c3440;
         --key-hover: #2a2622;
         --panel: #26231f;
@@ -170,6 +182,8 @@ html[data-theme="contrast"] {
     --primary-ink: var(--accent-ink);
     --primary-hover: var(--accent-hover);
     --primary-edge: var(--accent-edge);
+    --primary-border: var(--primary-edge);
+    --primary-border-hover: var(--primary-edge);
     --sounding: #3d3d00;
     --key-hover: #1a1a1a;
     --panel: #1a1a1a;
@@ -409,17 +423,21 @@ a.btn { display: inline-flex; align-items: center; line-height: 1.2; padding-top
 .btn svg { width: 1.1em; height: 1.1em; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; flex: none; }
 
 /* The primary key: the one per view. Built like every key, a 2px border and a
-   6px right edge. In light the edge is a slate darker than the fill; in dark it
-   is the off-white ink, so the key's outline stays visible on the dark paper.
+   6px right edge. In light the border and edge are a slate darker than the fill;
+   in dark the border is the fill's own colour and only the thick right edge is
+   the off-white ink, so the key reads as one slate block ended by a barline.
    As wide as its words, never under 10em, and never wider than the column. */
 .btn.primary, .btn.listen {
-    border-color: var(--primary-edge);
+    border-color: var(--primary-border);
+    border-right-color: var(--primary-edge);
     background: var(--primary);
     color: var(--primary-ink);
 }
-.btn.primary:hover, .btn.listen:hover { background: var(--primary-hover); color: var(--primary-ink); }
+.btn.primary:hover, .btn.listen:hover { background: var(--primary-hover); border-color: var(--primary-border-hover); border-right-color: var(--primary-edge); color: var(--primary-ink); }
 .btn.primary:active, .btn.listen:active, .btn.listen.sounding {
     background: var(--primary-hover);
+    border-color: var(--primary-border-hover);
+    border-right-color: var(--primary-edge);
     box-shadow: inset 0 4px 0 var(--primary-edge);
 }
 .btn.primary { min-height: 3.25rem; width: auto; min-width: min(10em, 100%); padding-left: var(--space-4); padding-right: var(--space-4); }
@@ -448,8 +466,9 @@ a.btn { display: inline-flex; align-items: center; line-height: 1.2; padding-top
 
 /* A list's heading, or its intro line, at the start of one row and its Open all
    control at the end, on the same baseline. The heading wraps; the control
-   never does and never takes a row of its own. With no heading the row keeps
-   the control's height and sits in the flow 0.5rem above the list's top rule.
+   never does and never takes a row of its own. The control's words sit at the foot of
+   its 44px target and the row sits 0.25rem above the list's top rule, so the
+   words read as the list's own. With no heading the row keeps the control's height.
    Markup, directly before the list it opens:
    <div class="list-head"><h2>…</h2><button class="text-btn" type="button" data-expand-all="#…" hidden>Open all</button></div> */
 .list-head {
@@ -464,9 +483,11 @@ a.btn { display: inline-flex; align-items: center; line-height: 1.2; padding-top
 }
 .list-head > :not(button) { flex: 0 1 auto; min-width: 0; }
 .list-head > button { flex: none; margin-left: auto; padding-right: 0; white-space: nowrap; }
+/* Every parent of a list-head spaces its children 0.5rem apart; the row closes that to 0.25rem. */
+.list-head { margin-bottom: calc(var(--space-1) - var(--space-2)); }
 .list-head:has(> button[hidden]:only-child) { display: none; }
-/* In a column spaced by the page's block gap the row still sits 0.5rem above its list. */
-main > .list-head { margin-bottom: calc(var(--space-2) - var(--head-space)); }
+/* In a column spaced by the page's block gap the row still sits 0.25rem above its list. */
+main > .list-head { margin-bottom: calc(var(--space-1) - var(--head-space)); }
 /* An intro line moved beside its list's control stays 0.5rem under the page heading. */
 main > .page-head + .list-block { margin-top: calc(var(--space-2) - var(--head-space)); }
 .list-block { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
@@ -490,6 +511,8 @@ main > .page-head + .list-block { margin-top: calc(var(--space-2) - var(--head-s
     cursor: pointer;
 }
 .text-btn:hover, .list-head > button:hover { text-decoration-thickness: 3px; }
+/* In a list's head row the words sit at the foot of the target, next to the list's rule. */
+.list-head > button { align-items: flex-end; padding-bottom: 2px; }
 .expand-all-row { display: flex; margin: 0; }
 .expand-all-row .btn { min-height: 2.75rem; font-size: 1.125rem; }
 
@@ -812,7 +835,9 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 /* The whole link stays visible where there is room, and wraps under its button on a phone. */
 .share .input { flex: 1 1 18rem; min-width: 0; }
 .noscript { border: 1px solid var(--rule); padding: var(--space-3); font-size: 1.125rem; background: var(--card); }
-.bullets { list-style: disc; padding-left: 1.5rem; display: flex; flex-direction: column; gap: var(--space-1); }
+/* Every bulleted list of prose: the bullets hang in a 1.25rem indent inside
+   the text column, so they line up under the heading's first letter. */
+.bullets { list-style: disc outside; padding-left: 1.25rem; display: flex; flex-direction: column; gap: var(--space-1); }
 .bullets li::marker { color: var(--muted); }
 .bullets .bullets { list-style: circle; margin-top: var(--space-1); }
 .icon { width: 1.25rem; height: 1.25rem; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
@@ -894,11 +919,12 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 .card label { cursor: pointer; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .card .name { font-weight: 700; font-size: 1.375rem; line-height: 1.25; }
 .card .who { color: var(--muted); font-size: 1.125rem; display: block; }
+/* The sample is set apart by space alone: 0.5rem under the name, or its own
+   column on a wide window. */
 .card .sample {
     grid-column: 2;
     margin-top: var(--space-2);
-    padding: var(--space-1) 0 var(--space-1) var(--space-3);
-    border-left: 1px solid var(--hairline);
+    padding: 0;
     font-size: 1.25rem;
     min-width: 0;
 }
@@ -915,6 +941,8 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: var(--head-
 .score-line a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 
 .form.options { gap: var(--space-5); }
+/* Menus on Options set their choice at the body size, up to 22em wide. */
+.form.options select, .form.options select.input { font-size: 1.375rem; max-width: min(22em, 100%); }
 .option-section { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .section-title { font-size: 1.75rem; line-height: 1.2; font-weight: 700; padding: 0; }
 /* A legend sits outside its fieldset's flex gap, so it carries the gap itself. */
@@ -965,41 +993,39 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 /* It closes the list of sections above it, on that list's last rule. */
 .form.options > details.appearance { margin-top: calc(-1 * var(--space-5)); }
 
-/* The submit row: what the key does next above the primary key, then the
-   remember box. Held at the foot of the window, on opaque paper under a rule,
-   only where the window has room to spare; at 400% zoom it stays in the page. */
+/* The submit row: the remember box, then what the key does next, then the
+   primary key. Held at the foot of the window, on opaque paper under a 2px ink
+   rule, only where the window has room to spare; at 400% zoom it stays in the
+   page, and on a narrow window the hint sits above the key. */
 .options-submit {
     flex-direction: row;
     flex-wrap: wrap;
     align-items: flex-end;
     gap: var(--space-2) var(--space-5);
     padding: var(--space-3) 0;
-    border-top: 1px solid var(--ink);
+    border-top: var(--barline) solid var(--ink);
     background: var(--paper);
 }
 .options-submit .check { min-height: 2.75rem; }
-.submit-key { order: -1; display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.submit-key { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
 .submit-key .hint { order: -1; margin: 0; }
 @media (min-width: 641px) and (min-height: 600px) {
-    html:has(.options-submit) { scroll-padding-bottom: calc(var(--submit-bar, 8rem) + var(--space-3) + env(safe-area-inset-bottom)); }
+    html:has(.options-submit) { scroll-padding-bottom: calc(var(--submit-bar, 5rem) + var(--space-3) + env(safe-area-inset-bottom)); }
+    /* One row on one centre line: the box at the start, the hint and the key at
+       the end. A window too narrow for the row wraps the key and hint under the box. */
     .options-submit {
         position: sticky;
         bottom: 0;
         z-index: 2;
-        flex-wrap: nowrap;
-        padding: var(--space-2) 0 calc(var(--space-3) + env(safe-area-inset-bottom));
-        /* Paper runs 0.5rem above the rule as well, so the row passing under
+        align-items: center;
+        gap: var(--space-2) var(--space-4);
+        padding: var(--space-2) 0 calc(var(--space-2) + env(safe-area-inset-bottom));
+        /* Paper runs 0.75rem above the rule as well, so the row passing under
            the bar is cut off clear of the rule instead of touching it. */
         box-shadow: 0 0 0 100vmax var(--paper);
-        clip-path: inset(calc(-1 * var(--space-2)) -100vmax 0);
+        clip-path: inset(-0.75rem -100vmax 0);
     }
-    /* The hint on its own line; the key and the remember box beside it, 1.5rem
-       apart on one centre line. */
-    .options-submit { display: grid; grid-template-columns: max-content minmax(0, max-content); justify-content: start; align-items: center; gap: var(--space-1) var(--space-4); }
-    .submit-key { display: contents; }
-    .submit-key .hint { grid-row: 1; grid-column: 1 / -1; }
-    .submit-key .btn { grid-row: 2; grid-column: 1; }
-    .options-submit .check { grid-row: 2; grid-column: 2; }
+    .submit-key { flex-direction: row; align-items: center; gap: var(--space-2) var(--space-4); margin-left: auto; }
 }
 @media (max-width: 640px) {
     .options-submit { flex-direction: column; align-items: stretch; }
@@ -1022,9 +1048,9 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 
 .collections { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); }
 .collections-title { font-size: 1.375rem; line-height: 1.3; font-weight: 700; }
-/* Plain links in a row that wraps, 0.5rem apart down and 1rem across; the
+/* Plain links in a row that wraps, 0.25rem apart down and 1rem across; the
    padding takes each target to 44px tall. The one shown is bold, its underline 4px. */
-.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); }
+.collections ul { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); }
 .collections a, .collections [aria-current] {
     min-height: 2.75rem;
     padding: var(--space-1) 0;
@@ -1032,10 +1058,20 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     align-items: center;
     font-size: 1.25rem;
 }
+/* From 641px the six collections fit one row of the column. */
+@media (min-width: 641px) {
+    .collections a, .collections [aria-current] { font-size: 1.125rem; }
+}
 .collections [aria-current] { font-weight: 700; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 4px; text-underline-offset: 0.25em; }
 
 .results { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
-.results-head { display: flex; flex-direction: column; gap: var(--space-2); }
+/* The count, the line under it and the Next key read as one block: the line
+   0.25rem under the count, and the key at the end of the row on the line's baseline. */
+.results-head { display: flex; flex-wrap: wrap; align-items: flex-end; align-items: last baseline; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.results-title { display: flex; flex-direction: column; gap: var(--space-1); flex: 1 1 22rem; min-width: 0; }
+.results-title .pager-count { flex: none; }
+.results-head > .pager { flex: none; }
+.results-head > .pager .pager-next { margin-left: 0; }
 .results > p#search-status, .results-head #search-status { font-size: 1.375rem; font-weight: 700; }
 /* Focus is moved here so the count is read first; it is not a control, so it takes no ring. */
 #search-status:focus { outline: none; }
@@ -1088,7 +1124,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .pager .pager-next { margin-left: auto; }
 .results > .pager { margin-top: var(--space-2); }
 @media (max-width: 640px) {
-    .pager .btn { flex: 1 1 100%; }
+    .pager .btn, .results-head > .pager { flex: 1 1 100%; }
 }
 
 /* Change log: one ruled list of disclosure rows; the newest month is the first
@@ -1114,7 +1150,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .entry > h2, .entry > h3 { position: sticky; top: var(--space-3); align-self: start; }
 }
 .entry .bullets { max-width: 68ch; gap: var(--space-2); }
-.changelog-list .bullets { padding-inline-start: 1.1em; }
 .handles-body, .month-body { display: flex; flex-direction: column; gap: var(--space-2); padding: 0 var(--space-1) var(--space-3) 2rem; max-width: calc(68ch + 2rem); }
 .month-body .bullets { gap: var(--space-2); }
 
@@ -1165,10 +1200,19 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .example-parts { display: flex; flex-direction: column; gap: var(--space-4); }
 .example-part { display: flex; flex-direction: column; gap: var(--space-2); }
 .example-part > h3 { font-size: 1.25rem; }
-/* A part's bars sit side by side in one row where each gets 18rem, and stack
-   below that. The bars of a row stretch to the tallest, so every barline in the
-   row runs its full height. */
+/* A part's bars sit side by side in one row on a wide window, and stack on a
+   narrow one. Side by side, the bars stretch to the tallest, so every barline
+   runs the row's full height and the last bar carries the double barline. */
 .example-bars { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr)); align-items: stretch; gap: var(--space-2) 0; }
+/* Stacked, the double barline belongs to the part: it runs down the right of
+   the whole stack, and every bar keeps the same right inset so the words end on
+   one vertical. */
+@media (max-width: 640px) {
+    .example-bars { grid-template-columns: minmax(0, 1fr); position: relative; border-right: var(--barline) solid var(--ink); }
+    .example-bars::after { content: ""; position: absolute; top: 0; bottom: 0; right: 3px; border-right: var(--barline) solid var(--ink); }
+    .example-bars > .bar-frame, .example-bars > .bar-frame.double-end { border-right: 0; padding-right: calc(var(--space-3) + 5px); }
+    .example-bars > .bar-frame.double-end::after { content: none; }
+}
 .example-bar h4 { display: flex; flex-wrap: wrap; gap: 0 0.3em; font-size: 1.25rem; }
 .bar-word, .bar-number { font-weight: 700; color: var(--ink); }
 .bar-words { margin-top: var(--space-1); }
@@ -1212,7 +1256,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .site-foot { margin-top: var(--space-4); }
     .site-foot-inner, .footer { font-size: 1rem; column-gap: var(--space-3); }
     .site-foot a, .site-foot span, .footer a, .footer span { min-height: 2rem; }
-    .bullets { padding-left: 1em; }
     .lead { font-size: 1.375rem; }
     .home { gap: var(--space-4); }
     .open-body details > .field { padding-left: 0; }
@@ -1233,11 +1276,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .drop-hint { display: none; }
 }
 
-/* At 400px and under the sample runs the card's full width under a hairline. */
-@media (max-width: 25rem) {
-    .card .sample { padding: var(--space-2) 0 0; border-left: 0; border-top: 1px solid var(--hairline); }
-}
-
 /* Under 480px a lead fills each line instead of evening them out, and a list's
    heading or intro takes the whole line with Open all on its own row under it,
    flush with the right end of the list's rule. */
@@ -1245,6 +1283,20 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .lead { text-wrap: wrap; max-width: none; }
     .list-head { flex-wrap: wrap; row-gap: 0; }
     .list-head > :not(button) { flex-basis: 100%; }
+}
+
+/* A short window, down to 256px tall at 400% zoom: the heading and lead close
+   up, so the page's first control is in the first screen. */
+@media (max-height: 420px) {
+    :root { --head-space: var(--space-3); }
+    body:not(.reader) main { padding-top: var(--space-2); }
+    h1 { font-size: 1.625rem; line-height: 1.15; letter-spacing: -0.01em; }
+    .home-intro { gap: var(--space-1); }
+    .lead { font-size: 1.125rem; line-height: 1.4; }
+    .home { gap: var(--space-2); }
+    .dropzone { padding: var(--space-2); }
+    .search-card { padding: var(--space-2) var(--space-3); }
+    .form.options { gap: var(--space-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {

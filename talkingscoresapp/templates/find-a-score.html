@@ -32,6 +32,7 @@
 <div class="results">
 {% if query or collection %}
 <div class="results-head">
+<div class="results-title">
 <p id="search-status" tabindex="-1">
     {% if total %}
         {% if query %}{{ total_text }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total_text }} score{{ total|pluralize }}.{% endif %}
@@ -39,7 +40,9 @@
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
     {% endif %}
 </p>
-{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" order=True %}{% elif results and total %}<p class="pager-count">Sorted by composer's last name, then title</p>{% endif %}
+{% if results and total > results|length %}<p class="pager-count">Scores {{ first }} to {{ last }} of {{ total_text }}. Sorted by composer's last name, then title</p>{% elif results and total %}<p class="pager-count">Sorted by composer's last name, then title</p>{% endif %}
+</div>
+{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" keys_only=True %}{% endif %}
 </div>
 <script>
     // The count is read first; the page stays at its top, so the search label shows.

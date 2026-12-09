@@ -267,6 +267,7 @@
         <section class="group" id="group-{{ segment.start_bar }}">
             <h2>{{ segment.label }}</h2>
             <div class="body" id="group-{{ segment.start_bar }}-body">
+            <div class="bars">
             {% for bar in segment.bars %}
                 {#- Changes every part shares, such as the opening tempo, are written
                 once beside the bar number instead of under each part. -#}
@@ -305,6 +306,7 @@
                     </div>
                 </div>
             {% endfor %}
+            </div>
             </div>
         </section>
         {% endfor %}

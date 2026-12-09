@@ -221,7 +221,12 @@
                 var body = document.createElement("div");
                 body.className = "body";
                 body.id = section.id + "-body";
-                members.forEach(function (bar) { body.appendChild(bar); });
+                // The bars share one wrapper, which draws the closing barline
+                // down the full height of the group.
+                var barRun = document.createElement("div");
+                barRun.className = "bars";
+                members.forEach(function (bar) { barRun.appendChild(bar); });
+                body.appendChild(barRun);
                 // Find in page opens a closed group at the match and makes it the
                 // current one; a browser without hidden="until-found" hides it fully.
                 body.addEventListener("beforematch", function () { show(index, false); });
