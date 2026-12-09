@@ -4,9 +4,9 @@
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
-    <p class="meta"><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %} · <a href="{% url 'index' %}">Open a different score</a></p>
-    <h1 style="margin-top: 8px;">Options</h1>
+<div class="page-head">
+    <h1>Options</h1>
+    <p class="score-line"><span><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</span><a href="{% url 'index' %}">Open a different score</a></p>
     {% if current %}<p class="hint">These are the options this talking score was made with</p>{% endif %}
 </div>
 
@@ -50,21 +50,23 @@
         </div>
     </fieldset>
 
-    <section class="option-section" aria-labelledby="text-title">
-        <h2 class="section-title" id="text-title">Text size and colours</h2>
-        <p class="hint">Applies to every score on this device, and to this page as you choose</p>
-        <fieldset class="field">
-            <legend>Text size</legend>
-            <div class="row size-choices">
-                <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
-                <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
-                <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
-                <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
-            </div>
-        </fieldset>
-        <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
-        <label class="goto stacked"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
-    </section>
+    <details class="section appearance">
+        <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Text size and colours</span><span class="current" id="appearance-current"></span></summary>
+        <div class="section-body">
+            <p class="hint">Applies to every score on this device, and to this page as you choose</p>
+            <fieldset class="field">
+                <legend>Text size</legend>
+                <div class="row size-choices">
+                    <label class="check"><input type="radio" name="size" value="standard" form="appearance" checked>Standard</label>
+                    <label class="check"><input type="radio" name="size" value="large" form="appearance">Large</label>
+                    <label class="check"><input type="radio" name="size" value="xlarge" form="appearance">Extra large</label>
+                    <label class="check"><input type="radio" name="size" value="browser" form="appearance">My browser’s size</label>
+                </div>
+            </fieldset>
+            <label class="check" id="interface-row"><input type="checkbox" id="setting-interface" form="appearance" checked>Make buttons and menus larger too</label>
+            <label class="goto stacked"><span>Colours</span><select class="input" id="setting-theme" form="appearance"><option value="system">Match my system</option><option value="light">Light</option><option value="dark">Dark</option><option value="contrast">High contrast</option></select></label>
+        </div>
+    </details>
 
     <section class="option-section" aria-labelledby="details-title">
         <h2 class="section-title" id="details-title">Change the details</h2>
@@ -315,7 +317,7 @@
         </div>
     </section>
 
-    <div class="actions">
+    <div class="actions options-submit">
         <label class="check"><input type="checkbox" id="remember-setup" checked>Remember these options on this device</label>
         <button class="btn primary" type="submit">Create talking score</button>
     </div>
@@ -448,7 +450,7 @@
                 var text = option ? option.textContent.replace(/\s*\(.*\)$/, "") : "";
                 return key === "bars_at_a_time" ? text + (text === "1" ? " bar" : " bars") : text;
             }).filter(Boolean);
-            target.textContent = parts.join(" · ");
+            target.textContent = parts.join(", ");
         });
     }
 
@@ -568,6 +570,7 @@
     var interfaceRow = document.getElementById("interface-row");
     var theme = document.getElementById("setting-theme");
     var sizes = document.querySelectorAll('input[name="size"][form="appearance"]');
+    var appearanceCurrent = document.getElementById("appearance-current");
 
     function applyReader() {
         var size = reader.size;
@@ -588,6 +591,9 @@
             root.removeAttribute("data-theme");
         }
         interfaceRow.hidden = !(size === "large" || size === "xlarge");
+        var picked = document.querySelector('input[name="size"][form="appearance"]:checked');
+        var sizeName = picked ? picked.parentNode.textContent.trim() : "Standard";
+        appearanceCurrent.textContent = sizeName + ", " + theme.options[theme.selectedIndex].textContent;
     }
 
     function saveReader() {

@@ -4,19 +4,20 @@
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head">
     <p class="meta"><b>{{ filename }}</b></p>
-    <h1 style="margin-top: 8px;">Preparing your talking score</h1>
+    <h1>Preparing your talking score</h1>
 </div>
 
-<p id="processing-status" role="status">Opening the file</p>
-
-<div id="processing-next" tabindex="-1" hidden>
-    <p id="processing-next-message"></p>
-    <p><a id="processing-next-link" class="btn" href="{% url 'index' %}">Open a different score</a></p>
+<div class="k-card wait-card">
+    <div class="ticks" aria-hidden="true"><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span><span class="tick"><span class="tick-line"><span class="tick-fill"></span></span></span></div>
+    <p id="processing-status" class="wait-status" role="status">Opening the file</p>
+    <div id="processing-next" class="wait-next" tabindex="-1" hidden>
+        <p id="processing-next-message"></p>
+        <p><a id="processing-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
+    </div>
+    <p class="hint" id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
 </div>
-
-<p id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
 
 <noscript>
     <p class="noscript">JavaScript is turned off, so this page cannot update by itself. Reload the page every minute or so until the talking score opens.</p>

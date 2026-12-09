@@ -4,14 +4,13 @@
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
-<div>
+<div class="page-head">
     <h1>The talking score could not be created</h1>
     <p class="lead">Talking Scores opened <b>{{ filename }}</b> but could not finish writing out the bars.</p>
 </div>
 
-<div class="actions">
+<div class="k-card next-card">
     <a class="btn primary" href="{% url 'index' %}">Open a different score</a>
+    <p class="hint">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
 </div>
-
-<p class="small muted">To report this problem, send the file through the <a href="{% url 'contact-us' %}">contact page</a>.</p>
 {% endblock content %}

@@ -660,52 +660,12 @@ body:not(.reader) main { display: flex; flex-direction: column; gap: 32px; paddi
 
 input[type="url"].input, input[type="search"].input { width: 100%; max-width: 520px; }
 
-/* Reading styles, each shown with the same bar written its way. */
-.cards { display: flex; flex-direction: column; gap: 12px; }
-.card {
-    display: grid;
-    grid-template-columns: 32px minmax(0, 1fr);
-    gap: 6px 16px;
-    border: 2px solid var(--edge);
-    border-radius: 6px;
-    padding: 16px 20px;
-    background: var(--paper);
-}
-.card:has(input:checked) { border-color: var(--edge); background: var(--panel); }
-.card input { width: 28px; height: 28px; margin: 4px 0 0; accent-color: var(--accent); }
-/* The sample sits outside the label, so the name and the line describing the
-   style are the whole click target and the whole spoken name of the choice. */
-.card label { cursor: pointer; }
-.card .name { font-weight: 700; font-size: 1.375rem; }
-.card .who { color: var(--muted); font-size: 1.0625rem; display: block; }
-.card .sample {
-    grid-column: 2;
-    font-size: 1.3125rem;
-    padding: 8px 12px;
-    border-left: 1px solid var(--edge);
-}
-.card .sample.mono { font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace; font-size: 1.125rem; }
-
 /* Same cap as .goto: the settings rows hold the longest option strings on the
    site and are the first thing to overflow at 400% magnification. */
 .setting { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
 .setting select.input { max-width: 100%; }
 
-/* The options page: three sections, the last a set of closed disclosures that
-   each name their current choices on the closed line. */
-.form.options { gap: 48px; }
-.option-section { display: flex; flex-direction: column; gap: 14px; }
-.section-title { font-size: 1.75rem; font-weight: 700; padding: 0; margin-bottom: 4px; }
 .hint { color: var(--muted); font-size: 1.125rem; }
-.card.own { border-style: dashed; }
-.sections { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); }
-.section > summary { min-height: 56px; font-weight: 400; font-size: 1.1875rem; flex-wrap: wrap; column-gap: 12px; row-gap: 0; padding: 4px 0; }
-.section > summary .label { font-weight: 700; }
-.section > summary .current { margin-left: auto; color: var(--muted); font-size: 1.0625rem; }
-.section-body { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 4px 0 24px 2rem; }
-.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 4px 24px; width: 100%; }
-.checks .check { min-height: 44px; }
-.colour-detail { display: flex; flex-direction: column; gap: 16px; }
 
 
 .noscript { border: 1px solid var(--rule); padding: 12px 16px; font-size: 1.125rem; background: var(--panel); }
@@ -714,86 +674,249 @@ input[type="url"].input, input[type="search"].input { width: 100%; max-width: 52
     body:not(.reader) main { gap: 20px; }
     .lead { font-size: 1.25rem; }
     .form > .btn.primary { align-self: stretch; }
-    .card { grid-template-columns: 28px minmax(0, 1fr); padding: 14px 16px; }
-    .section-body { padding-left: 0; }
-    .section > summary .current { margin-left: calc(1em + 12px); flex-basis: 100%; }
 }
 
 .bullets { list-style: disc; padding-left: 24px; display: flex; flex-direction: column; gap: 6px; }
 
-/* The change log is a long list of dated entries, so the date carries the
-   grouping and a rule separates one entry from the next. */
-.changelog { display: flex; flex-direction: column; gap: 24px; }
-.entry { display: flex; flex-direction: column; gap: 8px; padding-bottom: 24px; border-bottom: 1px solid var(--rule); }
-.entry:last-child { border-bottom: 0; padding-bottom: 0; }
-.entry h2 { font-size: 1.25rem; color: var(--muted); }
-
 input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid var(--edge); border-radius: 0; background: var(--card); }
 
-/* Options, Find a score and Change log: layout for the settings form, the result rows and the dated entries. */
+/* Options, Find a score and Change log. Each page has one felt key; every other
+   control is a line, a white key or a disclosure. Spacing steps by the 24px
+   white key, and dates and headings sit in the 168px octave rail. */
 
-/* The chosen style card keeps the same outer size: the thicker border takes its extra pixel from the padding. */
-.card:has(input:checked) { border-width: 3px; border-color: var(--edge); background: var(--panel2); padding: 15px 19px; }
+/* A key that holds a choice. Chosen, it stays down: 3px lower, the lip shrinks,
+   the felt edge doubles and an ink ring closes round it, and the drawn radio
+   fills, so the choice reads without colour. */
+.cards { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.card,
+.form.options .size-choices .check {
+    border: 2px solid var(--edge);
+    border-top: 0;
+    background: var(--natural);
+    box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -5px 0 var(--key-side), var(--lift);
+    transition: transform 90ms var(--ease-key), box-shadow 90ms var(--ease-key), background-color 120ms ease-out;
+}
+.card {
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 20px 24px 22px;
+    border-radius: 0 0 12px 12px;
+}
+.card:hover, .form.options .size-choices .check:hover { background: var(--key-hover); }
+.card:has(input:checked),
+.form.options .size-choices .check:has(input:checked) {
+    transform: translateY(3px);
+    background: var(--lit);
+    box-shadow: inset 0 8px 0 var(--felt-edge), inset 0 0 0 1px var(--edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
+}
+/* The ring goes round the whole key, not the radio inside it. */
+.card input:focus-visible, .form.options .size-choices .check input:focus-visible { outline: none; }
+.card:has(input:focus-visible), .form.options .size-choices .check:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 3px; }
+.card.own { border-style: dashed; border-top: 0; }
+/* The sample sits outside the label, so the name and the line describing the
+   style are the whole click target and the whole spoken name of the choice. */
+.card label { cursor: pointer; display: flex; flex-direction: column; gap: 2px; }
+.card .name { font-weight: 700; font-size: 1.375rem; line-height: 1.25; }
+.card .who { color: var(--muted); font-size: 1.0625rem; display: block; }
+.card .sample {
+    grid-column: 2;
+    margin-top: 10px;
+    padding: 4px 0 4px 16px;
+    border-left: 1px solid var(--edge);
+    font-size: 1.25rem;
+}
+.card .sample.mono { font-family: "Atkinson Hyperlegible Mono", ui-monospace, Menlo, monospace; font-size: 1.125rem; }
+
+/* Same cap as .goto: the settings rows hold the longest option strings on the
+   site and are the first thing to overflow at 400% magnification. */
+.setting { display: flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: wrap; }
+.setting select.input { max-width: 100%; }
+
+.score-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; font-size: 1.125rem; color: var(--muted); }
+.score-line b { color: var(--ink); }
+.score-line a { min-height: 44px; display: inline-flex; align-items: center; }
+
+.form.options { gap: 48px; }
+.option-section { display: flex; flex-direction: column; gap: 8px; }
+.section-title { font-size: 1.75rem; line-height: 1.2; font-weight: 700; padding: 0; }
+
 /* Drawn radios: the browser's own are grey on a dark page. A ring in the ink colour, filled with a dot when chosen. */
 .form.options input[type="radio"] {
     appearance: none;
     flex: none;
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
     margin: 0;
     border: 2px solid var(--edge);
     border-radius: 50%;
     background: var(--paper);
     cursor: pointer;
 }
-.form.options .card input[type="radio"] { width: 28px; height: 28px; margin-top: 4px; }
+.form.options .card input[type="radio"] { width: 28px; height: 28px; margin-top: 2px; }
 .form.options input[type="radio"]:checked { background: radial-gradient(circle closest-side, var(--ink) 52%, var(--paper) 58%); }
 /* Long labels wrap beside their box instead of dropping under it. */
 .form.options .check { flex-wrap: nowrap; }
 .form.options .check input { flex: none; }
-.size-choices { gap: 8px 28px; }
-.size-choices .check { min-height: 44px; }
-/* Each closed line names its choices on a line of its own under the section name. */
-.section > summary { display: grid; grid-template-columns: 1em minmax(0, 1fr); column-gap: 12px; align-items: center; padding: 8px 0; }
-.section > summary .current { grid-column: 2; margin-left: 0; text-align: left; line-height: 1.4; overflow-wrap: anywhere; }
+.checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 4px 24px; width: 100%; }
+.checks .check { min-height: 44px; }
+.colour-detail { display: flex; flex-direction: column; gap: 16px; }
 
-@media (max-width: 640px) {
-    .card:has(input:checked) { padding: 13px 15px; }
-    .size-choices { flex-direction: column; align-items: flex-start; gap: 0; }
-    .section > summary .current { margin-left: 0; }
+/* Text size: four small keys in a row. */
+.form.options .size-choices { gap: 12px; margin-top: 4px; }
+.form.options .size-choices .check {
+    min-height: 52px;
+    padding: 4px 18px 7px 14px;
+    gap: 10px;
+    border-radius: 0 0 10px 10px;
 }
 
+/* Closed lines that open on a press, so the row is key-shaped on hover. Each
+   names its current choices on a line of its own under the section name. */
+.sections { display: flex; flex-direction: column; border-bottom: 1px solid var(--rule); margin-top: 8px; }
+.sections > .section:first-child { border-top-color: var(--rule); }
+.form.options details.appearance { border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); }
+.section > summary {
+    display: grid;
+    grid-template-columns: 1em minmax(0, 1fr);
+    gap: 2px 12px;
+    align-items: center;
+    align-content: center;
+    min-height: 64px;
+    padding: 8px 12px;
+    border-radius: 0 0 10px 10px;
+    font-weight: 400;
+    font-size: 1.1875rem;
+}
+.section > summary:hover { background: var(--key-hover); }
+.section > summary .label { font-weight: 700; }
+.section > summary .current { grid-column: 2; color: var(--muted); font-size: 1.0625rem; line-height: 1.4; overflow-wrap: anywhere; }
+.section-body { display: flex; flex-direction: column; align-items: flex-start; gap: 16px; padding: 8px 12px 32px calc(1em + 24px); }
+/* Labels in a column of their own, so the menus line up down the section. */
+.section-body > .setting { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: 4px 24px; width: 100%; }
+.section-body > .setting select.input { justify-self: start; }
+.section-body > .setting + .hint { margin-top: -8px; padding-left: calc(12rem + 24px); }
 
-/* Find a score: each result is a title with its details right under it, and one rule between results. */
-.results { display: flex; flex-direction: column; gap: 8px; }
-.results > ol { margin-top: 8px; }
-.results .contents li { padding: 16px 0; }
-.results .contents li:first-child { padding-top: 4px; }
-.results .result { gap: 4px; }
-.results .result > a { display: block; width: fit-content; min-height: 0; }
-.results .result-meta { line-height: 1.5; }
-.results .result-meta a { display: inline; min-height: 0; }
-.results > nav.row { margin-top: 16px; }
+/* The one felt key, under a heavy ink rule that closes the form. */
+.options-submit { border-top: 3px solid var(--ink); padding-top: 24px; gap: 16px; }
+.options-submit .check { min-height: 44px; }
+.options-submit .btn.primary { min-width: 336px; }
 
-/* Change log: the two newest months open, and each earlier year a closed line. */
-.handles > summary { font-weight: 700; }
-.handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px calc(1em + 12px); max-width: 68ch; }
-.entry h2, .entry h3 { font-size: 1.25rem; line-height: 1.3; font-weight: 700; color: var(--ink); }
-.entry .bullets { max-width: 68ch; }
+/* Find a score: the search is the square working surface; the results are rows,
+   each opened by its title, with the download as a quieter link at the end. */
+.search-card {
+    background: var(--card);
+    border: 1px solid var(--hairline);
+    border-top: 3px solid var(--ink);
+    padding: 24px 24px 28px;
+}
+.search-card .field { gap: 4px; }
+.search-card .field > label { font-size: 1.1875rem; }
+.search-row { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-start; margin-top: 12px; }
+.search-row input[type="search"].input { flex: 1 1 18rem; max-width: none; min-width: 0; min-height: 60px; font-size: 1.1875rem; }
+.search-row .btn.primary { flex: none; min-width: 216px; }
+
+.collections { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; font-size: 1.0625rem; }
+.collections-title { font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
+.collections ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.collections a, .collections [aria-current] { min-height: 44px; display: inline-flex; align-items: center; }
+/* The open collection: bold, with an ink bar under it in place of a link underline. */
+.collections [aria-current] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--ink); min-height: 36px; margin-bottom: 4px; }
+
+.results { display: flex; flex-direction: column; gap: 12px; }
+.results > p#search-status { font-size: 1.1875rem; font-weight: 700; }
+/* Focus is moved here so the count is read first; it is not a control, so it takes no ring. */
+#search-status:focus { outline: none; }
+.score-list { margin-top: 4px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--hairline); }
+.results .score-list li {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 4px 24px;
+    padding: 14px 12px;
+    border-bottom: 0;
+    border-top: 1px solid var(--hairline);
+    border-radius: 0 0 10px 10px;
+}
+.results .score-list li:first-child { border-top: 0; }
+.results .score-list li:hover { background: var(--key-hover); }
+.score-list .result { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.score-list .result-open { display: block; width: fit-content; min-height: 0; font-size: 1.1875rem; line-height: 1.35; }
+/* The title's link covers the whole row; the download link sits above it. */
+.score-list .result-open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
+.score-list .result-meta { line-height: 1.45; overflow-wrap: anywhere; }
+.score-list .result-download { position: relative; z-index: 1; min-height: 44px; display: inline-flex; align-items: center; font-size: 1.0625rem; white-space: nowrap; text-decoration-color: var(--rule); }
+.score-list .result-download:hover { text-decoration-color: var(--felt-edge); }
+.pager { margin-top: 12px; }
+
+/* Change log: each date in the octave rail, its changes beside it; the two
+   newest months open, every earlier year a closed line. */
+.changelog { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.entry {
+    display: grid;
+    grid-template-columns: var(--rail) minmax(0, 1fr);
+    padding: 24px 0 28px;
+    border-top: 1px solid var(--hairline);
+}
+.entry:first-child { border-top: 0; }
+.entry > h2, .entry > h3 {
+    padding: 1px 24px 0 0;
+    font-size: 1.1875rem;
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums lining-nums;
+}
+/* The date stays in view while its changes scroll past. */
+@media (min-width: 641px) and (min-height: 600px) {
+    .entry > h2, .entry > h3 { position: sticky; top: 16px; align-self: start; }
+}
+.entry .bullets { max-width: 68ch; gap: 8px; }
+.entry .bullets li::marker { color: var(--muted); }
 .entry .bullets .bullets { list-style: circle; margin-top: 6px; }
-.changelog-years { border-bottom: 1px solid var(--rule); }
-.year > summary { min-height: 60px; }
-.year h2 { font-size: 1.3125rem; }
-.year > .changelog { padding: 8px 0 32px calc(1em + 12px); }
+
+.handles { border-top: 0; }
+.handles > summary { font-weight: 700; padding: 0 12px; margin: 0 -12px; border-radius: 0 0 10px 10px; width: fit-content; }
+.handles > summary:hover { background: var(--key-hover); }
+.handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 0 8px calc(1em + 12px); max-width: 68ch; }
+
+.changelog-years { margin-top: 24px; border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.year { border-top: 1px solid var(--hairline); }
+.year:first-child { border-top: 0; }
+.year > summary { min-height: 64px; padding: 0 12px; border-radius: 0 0 10px 10px; }
+.year > summary:hover { background: var(--key-hover); }
+.year > summary h2 { font-size: 1.375rem; line-height: 1.3; }
+.year > .changelog { border-top: 1px solid var(--hairline); margin-bottom: 24px; }
 
 @media (max-width: 640px) {
-    .handles-body, .year > .changelog { padding-left: 0; }
+    .card { grid-template-columns: 24px minmax(0, 1fr); gap: 4px 12px; padding: 18px 16px 20px; }
+    .card .sample { grid-column: 1 / -1; }
+    .form.options .card input[type="radio"] { width: 24px; height: 24px; }
+    .section > summary { padding: 8px 4px; }
+    .section-body { padding: 8px 4px 28px; }
+    .section-body > .setting { grid-template-columns: minmax(0, 1fr); }
+    .section-body > .setting + .hint { padding-left: 0; }
+    .options-submit .btn.primary { min-width: 0; align-self: stretch; }
+    .search-card { padding: 20px 16px 24px; }
+    .search-row .btn.primary { flex: 1 1 100%; }
+    .results .score-list li { grid-template-columns: minmax(0, 1fr); padding: 14px 4px; }
+    .score-list .result-download { justify-self: start; min-height: 36px; }
+    .entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 24px; }
+    .entry > h2, .entry > h3 { padding: 0; }
+    .handles-body { padding-left: 0; }
+    .year > summary { padding: 0 4px; }
 }
-/* Choice cards and size choices are pressed to choose, so they are key-shaped.
-   Chosen: a felt top edge, the lit fill and a filled radio, so the choice never
-   rests on colour alone. */
-.card, .size, .natural { border-radius: 0 0 10px 10px; background: var(--card); }
-.card:has(input:checked), .size:has(input:checked), .size.checked {
+
+/* At large text the label column would take half the line, so labels go above their menus. */
+html[data-interface] .section-body > .setting { grid-template-columns: minmax(0, 1fr); }
+html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
+
+/* Size choices on the reading page are pressed to choose, so they are
+   key-shaped. Chosen: a felt top edge, the lit fill and a filled radio, so the
+   choice never rests on colour alone. */
+.size, .natural { border-radius: 0 0 10px 10px; background: var(--card); }
+.size:has(input:checked), .size.checked {
     background: var(--lit);
     border-color: var(--edge);
     box-shadow: inset 0 4px 0 var(--felt-edge);
@@ -1016,9 +1139,6 @@ body:not(.reader) main:has(.home) { padding-top: 40px; }
     body:not(.reader) main:has(.home) { padding-top: 40px; }
     .lead { font-size: 1.25rem; margin-top: 20px; }
     .form > .btn.primary { align-self: stretch; }
-    .card { grid-template-columns: 28px minmax(0, 1fr); padding: 14px 16px; }
-    .section-body { padding-left: 0; }
-    .section > summary .current { margin-left: calc(1em + 12px); flex-basis: 100%; }
     .site-foot { margin-top: 88px; }
     .site-foot-inner { flex-direction: column; align-items: flex-start; gap: 0; padding-top: 24px; }
 
@@ -1055,8 +1175,9 @@ body:not(.reader) main:has(.home) { padding-top: 40px; }
 
 @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    summary .chev, .btn, input[type="file"]::file-selector-button, .mk { transition: none; }
+    summary .chev, .btn, input[type="file"]::file-selector-button, .mk, .card, .form.options .size-choices .check { transition: none; }
     .btn:active, .btn.sounding, .btn.primary:active, input[type="file"]::file-selector-button:active { transform: none; }
+    .card:has(input:checked), .form.options .size-choices .check:has(input:checked) { transform: none; }
     /* Keys are marked a beat at a time and the note's line is filled whole while it sounds. */
     .dur.now .dur-fill { transform: scaleX(1); }
 }
@@ -1092,6 +1213,13 @@ body:not(.reader) main:has(.home) { padding-top: 40px; }
     .example-bars, .beat-strip, .bar-words { border-color: CanvasText; }
     .form.options input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
     .form.options input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 52%, Canvas 58%); }
+    /* Shadows are dropped here, so the felt edge becomes a border and the chosen key a thicker one. */
+    .card, .form.options .size-choices .check { border-top: 2px solid CanvasText; }
+    .card:has(input:checked), .form.options .size-choices .check:has(input:checked) { border: 4px solid Highlight; }
+    .card:has(input:focus-visible), .form.options .size-choices .check:has(input:focus-visible) { outline-color: Highlight; }
+    .search-card, .options-submit, .changelog, .changelog-years, .score-list { border-color: CanvasText; }
+    .collections [aria-current] { box-shadow: none; text-decoration: underline 3px; text-underline-offset: 6px; }
+    .section > summary:hover, .year > summary:hover, .handles > summary:hover, .results .score-list li:hover { outline: 1px solid CanvasText; }
 }
 
 /* Print: the page on paper, no controls */
