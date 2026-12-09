@@ -3588,7 +3588,7 @@ class ScoreListingTests(TestCase):
 
         response = other.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertContains(response, "can be changed only in the browser that opened the file")
+        self.assertContains(response, "Only the browser that opened the file can change this")
         self.assertFalse(self.sharing.read_record(self.code).get("listed"))
         self.assertFalse(other.get(reverse("score-listing-status", args=[self.name])).json()["can_change"])
 
@@ -3617,7 +3617,7 @@ class LibraryListingTests(TestCase):
     def test_a_library_score_says_it_is_in_the_library(self):
         response = self.client.post(reverse("score-listing", args=[self.code]), {"listing": "listed"})
 
-        self.assertContains(response, "This score is from the library")
+        self.assertContains(response, "This score is already in the library")
         self.assertTrue(self.client.get(reverse("score-listing-status", args=[self.code])).json()["from_library"])
         self.assertFalse(self.client.get(reverse("score-listing-status", args=[self.code])).json()["can_change"])
 
