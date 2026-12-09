@@ -3557,7 +3557,8 @@ class ScoreListingTests(TestCase):
         status = self.client.get(reverse("score-listing-status", args=[self.name])).json()
 
         self.assertEqual(status, {"known": True, "listed": False, "can_change": True, "from_library": False,
-                                  "change_url": self.listing_url(), "can_rewrite": True})
+                                  "change_url": self.listing_url(), "can_rewrite": True,
+                                  "editors": "owner"})
         self.assertContains(self.client.get(self.listing_url()), 'value="private" checked')
 
     def test_listing_an_upload_needs_the_rights_box(self):

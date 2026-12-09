@@ -678,40 +678,58 @@
                     if (listing && listing.known && listing.can_rewrite === false) {
                         offerCopy();
                     }
+                    var hash = window.location.hash;
+                    if (hash === "#editing-granted" || hash === "#editing-link-off") {
+                        var granted = hash === "#editing-granted" && listing && listing.can_rewrite;
+                        line.textContent = granted
+                            ? "Editing link opened: the Wording tab in Settings now rewrites this talking score."
+                            : "This editing link has been turned off. Ask for a new one to change this talking score.";
+                        line.hidden = false;
+                        landOn(line);
+                        return;
+                    }
                     if (!listing || !listing.known || listing.from_library) {
                         return;
                     }
-                    var saved = window.location.hash === "#listing-saved";
+                    var saved = hash === "#listing-saved";
                     line.textContent = listing.listed
                         ? (saved ? "Now listed in Find a score. " : "Listed in Find a score. ")
                         : (saved ? "Now private: only people with this link can open it. "
                             : "Private: only people with this link can open it. ");
+                    if (listing.editors) {
+                        line.textContent += listing.editors === "anyone"
+                            ? "Anyone with the link can change it. " : "Only this browser can change it. ";
+                    }
                     if (listing.can_change) {
                         var change = document.createElement("a");
                         change.href = listing.change_url;
-                        change.textContent = listing.listed ? "Change who can find it" : "Add it to the library";
+                        change.textContent = "Change sharing";
                         line.appendChild(change);
                     }
                     line.hidden = false;
                     if (saved) {
-                        // Back from saving the listing: the line names the choice that
-                        // was saved, and a reload does not say it again.
-                        var panel = document.getElementById("settings");
-                        if (panel) {
-                            panel.open = true;
-                        }
-                        line.setAttribute("tabindex", "-1");
-                        line.focus();
-                        if (window.history && window.history.replaceState) {
-                            window.history.replaceState(null, "", window.location.pathname + window.location.search);
-                        }
+                        landOn(line);
                     }
                 })
                 .catch(function () {});
         }
 
-        // Only the browser that opened an uploaded file rewrites its talking score;
-        // from any other, the Wording form makes a copy with a link of its own.
+        // Back from the sharing page or an editing link: the line names what
+        // changed, and a reload does not say it again.
+        function landOn(line) {
+            var panel = line.closest("details");
+            if (panel) {
+                panel.open = true;
+            }
+            line.setAttribute("tabindex", "-1");
+            line.focus();
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
+        }
+
+        // In a browser that may not rewrite this talking score, the Wording form
+        // makes a copy with a link of its own.
         function offerCopy() {
             var button = document.getElementById("rewrite-score");
             var hint = document.getElementById("rewrite-hint");

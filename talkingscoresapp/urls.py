@@ -24,6 +24,7 @@ urlpatterns = [
     path('library/<slug:entry_id>/musicxml', views.library_musicxml, name='library-musicxml'),
     path('s/<str:name>', views.shared_score, name='shared-score'),
     path('s/<str:name>/listing', views.score_listing, name='score-listing'),
+    path('s/<str:name>/edit/<str:token>', views.editing_link, name='editing-link'),
     path('s/<str:name>/listing.json', views.score_listing_status, name='score-listing-status'),
     path('midi-player', views.midi_player, name='midi-player'),
     path('change-log', views.change_log, name='change-log'),

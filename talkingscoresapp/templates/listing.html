@@ -1,12 +1,12 @@
 {% extends "base_site.html" %}
 
-{% block title %}Library listing - Talking Scores{% endblock %}
+{% block title %}Sharing - Talking Scores{% endblock %}
 {% block noindex %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
 <div>
-    <h1>Library listing</h1>
-    {% if can_change %}<p class="lead">Choose who can find this talking score.</p>{% endif %}
+    <h1>Sharing</h1>
+    {% if can_change %}<p class="lead">Choose who can find this talking score{% if uploaded %} and who can change it{% endif %}.</p>{% endif %}
 </div>
 
 {% if from_library %}
@@ -31,8 +31,77 @@
     <label class="check"><input type="checkbox" name="rights" value="yes" id="rights" aria-describedby="rights-hint"{% if error %} aria-invalid="true"{% endif %}> I can share this score</label>
     <p class="small muted" id="rights-hint">For example, it is out of copyright, or I wrote or arranged it. Needed to list an uploaded file; others can open the talking score, not the file</p>
     {% endif %}
+    {% if uploaded %}
+    <fieldset class="field">
+        <legend>Who can change this talking score</legend>
+        <label class="check"><input type="radio" name="editors" value="owner"{% if editors != "anyone" %} checked{% endif %}> Only me: anyone else who changes it gets a copy</label>
+        <label class="check"><input type="radio" name="editors" value="anyone"{% if editors == "anyone" %} checked{% endif %}> Anyone with the link: their changes rewrite it for everyone</label>
+    </fieldset>
+    {% endif %}
     <button class="btn primary" type="submit">Save and go back</button>
 </form>
+{% if uploaded %}
+<details id="editing-link"{% if editing_link_done %} open{% endif %}>
+    <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Editing link</summary>
+    <div class="panel">
+        <p class="hint" id="editing-link-hint">Lets whoever opens it change this talking score until the link is turned off</p>
+        <form class="form" method="post">
+            {% csrf_token %}
+            {% if editing_link %}
+            <div class="field share">
+                <label for="editing-link-url">Editing link</label>
+                <div class="row">
+                    <input class="input" type="text" id="editing-link-url" value="{{ editing_link }}" readonly aria-describedby="editing-link-hint">
+                    <button class="btn" type="button" id="copy-editing-link">Copy editing link</button>
+                </div>
+            </div>
+            <button class="btn" type="submit" name="editing_link" value="off">Turn off the editing link</button>
+            {% else %}
+            <button class="btn" type="submit" name="editing_link" value="on" aria-describedby="editing-link-hint">Create an editing link</button>
+            {% endif %}
+        </form>
+        <p class="small" id="editing-link-status" aria-live="polite" tabindex="-1">{% if editing_link_done == "on" and editing_link %}Editing link created. Copy it and send it to the people who may change this talking score.{% elif editing_link_done == "off" %}Editing link turned off. Browsers that opened it can no longer change this talking score.{% endif %}</p>
+    </div>
+</details>
+<script>
+(function () {
+    var status = document.getElementById("editing-link-status");
+    if (status && status.textContent) {
+        status.focus();
+    }
+    var field = document.getElementById("editing-link-url");
+    var button = document.getElementById("copy-editing-link");
+    if (!field || !button) {
+        return;
+    }
+    field.addEventListener("focus", function () { field.select(); });
+    function copied(done) {
+        status.textContent = "";
+        window.setTimeout(function () {
+            status.textContent = done ? "Editing link copied"
+                : "The editing link could not be copied. Select it and copy it with your keyboard.";
+        }, 50);
+    }
+    button.addEventListener("click", function () {
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(field.value).then(function () { copied(true); }, function () {
+                field.focus();
+                copied(false);
+            });
+            return;
+        }
+        field.focus();
+        var done = false;
+        try {
+            done = document.execCommand("copy");
+        } catch (error) {
+            done = false;
+        }
+        copied(done);
+    });
+})();
+</script>
+{% endif %}
 <p class="small muted">Saving takes you back to <a href="{{ link }}">the talking score</a>. To have a listed score taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
 {% endif %}
 {% endblock content %}
