@@ -484,7 +484,7 @@ class DownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Missing MIDI parameter", status_code=400)
+        self.assertContains(response, "Add a first and last bar to the link", status_code=400)
         mock_get_midi.assert_not_called()
 
     @patch("talkingscoresapp.views.MidiHandler.get_or_make_midi_file")
@@ -928,7 +928,7 @@ class DownloadTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         # The error names the action, and links to the control it is about.
-        self.assertContains(response, "Choose how many bars to read at a time")
+        self.assertContains(response, "Choose how many bars go in each group")
         self.assertContains(response, 'href="#bars_at_a_time"')
         mock_clear.assert_not_called()
 
@@ -3588,7 +3588,7 @@ class ScoreListingTests(TestCase):
 
         response = other.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertContains(response, "can be changed only in the browser that opened the file")
+        self.assertContains(response, "Only the browser that opened the file can change this")
         self.assertFalse(self.sharing.read_record(self.code).get("listed"))
         self.assertFalse(other.get(reverse("score-listing-status", args=[self.name])).json()["can_change"])
 
@@ -3617,7 +3617,7 @@ class LibraryListingTests(TestCase):
     def test_a_library_score_says_it_is_in_the_library(self):
         response = self.client.post(reverse("score-listing", args=[self.code]), {"listing": "listed"})
 
-        self.assertContains(response, "This score is from the library")
+        self.assertContains(response, "This score is already in the library")
         self.assertTrue(self.client.get(reverse("score-listing-status", args=[self.code])).json()["from_library"])
         self.assertFalse(self.client.get(reverse("score-listing-status", args=[self.code])).json()["can_change"])
 
@@ -4213,7 +4213,7 @@ class ImageReadingTests(TestCase):
         template = env.get_template("talkingscore.html")
         marked = template.render(reader_context(read_from_image=True))
         plain = template.render(reader_context())
-        self.assertIn("Read from an image of the printed music.", marked)
+        self.assertIn("Read from a picture of the printed music.", marked)
         self.assertNotIn("read-from-image", plain)
 
     def test_cleanup_removes_old_uploaded_pages(self):

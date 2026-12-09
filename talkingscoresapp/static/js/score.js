@@ -577,8 +577,8 @@
                 status.textContent = "";
                 window.setTimeout(function () {
                     status.textContent = done
-                        ? "Link copied. Paste it into a message or an email."
-                        : "The link could not be copied. Select the link and copy it with your keyboard.";
+                        ? "Link copied"
+                        : "Could not copy the link. Select it and copy it with your keyboard.";
                 }, 50);
             }
 
@@ -621,7 +621,7 @@
                     if (listing.can_change) {
                         var change = document.createElement("a");
                         change.href = listing.change_url;
-                        change.textContent = listing.listed ? "Change who can find it" : "Add it to the library";
+                        change.textContent = listing.listed ? "Change who can find it" : "List it in Find a score";
                         line.appendChild(change);
                     }
                     line.hidden = false;
@@ -771,7 +771,7 @@
                 event.preventDefault();
                 var error = document.getElementById("rewrite-error");
                 if (!wording.querySelector('input[name="style"]:checked')) {
-                    error.textContent = "Choose a style to rewrite the talking score in.";
+                    error.textContent = "Choose a style.";
                     return;
                 }
                 var button = document.getElementById("rewrite-score");
@@ -786,7 +786,7 @@
                     wording.submit();
                 }, function () {
                     button.disabled = false;
-                    error.textContent = "The talking score could not be rewritten. Check your connection and press Rewrite the talking score again.";
+                    error.textContent = "Could not rewrite the talking score. Check your connection and try again.";
                 });
             });
         }
@@ -865,7 +865,7 @@
                 message = "Enter a last bar from " + data.firstPrintedBar + " to " + data.lastPrintedBar + ".";
                 wrong = toInput;
             } else if (to < from) {
-                message = "Enter a last bar no earlier than bar " + fromInput.value + ".";
+                message = "Enter a last bar of " + fromInput.value + " or later.";
                 wrong = toInput;
             }
             [fromInput, toInput].forEach(function (input) {
@@ -1042,10 +1042,10 @@
             if (download && natural) {
                 download.addEventListener("click", function () {
                     download.disabled = true;
-                    naturalText.textContent = "Downloading the natural voices.";
-                    announce("Downloading the natural voices. This can take a few minutes.");
+                    naturalText.textContent = "Downloading natural voices";
+                    announce("Downloading natural voices. This can take a few minutes.");
                     natural.load(function (percent) {
-                        naturalText.textContent = "Downloading the natural voices: " + percent + " %.";
+                        naturalText.textContent = "Downloading natural voices, " + percent + "%";
                     }).then(function () {
                         fill();
                         reflectNatural();
@@ -1055,10 +1055,10 @@
                             rememberVoice();
                             speakingVoice.focus();
                         }
-                        announce("Natural voices are ready. " + (first ? first.label + " is chosen as the speaking voice." : ""));
+                        announce("Natural voices ready. " + (first ? "Speaking voice set to " + first.label + "." : ""));
                     }, function () {
                         download.disabled = false;
-                        naturalText.textContent = "The natural voices did not download. Check your connection and press Download natural voices again.";
+                        naturalText.textContent = "Natural voices did not download. Check your connection and try again.";
                         announce(naturalText.textContent);
                     });
                 });
@@ -1196,7 +1196,7 @@
                             // The player has said why the bar did not play.
                             reading = null;
                             readingButton(false);
-                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start again.");
+                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start the group again.");
                         }
                     });
                 });

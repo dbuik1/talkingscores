@@ -122,7 +122,7 @@
                 }
                 setPlaying(false);
                 sequencer.currentTime = 0;
-                say("Finished. Press Play to hear it again.");
+                say("Finished.");
             });
         }).catch(function (error) {
             loading = null;
@@ -151,7 +151,7 @@
         if (playing) {
             sequencer.pause();
             setPlaying(false);
-            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to continue.");
             return;
         }
         ready().then(function () {
@@ -171,7 +171,7 @@
         }
         sequencer.currentTime = 0;
         showPosition();
-        say(playing ? "Playing from the start." : "Back at the start. Press Play to begin.");
+        say(playing ? "Playing from the start." : "Back at the start.");
     });
 
     speed.addEventListener("change", function () {
@@ -201,7 +201,7 @@
         reader.onload = function () {
             if (!looksLikeMidi(reader.result)) {
                 controls.hidden = !song;
-                fileProblem(file.name + " could not be read as a MIDI file. Choose a different file.");
+                fileProblem(file.name + " is not a MIDI file. Choose a file ending in .mid or .midi.");
                 return;
             }
             fileProblem("");
