@@ -14,6 +14,7 @@ from django.urls import reverse
 from talkingscores import settings as score_settings
 from talkingscoresapp import models as score_models
 from talkingscoresapp import sharing
+from talkingscoresapp.testing import MediaRootMixin, use_isolated_media
 from talkingscoresapp import views as views_module
 from talkingscoresapp.models import TSScore, TSScoreState
 
@@ -36,8 +37,8 @@ def score_xml(bars, first_number=1, pickup=False):
             + "".join(measures) + f'</part></score-partwise>\n<?run {secrets.token_hex(8)}?>\n').encode("utf-8")
 
 
-class StoredScoreMixin:
-    """Uploads go to the shared media folder, so every folder and link record a test makes is removed after it."""
+class StoredScoreMixin(MediaRootMixin):
+    """Each class gets its own media folder, and every folder and link record a test makes is removed after it."""
 
     def setUp(self):
         self.made = []

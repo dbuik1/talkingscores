@@ -9,6 +9,9 @@ from django.urls import reverse
 from jinja2 import Environment, FileSystemLoader
 
 from talkingscoresapp.tests import reader_context
+from talkingscoresapp.testing import use_isolated_media
+
+use_isolated_media(globals())
 
 APP = os.path.join(settings.BASE_DIR, "talkingscoresapp")
 

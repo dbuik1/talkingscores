@@ -14,6 +14,10 @@ from django.conf import settings
 from django.test import SimpleTestCase, override_settings
 from django.urls import resolve
 
+from talkingscoresapp.testing import use_isolated_media
+
+use_isolated_media(globals())
+
 ROOT = Path(__file__).resolve().parent.parent
 
 

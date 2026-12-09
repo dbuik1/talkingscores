@@ -6,6 +6,10 @@ from django.test import SimpleTestCase
 from lib import style_samples as style_samples_module
 from lib.talkingscoreslib import HTMLTalkingScoreFormatter, Music21TalkingScore, ScoreHasNoBars
 
+from talkingscoresapp.testing import use_isolated_media
+
+use_isolated_media(globals())
+
 FIXTURES = os.path.join(os.path.dirname(__file__), "test_fixtures", "engine")
 FLUTE = os.path.join(os.path.dirname(os.path.dirname(__file__)), "test_scores", "G1A1-flute-part.xml")
 
