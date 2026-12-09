@@ -433,7 +433,7 @@
                     var off = Array.prototype.filter.call(target.closest("details").querySelectorAll('input[type="checkbox"]'), function (box) {
                         return !box.checked;
                     }).length + (form.rests.value === "none" ? 1 : 0);
-                    return off ? off + " left out" : "Everything";
+                    return off ? off + " left out" : "Nothing left out";
                 }
                 if (key === "instruments") {
                     var parts = form.querySelectorAll('input[name="instruments"]');
