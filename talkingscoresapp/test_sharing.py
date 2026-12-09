@@ -6,6 +6,9 @@ from django.urls import reverse
 from talkingscoresapp import sharing
 from talkingscoresapp import views as views_module
 from talkingscoresapp.test_pages import StoredScoreMixin, score_xml
+from talkingscoresapp.testing import use_isolated_media
+
+use_isolated_media(globals())
 
 
 class SharingTests(StoredScoreMixin, TestCase):
