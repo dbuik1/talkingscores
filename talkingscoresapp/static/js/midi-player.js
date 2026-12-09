@@ -171,7 +171,13 @@
         if (playing) {
             sequencer.pause();
             setPlaying(false);
-            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+            // Under half a second in, "Paused at 0 seconds" names no point in the
+            // file, so the line goes back to the one shown when it was chosen.
+            if (Math.round(sequencer.currentTime) < 1) {
+                say(song.name + " is ready. Press Play.");
+            } else {
+                say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to carry on.");
+            }
             return;
         }
         ready().then(function () {

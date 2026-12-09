@@ -330,6 +330,17 @@
 
 {% block javascript %}
 <script>
+// The bar's height changes with the text size and the window width, so
+// --submit-bar follows the drawn bar and focus always scrolls clear of it.
+(function () {
+    var bar = document.querySelector(".options-submit");
+    if (!bar || !window.ResizeObserver) {
+        return;
+    }
+    new ResizeObserver(function () {
+        document.documentElement.style.setProperty("--submit-bar", Math.ceil(bar.getBoundingClientRect().height) + "px");
+    }).observe(bar);
+})();
 (function () {
     var form = document.getElementById("setup");
     var remember = document.getElementById("remember-setup");

@@ -35,12 +35,11 @@
 <p id="search-status" tabindex="-1">
     {% if total %}
         {% if query %}{{ total_text }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total_text }} score{{ total|pluralize }}.{% endif %}
-        {% if total > results|length %} Showing {{ first }} to {{ last }}.{% endif %}
     {% else %}
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
     {% endif %}
 </p>
-{% if results and next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next: scores {{ next_first }} to {{ next_last }}</a>{% endif %}
+{% if results and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages above the list" %}{% endif %}
 </div>
 <script>
     document.getElementById("search-status").focus();
@@ -61,12 +60,7 @@
     </li>
     {% endfor %}
 </ol>
-{% if next_page or previous_page %}
-<nav aria-label="More results" class="row pager">
-    {% if previous_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ previous_page }}">Previous: scores {{ previous_first }} to {{ previous_last }}</a>{% endif %}
-    {% if next_page %}<a class="btn" href="?{% if query %}q={{ query|urlencode }}{% else %}collection={{ collection|urlencode }}{% endif %}&amp;page={{ next_page }}">Next: scores {{ next_first }} to {{ next_last }}</a>{% endif %}
-</nav>
-{% endif %}
+{% if total and total > results|length %}{% include "find-a-score-pager.html" with label="Result pages below the list" %}{% endif %}
 {% endif %}
 </div>
 

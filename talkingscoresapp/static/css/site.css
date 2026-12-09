@@ -3,9 +3,9 @@
 
    The page is drawn as a piano. Containers are square, like the case. Anything
    pressable is shaped like a key: square where it meets the felt, rounded at the
-   front, and it travels 3px when pressed. Felt red marks only what the reader
-   acts on: the primary key, the edge of a control, link underlines and the focus
-   ring. White keys are 24px wide, so an octave is 168px; the label rail on wide
+   front, and it travels 3px when pressed. Felt red marks the primary key, a
+   chosen or pressed key, link underlines and the focus ring; every other key has
+   an ink top edge. White keys are 24px wide, so an octave is 168px; the label rail on wide
    pages is one octave and the content column four. */
 
 @font-face {
@@ -54,6 +54,8 @@
     --felt-edge: #a8192e;
     --felt-ink: #ffffff;
     --lit: #fbedee;
+    /* The fill of a chosen key. */
+    --chosen: var(--lit);
     --key-side: #e4e0d9;
     --key-hover: #f2f0eb;
     --panel: #f2f0eb;
@@ -106,6 +108,7 @@ html[data-theme="dark"] {
     --felt-edge: #f07583;
     --felt-ink: #ffffff;
     --lit: #3a1218;
+    --chosen: #4a1620;
     --key-side: #0f0d0b;
     --key-hover: #26201c;
     --panel: #221e1a;
@@ -142,6 +145,7 @@ html[data-theme="dark"] {
         --felt-edge: #f07583;
         --felt-ink: #ffffff;
         --lit: #3a1218;
+        --chosen: #4a1620;
         --key-side: #0f0d0b;
         --key-hover: #26201c;
         --panel: #221e1a;
@@ -310,6 +314,7 @@ body.reader .wrap { max-width: 55rem; padding-top: 8px; }
 .fallboard a, .site-foot a { color: var(--board-ink); text-decoration-color: var(--board-line); }
 .fallboard a:hover, .site-foot a:hover { color: var(--board-ink); text-decoration-color: var(--board-focus); }
 .fallboard :focus-visible, .site-foot :focus-visible { outline-color: var(--board-focus); }
+.btn.primary:focus-visible { outline-color: var(--ink); }
 .fallboard .brand { color: var(--board-ink); text-decoration: none; }
 .brand {
     display: inline-flex;
@@ -429,8 +434,10 @@ body.reader .wrap { max-width: 55rem; padding-top: 8px; }
 .alert-icon { width: 1.5rem; height: 1.5rem; flex: none; stroke: var(--error); fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
 .error-callout p, .error-callout li { font-weight: 700; }
 
-/* Keys. A white key: card face, ink sides, felt along the top edge and a darker
-   lip at the front. Pressed, it drops 3px and the lip shrinks from 5px to 2px. */
+/* Keys. Felt marks only the primary key and a chosen or pressed state. A white
+   key, every secondary action: card face, ink sides, an ink top edge and a darker
+   lip at the front. Pressed, it drops 3px, the lip shrinks from 5px to 2px and
+   the top edge turns felt. */
 
 .btn, .file-key, input[type="file"]::file-selector-button {
     display: inline-flex;
@@ -444,7 +451,7 @@ body.reader .wrap { max-width: 55rem; padding-top: 8px; }
     border-radius: 0 0 12px 12px;
     background: var(--card);
     color: var(--ink);
-    box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -5px 0 var(--key-side), var(--lift);
+    box-shadow: inset 0 4px 0 var(--edge), inset 0 -5px 0 var(--key-side), var(--lift);
     font: inherit;
     font-size: 1.125rem;
     font-weight: 700;
@@ -791,14 +798,18 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
    control is a line, a white key or a disclosure. Spacing steps by the 24px
    white key, and dates and headings sit in the 168px octave rail. */
 
-/* A key that holds a choice. Its top edge is ink; chosen, it stays down: 3px
-   lower, the lip shrinks, the top edge turns felt and doubles, an ink ring closes
-   round it and the drawn radio fills, so the choice reads without colour. */
+/* A key that holds a choice. Its top edge is ink; chosen, the lip shrinks, the
+   top edge turns felt and doubles, a 3px felt ring closes round it, the fill
+   turns --chosen and the drawn radio fills, so the choice reads without colour.
+   A chosen key keeps the same box and padding as the others, so its words sit
+   level with theirs. */
 .cards { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
 /* Two keys a row on a wide window, filled row by row, so the reading order is
-   the order on screen. */
+   the order on screen. A key left alone on the last row takes both columns. */
 @media (min-width: 1024px) {
     .cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .cards > .card:nth-child(odd):last-child,
+    .cards > .card:nth-child(odd):has(+ .own[hidden]) { grid-column: 1 / -1; }
 }
 .card,
 .form.options .size-choices .check {
@@ -818,9 +829,8 @@ input[type="color"] { width: 56px; height: 40px; padding: 2px; border: 2px solid
 .card:hover, .form.options .size-choices .check:hover { background: var(--key-hover); }
 .card:has(input:checked),
 .form.options .size-choices .check:has(input:checked) {
-    transform: translateY(3px);
-    background: var(--lit);
-    box-shadow: inset 0 8px 0 var(--felt-edge), inset 0 0 0 1px var(--edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
+    background: var(--chosen);
+    box-shadow: inset 0 8px 0 var(--felt-edge), inset 0 0 0 3px var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
 }
 /* The ring goes round the whole key, not the radio inside it. */
 .card input:focus-visible, .form.options .size-choices .check input:focus-visible { outline: none; }
@@ -938,17 +948,30 @@ html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(
 .search-row input[type="search"].input { flex: 1 1 18rem; max-width: none; min-width: 0; min-height: 60px; font-size: 1.1875rem; }
 .search-row .btn.primary { flex: none; }
 
-.collections { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 24px; font-size: 1.0625rem; }
+/* Browse: the heading over a row of small keys, 44px tall, 8px apart, that
+   wraps at every width. The open collection stays down with a felt top edge. */
+.collections { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; font-size: 1.0625rem; }
 .collections-title { font-size: 1.0625rem; line-height: 1.4; font-weight: 700; }
-.collections ul { display: flex; flex-wrap: wrap; gap: 0 24px; }
-.collections a, .collections [aria-current] { min-height: 44px; display: inline-flex; align-items: center; }
+.collections ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.collections a, .collections [aria-current] {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    padding: 0 14px 4px;
+    border: 2px solid var(--edge);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    background: var(--natural);
+    color: var(--ink);
+    text-decoration: none;
+    box-shadow: inset 0 3px 0 var(--edge), inset 0 -4px 0 var(--key-side);
+}
+.collections a:hover { background: var(--key-hover); }
+.collections [aria-current] { font-weight: 700; background: var(--chosen); box-shadow: inset 0 6px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side); padding-top: 3px; }
 /* Rows of links carry an ink underline; felt marks the one under the pointer or in focus. */
-.collections a, .score-list .result-open { text-decoration-color: var(--ink); }
-.collections a:hover, .collections a:focus-visible,
+.score-list .result-open { text-decoration-color: var(--ink); }
 .score-list .result-open:focus-visible,
 .results .score-list li:hover .result-open { text-decoration-color: var(--felt-edge); text-decoration-thickness: 3px; }
-/* The open collection: bold, with an ink bar under it in place of a link underline. */
-.collections [aria-current] { font-weight: 700; box-shadow: inset 0 -3px 0 var(--ink); min-height: 36px; margin-bottom: 4px; }
 
 .results { display: flex; flex-direction: column; gap: 12px; }
 .results > p#search-status { font-size: 1.1875rem; font-weight: 700; }
@@ -997,14 +1020,21 @@ html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(
 }
 .score-list .result-download:hover,
 .score-list .result-download:focus-visible { color: var(--ink); text-decoration-color: var(--felt-edge); text-decoration-thickness: 3px; }
-.pager { margin-top: 12px; gap: 12px 24px; }
-/* The count with the next page's key beside it; the key wraps under the count
-   when the row is too narrow for both. */
-.results-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; }
-.results-head #search-status { flex: 1 1 20rem; font-size: 1.1875rem; font-weight: 700; }
+/* The pager, the same above and below the list: Previous, the count, then Next
+   at the far end. Where the row is too narrow, each wraps onto a row of its own. */
+.pager { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.pager-count { margin: 0; font-size: 1.0625rem; color: var(--muted); }
+.pager .next { margin-left: auto; }
+.results-head { display: flex; flex-direction: column; gap: 12px; }
+.results-head #search-status { font-size: 1.1875rem; font-weight: 700; }
+.results > .pager { margin-top: 12px; }
+@media (max-width: 640px) {
+    .pager .btn { flex: 1 1 100%; }
+}
 
-/* Change log: each date in the octave rail, its changes beside it; the newest
-   month open, every earlier month and year a closed line. */
+/* Change log: one ruled list of disclosure rows. The newest month is the first
+   row and starts open; inside a year, each date sits in the octave rail with its
+   changes beside it. */
 .changelog { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .entry {
     display: grid;
@@ -1013,8 +1043,6 @@ html:has(.options-submit) { --submit-bar: 71px; scroll-padding-bottom: calc(var(
     border-top: 1px solid var(--hairline);
 }
 .entry:first-child { border-top: 0; }
-/* The latest month closes on its last line; the page gap below it is the space. */
-main > .changelog > .entry:last-child { padding-bottom: 0; }
 .entry > h2, .entry > h3 {
     padding: 1px 24px 0 0;
     font-size: 1.1875rem;
@@ -1030,11 +1058,13 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
 .entry .bullets li::marker { color: var(--muted); }
 .entry .bullets .bullets { list-style: circle; margin-top: 6px; }
 
-/* What it handles today is the first row of the ruled list the newest month
-   continues, so the page gap between them is taken back. */
+/* What it handles today is the first row of the ruled list the months and
+   years continue, so the page gap between them is taken back. */
 .handles-row { margin-bottom: calc(-1 * var(--head-space)); }
-.handles-row + .changelog { border-top: 0; }
-.handles-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 24px 48px; max-width: calc(68ch + 60px); }
+.handles-row + .changelog-years { border-top: 0; }
+.handles-body, .month-body { display: flex; flex-direction: column; gap: 12px; padding: 4px 12px 24px 48px; max-width: calc(68ch + 60px); }
+.month-body .bullets { gap: 8px; }
+.month-body .bullets li::marker { color: var(--muted); }
 
 .changelog-years { border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
 .year { border-top: 1px solid var(--hairline); }
@@ -1051,27 +1081,10 @@ main > .changelog > .entry:last-child { padding-bottom: 0; }
     .search-card { padding: var(--gutter); }
     .search-row .btn.primary { flex: 1 1 100%; }
     .results .score-list li { gap: 4px 12px; padding: 24px 4px 24px 0; }
-    /* Browse: each collection a small key, 44px tall, 8px apart. */
-    .collections { flex-direction: column; align-items: flex-start; gap: 8px; }
-    .collections ul { gap: 8px; }
-    .collections a, .collections [aria-current] {
-        min-height: 44px;
-        margin: 0;
-        padding: 0 14px 4px;
-        border: 2px solid var(--edge);
-        border-top: 0;
-        border-radius: 0 0 10px 10px;
-        background: var(--natural);
-        color: var(--ink);
-        text-decoration: none;
-        box-shadow: inset 0 3px 0 var(--edge), inset 0 -4px 0 var(--key-side);
-    }
-    .collections a:hover { background: var(--key-hover); }
-    .collections [aria-current] { background: var(--lit); box-shadow: inset 0 6px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side); padding-top: 3px; }
     .score-list .result-open { max-width: 100%; font-size: 1.125rem; overflow-wrap: anywhere; }
     .entry { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 20px 0 24px; }
     .entry > h2, .entry > h3 { padding: 0; }
-    .handles-body, .disclosure-body, details > summary + p { padding-left: 12px; }
+    .handles-body, .month-body, .disclosure-body, details > summary + p { padding-left: 12px; }
 }
 
 /* At large text the label column would take half the line, so labels go above their menus. */
@@ -1132,7 +1145,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     border: 2px dashed var(--rule);
     background: var(--panel);
 }
-.drop-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; padding-bottom: 6px; }
+.drop-hint { display: inline-flex; align-items: center; gap: 8px; font-size: 1rem; }
+/* "or drop it here" beside the key, the file types under it. */
+.drop-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 12rem; padding-bottom: 6px; }
+.drop-text .hint { margin: 0; }
+.drop-hint + .hint { padding-left: 28px; }
 .icon { width: 20px; height: 20px; flex: none; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 /* While a dragged file is over the field the border turns solid felt as well as
    the fill turning lit, so the change still reads under a colour filter. */
@@ -1238,7 +1255,11 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 /* The keyboard under the example: C3 to B5, the low, mid and high the words name. */
 /* Three octaves from the column's left edge, where an octave of the strip in
    the header also starts, so its Cs fall on the strip's Cs. */
-.mini-keys { position: relative; margin-top: 48px; max-width: 504px; width: 100%; padding-top: 30px; }
+/* The caption fills the column's last two octaves beside the keys, and drops
+   under them where the column is narrower than the keys and the caption. */
+.keys-row { margin-top: 48px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px 48px; }
+.mini-keys { position: relative; flex: 0 1 504px; max-width: 504px; width: 100%; padding-top: 30px; }
+.keys-caption { flex: 1 1 14rem; max-width: 18rem; margin: 0; padding-top: 30px; }
 .middle-c-label { position: absolute; top: 0; margin-left: 5px; display: inline-flex; align-items: center; gap: 6px; font-size: 0.9375rem; color: var(--muted); white-space: nowrap; }
 .ring, .mk.middle-c::after { width: 10px; height: 10px; border: 2px solid var(--ink); border-radius: 50%; flex: none; }
 .mini-keybed { position: relative; height: 112px; background: var(--bed); border-top: 3px solid var(--felt); }
@@ -1276,7 +1297,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 .octave-names .octave-low { border-top-color: var(--rule); color: var(--muted); }
 
 /* The play key sits under the heading, above the bars it plays, with its
-   status line under it. */
+   status line directly above it, as on the score page. */
 .example-actions { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 32px; }
 .example-actions a, .example-next a { min-height: 44px; display: inline-flex; align-items: center; font-weight: 700; }
 .example-actions .btn { min-height: 56px; padding-left: 18px; }
@@ -1352,6 +1373,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .open-card > h2 { font-size: 1.5rem; }
     .open-body details > .field { padding-left: 12px; }
     .drop-hint { display: none; }
+    .drop-hint + .hint { padding-left: 0; }
     .dropzone { padding: 14px 14px 10px; }
 
     .example { margin-top: 48px; }
@@ -1380,7 +1402,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     html { scroll-behavior: auto; }
     summary .chev, .btn, .file-key, input[type="file"]::file-selector-button, .mk, .card, .form.options .size-choices .check { transition: none; }
     .btn:active, .btn.sounding, .btn.primary:active, .file-key:active, input[type="file"]::file-selector-button:active { transform: none; }
-    .card:has(input:checked), .form.options .size-choices .check:has(input:checked) { transform: none; }
     /* Keys are marked a beat at a time and the note's line is filled whole while it sounds. */
     .dur.now .dur-fill { transform: scaleX(1); }
 }

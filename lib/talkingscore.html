@@ -92,7 +92,7 @@
     <div class="disc-row">
         {% if music_segments %}
         <details id="go-to" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>Go to a bar</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="sum-name">Go to<span class="sum-more"> a bar</span></span></summary>
             <div class="panel">
                 <div class="row goto-row">
                     <label class="goto"><span>Bar number</span><input class="input" type="number" id="goto-bar" min="{{ score_data.firstPrintedBar }}" max="{{ score_data.lastPrintedBar }}" value="{{ score_data.firstPrintedBar }}" aria-describedby="goto-error" aria-keyshortcuts="Alt+G"></label>
@@ -214,7 +214,7 @@
         </details>
         {% endif %}
         <details id="about" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>About this score</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="sum-name">About<span class="sum-more"> this score</span></span></summary>
             <div class="panel about">
                 <dl class="facts">
                     {% for fact in facts.piece %}<dt>{{ fact.label }}</dt><dd>{{ fact.value }}</dd>{% endfor %}
@@ -234,7 +234,7 @@
             </div>
         </details>
         <details id="download" name="reader-panels">
-            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{% if export_mode %}Print{% else %}Share, download or print{% endif %}</summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg>{% if export_mode %}Print{% else %}<span class="sum-name">Share<span class="sum-more">, download or print</span></span>{% endif %}</summary>
             <div class="panel">
                 {% if share_path %}
                 <div class="field share">

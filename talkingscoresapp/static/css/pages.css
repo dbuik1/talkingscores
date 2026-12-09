@@ -41,6 +41,9 @@
    other key on these pages has an ink top edge. */
 .k-card .btn:not(.primary), .k-card .file-key { box-shadow: inset 0 4px 0 var(--edge), inset 0 -5px 0 var(--key-side), var(--lift); }
 .k-card .btn:not(.primary):active, .k-card .file-key:active { box-shadow: inset 0 4px 0 var(--edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed); }
+/* A felt ring around a felt key reads as a second border, so a focused felt key
+   is ringed in ink: one ring, clear of the key by the same 3px gap. */
+.k-card .btn.primary:focus-visible { outline-color: var(--ink); }
 
 /* A closing line under the card: what else the reader can do from here. */
 .page-note { color: var(--muted); font-size: 1.0625rem; max-width: 62ch; }
@@ -186,7 +189,7 @@
 .tick:nth-child(4), .tick:nth-child(4)::before, .tick:nth-child(4) .tick-fill { animation-delay: -1s; }
 
 @keyframes tick-lit {
-    0% { background: var(--panel); box-shadow: inset 0 3px 0 var(--ink); }
+    0% { background: var(--tick-lit, var(--panel)); box-shadow: inset 0 3px 0 var(--ink); }
     25%, 100% { background: transparent; box-shadow: none; }
 }
 @keyframes tick-now {
@@ -199,11 +202,23 @@
     25%, 100% { transform: scaleX(0); opacity: 0; }
 }
 
+/* Dark: the panel fill is too close to the card to mark the lit cell, so the
+   lit cell takes a fifth of the light ink over the card; its top edge and the
+   "now" triangle stay in the light ink. */
+@media not (forced-colors: active) {
+    html[data-theme="dark"] .ticks { --tick-lit: color-mix(in srgb, var(--ink) 20%, var(--card)); }
+}
+@media (prefers-color-scheme: dark) and (not (forced-colors: active)) {
+    html:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="contrast"]) .ticks { --tick-lit: color-mix(in srgb, var(--ink) 20%, var(--card)); }
+}
+
 /* Once the page stops waiting, the beats stop with it. */
 .wait-card:has([role="status"][hidden]) .ticks { display: none; }
 
 .wait-status { font-size: 1.3125rem; font-weight: 700; line-height: 1.4; }
 .wait-card .hint { max-width: 56ch; }
+.wait-card .wait-elapsed { margin-top: -8px; font-variant-numeric: tabular-nums; }
+.wait-elapsed[hidden] { display: none; }
 .wait-out { font-size: 1.125rem; }
 .wait-out a { display: inline-flex; align-items: center; min-height: 44px; }
 .wait-next { display: flex; flex-direction: column; gap: 24px; }
@@ -263,6 +278,8 @@
    message at the top of the page. */
 .choice-sub.invalid { border: 2px solid var(--felt-edge); padding: 12px 16px 16px; margin-left: 0; }
 .choice-sub.invalid .hint { margin-left: 38px; }
+.listing-note { display: flex; flex-direction: column; gap: 4px; }
+.listing-note > p:first-child a { display: inline-flex; align-items: center; min-height: 44px; }
 /* The message takes focus on load to be read out; its own border already marks it. */
 #listing-error:focus-visible, #listing-error:focus { outline: none; }
 
@@ -281,9 +298,11 @@
 .contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .contact-key .btn.primary { text-align: center; }
 .contact-address { color: var(--ink); font-weight: 700; user-select: all; }
-/* Contact is one card: what to include in a report, then the key that sends it. */
-.contact-report { max-width: none; }
-.contact-report h2 { font-size: 1.375rem; line-height: 1.3; }
+/* Contact is one card: the key that sends an email, then what to include when
+   reporting a score, under a rule. */
+.contact-line { font-size: 1.1875rem; color: var(--ink); }
+.contact-report { max-width: none; border-top: 1px solid var(--hairline); padding-top: 24px; }
+.contact-report h2 { font-size: 1.1875rem; line-height: 1.3; }
 .contact-key .hint { overflow-wrap: anywhere; }
 
 @media (max-width: 640px) {
@@ -294,7 +313,11 @@
     .midi-settings { flex-basis: 100%; align-items: flex-end; gap: 24px; }
     .midi-settings .goto { flex-direction: column; align-items: flex-start; gap: 4px; }
     .midi-card .toolbar .midi-settings .check { flex: 1 1 auto; white-space: nowrap; }
-    .midi-time { min-width: 0; }
+    /* The slider takes the full width under its label, and the time sits on
+       its own line under the slider. */
+    .midi-card .toolbar .goto.wide { flex-direction: column; align-items: stretch; gap: 4px; }
+    .midi-card .toolbar .goto.wide input[type="range"] { width: 100%; }
+    .midi-time { min-width: 0; text-align: left; }
     .ticks { height: 48px; }
     .choice { padding: 14px 16px; }
     .choice-sub .hint { margin-left: 0; }
@@ -312,6 +335,7 @@
 @media (forced-colors: active) {
     .k-card { border-color: CanvasText; border-top-color: CanvasText; }
     .k-card select.input { border-top: 2px solid CanvasText; }
+    .k-card .btn.primary:focus-visible { outline-color: Highlight; }
     .midi-card input[type="range"] { appearance: auto; -webkit-appearance: auto; background: none; }
     .k-card .btn[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
     .choice { border-color: CanvasText; }

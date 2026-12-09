@@ -13,6 +13,7 @@
     <div class="next-head">
         <h2 class="next-step">Export the score again as uncompressed MusicXML</h2>
         <p class="hint">In MuseScore, choose File, Export, then MusicXML, uncompressed (.musicxml)</p>
+        <p class="hint">In Sibelius or Dorico, export as MusicXML and choose uncompressed</p>
     </div>
     <a class="btn primary" href="{% url 'index' %}">Open the new file</a>
     <p class="hint">To report this problem, email the file to {% with subject="Talking score could not be made from "|add:filename %}<a href="mailto:contact@davidbuik.com?subject={{ subject|urlencode:"" }}">contact@davidbuik.com</a>{% endwith %}</p>

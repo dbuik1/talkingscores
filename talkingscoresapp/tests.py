@@ -180,8 +180,9 @@ class BasicFunctionalityTests(TestCase):
         response = self.client.get(reverse("index"))
         content = response.content.decode("utf-8")
 
-        # The file rules sit above the control they govern, not under it.
-        self.assertLess(content.index("up to 10 MB"), content.index('type="file"'))
+        # The file rules sit inside the drop zone, under the line beside the key.
+        zone = content[content.index('class="dropzone"'):content.index('id="file-drop-status"')]
+        self.assertLess(zone.index('id="file-drop-hint"'), zone.index("up to 10 MB"))
         # The rules are attached to the control, so they are read out with it.
         self.assertIn('aria-describedby="file-rules"', content)
         # Dragging a file needs a mouse, so its hint is kept from screen readers.
@@ -231,9 +232,11 @@ class BasicFunctionalityTests(TestCase):
 
     def test_change_log_opens_on_the_newest_month_only(self):
         content = self.client.get(reverse('change-log')).content.decode("utf-8")
-        latest = content[content.index('aria-label="Latest changes"'):content.index('class="changelog-years"')]
-        self.assertEqual(latest.count('class="entry"'), 1)
-        self.assertIn('October 2026', content[content.index('class="changelog-years"'):])
+        import re
+        rows = re.findall(r'<details class="year[^"]*" id="[^"]+"( open)?>\s*<summary>.*?<h2>([^<]+)</h2>', content)
+        self.assertEqual(rows[0], (' open', 'November 2026'))
+        self.assertTrue(all(not opened for opened, _ in rows[1:]))
+        self.assertIn('October 2026', content[content.index('id="changes-2026"'):])
         self.assertLess(content.index('What it handles today'), content.index('November 2026'))
 
     def test_change_log_loads(self):
@@ -3182,11 +3185,14 @@ class FindAScorePageTests(TestCase):
         second = self.client.get(reverse("find-a-score"), {"collection": "Bach chorales", "page": "2"})
 
         self.assertEqual(len(first.context["results"]), 50)
-        self.assertContains(first, "Showing 1 to 50")
-        self.assertContains(first, "Next: scores 51 to 100")
-        self.assertContains(second, "Showing 51 to 100")
-        self.assertContains(second, "Previous: scores 1 to 50")
-        self.assertContains(second, "Next: scores 101 to 150")
+        total = first.context["total_text"]
+        # The pager is the same above and below the list.
+        self.assertContains(first, "Scores 1 to 50 of " + total, count=2)
+        self.assertContains(first, "Next: scores 51 to 100", count=2)
+        self.assertNotContains(first, "Previous: scores")
+        self.assertContains(second, "Scores 51 to 100 of " + total, count=2)
+        self.assertContains(second, "Previous: scores 1 to 50", count=2)
+        self.assertContains(second, "Next: scores 101 to 150", count=2)
 
     def test_results_are_in_the_order_the_page_states(self):
         from talkingscoresapp.views import by_composer
@@ -4000,7 +4006,7 @@ class HomepageExampleTests(TestCase):
         sentences = [re.sub(r"</?b>", "", found) for found in re.findall(r'<p class="bar-words">(.*?)</p>', content)]
         self.assertEqual(sentences, [bar["text"] for part in example["parts"] for bar in part["bars"]])
         self.assertEqual(len(re.findall(r'class="beat-strip(?: repeat)?" aria-hidden="true"', content)), 4)
-        self.assertIn('class="mini-keys" aria-hidden="true"', content)
+        self.assertIn('class="keys-row" aria-hidden="true"', content)
         self.assertIn('class="mk white middle-c" data-midi="60"', content)
         self.assertIn('data-bpm="132', content)
         # The slur over the right hand's bar 2 runs from its first beat to the end of beat 2.
@@ -4010,6 +4016,7 @@ class HomepageExampleTests(TestCase):
         self.assertIn('id="example-download"', content)
         # The play key and its status line come before the bars it plays.
         self.assertIn('id="example-status" aria-live="polite"', content)
+        self.assertLess(content.index('id="example-status"'), content.index('id="example-play"'))
         self.assertLess(content.index('id="example-play"'), content.index('class="example-parts"'))
 
     def test_the_clip_is_in_the_tree_and_small(self):

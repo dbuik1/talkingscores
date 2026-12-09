@@ -17,7 +17,10 @@
 <p><a href="{{ link }}">Back to the talking score</a></p>
 {% else %}
 {% if error %}
-<div class="callout error-callout" id="listing-error" tabindex="-1"><p><a href="#rights">{{ error }}</a></p></div>
+<div class="callout error-callout" id="listing-error" tabindex="-1">
+    <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
+    <p><a href="#rights">{{ error }}</a></p>
+</div>
 <script>
     (function () {
         var summary = document.getElementById("listing-error");
@@ -54,6 +57,9 @@
         <button class="btn primary" type="submit" aria-describedby="save-hint">Save and go back</button>
     </div>
 </form>
-<p class="page-note"><a href="{{ link }}">Back to the talking score</a> without saving. To have a listed score taken down, email its link to <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a>.</p>
+<div class="page-note listing-note">
+    <p><a href="{{ link }}">Back to the talking score without saving</a></p>
+    <p>To have a listed score taken down, email its link to <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a></p>
+</div>
 {% endif %}
 {% endblock content %}

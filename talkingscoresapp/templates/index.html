@@ -48,16 +48,18 @@
             {% endif %}
             <div class="field{% if upload_errors.filename %} invalid{% endif %}" id="file-field">
                 <label for="id_filename">{% if reads_images %}Score file{% else %}MusicXML file{% endif %}</label>
-                {% if reads_images %}
-                <p class="hint" id="file-rules">MusicXML up to 10 MB, or a PDF or photo of printed music up to 20 MB</p>
-                {% else %}
-                <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10 MB</p>
-                {% endif %}
                 {% if upload_errors.filename %}<p class="field-status error" id="file-error"><span class="visually-hidden">Error: </span>{{ upload_errors.filename }}</p>{% endif %}
                 <div class="dropzone">
                     <label class="file-key"><input type="file" id="id_filename" name="filename" accept="{{ accepted_extensions }}"{% if upload_errors.filename %} aria-describedby="file-rules file-error" aria-invalid="true"{% else %} aria-describedby="file-rules"{% endif %}>Choose a file</label>
+                    <div class="drop-text">
+                        <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
+                        {% if reads_images %}
+                        <p class="hint" id="file-rules">MusicXML up to 10 MB, or a PDF or photo of printed music up to 20 MB</p>
+                        {% else %}
+                        <p class="hint" id="file-rules">.musicxml, .xml or .mxl, up to 10 MB</p>
+                        {% endif %}
+                    </div>
                     <span class="file-name" id="file-name" aria-hidden="true"></span>
-                    <span class="hint drop-hint" id="file-drop-hint" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24" width="20" height="20"><path d="M12 3.5v11M7.5 10l4.5 4.5 4.5-4.5M4.5 15.5v4h15v-4"></path></svg>or drop it here</span>
                 </div>
                 <p class="field-status" id="file-drop-status" aria-live="polite" hidden></p>
             </div>
@@ -86,9 +88,9 @@
         </div>
         {% if example.audio %}
         <div class="example-actions">
+            <p class="status" id="example-status" aria-live="polite"></p>
             <button class="btn" type="button" id="example-play" data-src="{% static example.audio %}" hidden><svg class="when-idle" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M7 4.5v15l12-7.5z"></path></svg><svg class="when-sounding" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><rect x="6.5" y="6.5" width="11" height="11"></rect></svg><span class="label">Play bars 1 and 2</span></button>
             <a id="example-download" href="{% static example.audio %}" download>Download bars 1 and 2 as MP3</a>
-            <p class="status" id="example-status" aria-live="polite"></p>
         </div>
         {% endif %}
         <div class="example-parts">
@@ -112,7 +114,8 @@
             </div>
             {% endfor %}
         </div>
-        <div class="mini-keys" aria-hidden="true">
+        <div class="keys-row" aria-hidden="true">
+        <div class="mini-keys">
             <p class="middle-c-label" style="left:{{ example.keyboard.middle_c_left }}%"><span class="ring"></span>middle C</p>
             <div class="mini-keybed">
                 {% for key in example.keyboard.whites %}<span class="mk white{% if key.middle_c %} middle-c{% endif %}" data-midi="{{ key.midi }}" style="left:{{ key.left }}%;width:{{ example.keyboard.white_width }}%"></span>{% endfor %}
@@ -121,6 +124,8 @@
             <div class="octave-names">
                 {% for octave in example.keyboard.octaves %}<span class="octave-{{ octave.name }}" style="left:{{ octave.left }}%">{{ octave.name }}</span>{% endfor %}
             </div>
+        </div>
+        <p class="hint keys-caption">Each key goes down as its note plays</p>
         </div>
         <p class="example-next"><a href="{% url 'library-score' example.entry_id %}">Open the full talking score</a></p>
         {% if example.audio %}

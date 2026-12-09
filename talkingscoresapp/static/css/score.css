@@ -126,9 +126,9 @@ body.reader .toolbar.pinned .status {
 }
 
 /* Previous at the first group and Next at the last stay focusable and say where
-   the reader is, so they are dimmed rather than disabled: the same key, top edge
-   and lip in the rule colour, 3:1 or more on the ground, with muted words and no
-   lift. */
+   the reader is, so they are dimmed rather than disabled: the same key built as
+   the others are, its sides, top edge and the line under its lip in the rule
+   colour, 3:1 or more on the ground, with muted words. */
 body.reader .toolbar .btn[aria-disabled="true"],
 body.reader .toolbar .btn[aria-disabled="true"]:hover,
 body.reader .toolbar .btn[aria-disabled="true"]:active {
@@ -136,7 +136,7 @@ body.reader .toolbar .btn[aria-disabled="true"]:active {
     background: var(--card);
     border: 2px solid var(--rule);
     border-top: 0;
-    box-shadow: inset 0 4px 0 var(--rule), inset 0 -5px 0 var(--key-side);
+    box-shadow: inset 0 4px 0 var(--rule), inset 0 -5px 0 var(--key-side), var(--lift);
     transform: none;
     opacity: 1;
     cursor: default;
@@ -187,6 +187,10 @@ body.reader .btn:not(.primary, .listen):active,
 body.reader .btn:not(.primary, .listen).sounding {
     box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
 }
+/* A key held down by playback or reading keeps its place in the row: its lip
+   shrinks and its top edge turns felt, and only a press in progress drops it
+   3px. Its box, and the words on it, stay level with the keys beside it. */
+body.reader .toolbar .btn.sounding:not(:active) { transform: none; }
 body.reader .btn:disabled { box-shadow: none; }
 
 /* Each play key and Read aloud is as wide as the longer of its two labels, so
@@ -206,13 +210,13 @@ body.reader .btn:disabled { box-shadow: none; }
     background: var(--felt);
     color: var(--felt-ink);
     border: 0;
-    padding-bottom: 9px;
+    padding-bottom: 7px;
     box-shadow: inset 0 -5px 0 var(--felt-tip), var(--lift);
 }
 .toolbar #play-group:not(:disabled):hover { background: var(--felt); color: var(--felt-ink); filter: brightness(0.92); }
+.toolbar #play-group:not(:disabled):active { transform: translateY(3px); }
 .toolbar #play-group:not(:disabled):active,
 .toolbar #play-group.sounding {
-    transform: translateY(3px);
     box-shadow: inset 0 -2px 0 var(--felt-tip), var(--lift-pressed);
 }
 .toolbar:has(#play-group) .btn.listen {
@@ -223,9 +227,9 @@ body.reader .btn:disabled { box-shadow: none; }
     box-shadow: inset 0 4px 0 var(--edge), inset 0 -5px 0 var(--key-side), var(--lift);
 }
 .toolbar:has(#play-group) .btn.listen:hover { background: var(--key-hover); filter: none; }
+.toolbar:has(#play-group) .btn.listen:active { transform: translateY(3px); }
 .toolbar:has(#play-group) .btn.listen:active,
 .toolbar:has(#play-group) .btn.listen.sounding {
-    transform: translateY(3px);
     box-shadow: inset 0 4px 0 var(--felt-edge), inset 0 -2px 0 var(--key-side), var(--lift-pressed);
 }
 
@@ -329,6 +333,13 @@ body[data-playing] .group.current > h2::before {
     height: 9px;
     background: var(--felt-edge);
     clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+
+/* On a dark ground the lit fill is felt at 45%, so the band reads by its fill
+   as well as its top line: ink on it is 11:1. */
+html[data-theme="dark"] body[data-playing] .group.current > h2 { background: color-mix(in srgb, var(--felt) 45%, var(--paper)); }
+@media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]):not([data-theme="dark"]):not([data-theme="contrast"]) body[data-playing] .group.current > h2 { background: color-mix(in srgb, var(--felt) 45%, var(--paper)); }
 }
 
 /* The open group while sounding also carries a felt edge down its whole length,
@@ -516,12 +527,24 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .meta { font-size: 0.9375rem; }
     .meta li:not(.composer, .length) { display: none; }
     .meta li.composer { white-space: normal; }
-    /* Two names to a row in cells of equal width, so no name is left alone on a line. */
-    body.reader .disc-row { flex-direction: row; gap: 0 8px; }
-    body.reader .disc-row > details > summary { font-size: 1rem; }
+    /* The four panels share one row under the keys, each name cut to its first
+       word or two, so the first bar starts higher on the first screen. The rest
+       of each name stays in it for a screen reader. */
+    body.reader .disc-row { flex-direction: row; gap: 0 4px; margin-inline: -4px; }
+    body.reader .disc-row > details > summary { font-size: 1rem; grid-template-columns: 16px minmax(0, 1fr); column-gap: 4px; padding: 4px; white-space: nowrap; }
+    body.reader .disc-row > details > summary .chev { width: 16px; height: 16px; }
+    body.reader .disc-row .sum-more {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+    }
     @supports selector(::details-content) {
-        body.reader .disc-row,
-        body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+        body.reader .disc-row { grid-template-columns: repeat(4, max-content); justify-content: space-between; }
+        body.reader .disc-row:not(:has(#go-to)) { grid-template-columns: repeat(2, max-content); justify-content: start; gap: 0 24px; }
     }
     .group.current h2 { min-height: 48px; }
     /* The text size stays as the reader set it: a narrow window is as often a
@@ -550,7 +573,7 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     .toolbar .cluster + .cluster { display: flex; flex-wrap: wrap; }
     .toolbar .cluster .btn { min-width: 0; min-height: 44px; padding: 2px 10px 5px; gap: 6px; font-size: 1.0625rem; line-height: 1.25; text-align: center; white-space: nowrap; }
     .toolbar .cluster + .cluster .btn { flex: 1 1 auto; }
-    .toolbar #play-group:not(:disabled) { padding-bottom: 9px; }
+    .toolbar #play-group:not(:disabled) { padding-bottom: 7px; }
     /* Larger text: a label may wrap rather than run past its key. */
     html[data-interface] .toolbar .cluster .btn { white-space: normal; text-wrap: balance; }
     /* The end of a group: both keys the full width, one above the other. */
@@ -562,17 +585,29 @@ html[data-theme="contrast"] .colour-background [class*="colour-"] {
     body[data-playing] .group.current::after { left: -12px; }
 }
 
-/* A window narrower than a phone: a label may wrap inside its key. */
+/* A window narrower than a phone: a label may wrap inside its key, and the
+   panel names take two to a row. */
 @media (max-width: 359px) {
     .toolbar .cluster .btn { white-space: normal; text-wrap: balance; }
+    @supports selector(::details-content) {
+        body.reader .disc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+    }
+}
+/* Larger buttons and menus on a phone: the panel names take two to a row, in
+   full, and may wrap. */
+@media (max-width: 640px) {
+    html[data-interface] body.reader .disc-row > details > summary { white-space: normal; }
+    html[data-interface] body.reader .disc-row .sum-more { position: static; width: auto; height: auto; margin: 0; overflow: visible; clip: auto; white-space: normal; }
+    @supports selector(::details-content) {
+        html[data-interface] body.reader .disc-row { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: stretch; }
+    }
 }
 
 @media (prefers-reduced-motion: reduce) {
     .group-toggle, .group-toggle .chev { transition: none; }
     .toolbar #play-group:not(:disabled):active,
-    .toolbar #play-group.sounding,
     .toolbar:has(#play-group) .btn.listen:active,
-    .toolbar:has(#play-group) .btn.listen.sounding { transform: none; }
+    body.reader .toolbar .btn:active { transform: none; }
 }
 
 @media (forced-colors: active) {

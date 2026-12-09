@@ -17,6 +17,7 @@
         <p><a id="reading-next-link" class="btn primary" href="{% url 'index' %}">Open a different score</a></p>
     </div>
     <p class="hint" id="reading-wait">A page can take a few minutes. The options for the talking score open here when the music has been read.</p>
+    <p class="hint wait-elapsed" id="reading-elapsed" aria-hidden="true" hidden>Waiting for 0:00</p>
     <p class="wait-out" id="reading-out"><a href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
@@ -33,6 +34,17 @@
     const readingNextMessage = document.getElementById('reading-next-message');
     const pollDeadline = Date.now() + 30 * 60 * 1000;
 
+    // The elapsed time is drawn, not announced: a status line read out every
+    // second would talk over the reader. It is hidden from screen readers.
+    const elapsedLine = document.getElementById('reading-elapsed');
+    const waitStarted = Date.now();
+    elapsedLine.hidden = false;
+    const elapsedTimer = setInterval(() => {
+        const seconds = Math.floor((Date.now() - waitStarted) / 1000);
+        const rest = seconds % 60;
+        elapsedLine.textContent = 'Waiting for ' + Math.floor(seconds / 60) + ':' + (rest < 10 ? '0' : '') + rest;
+    }, 1000);
+
     function setReadingStatus(message) {
         // Writing the same text again re-announces it, so an unchanged poll is silent.
         if (readingStatus && message && readingStatus.textContent !== message) {
@@ -45,6 +57,8 @@
         // the message is read out in full before the link.
         readingStatus.hidden = true;
         document.getElementById('reading-wait').hidden = true;
+        document.getElementById('reading-elapsed').hidden = true;
+        clearInterval(elapsedTimer);
         document.getElementById('reading-out').hidden = true;
         readingNextMessage.textContent = message;
         if (href) {
