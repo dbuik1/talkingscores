@@ -128,7 +128,7 @@
                         <option value="onChange" selected>When it changes</option>
                         <option value="brailleRules">By braille rules</option>
                         <option value="everyNote">On every note</option>
-                        <option value="firstNote">On the first note of a group</option>
+                        <option value="firstNote">On the first note of each bar</option>
                     </select></span>
                 <span class="setting"><label for="octave_position">Octave position</label>
                     <select class="input" name="octave_position" id="octave_position">
@@ -296,7 +296,7 @@
         </details>
 
         <details class="section" name="option-details">
-            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Groups</span><span class="current" data-summary="bars_at_a_time beat_division"></span></summary>
+            <summary><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"></path></svg><span class="label">Groups and beats</span><span class="current" data-summary="bars_at_a_time beat_division"></span></summary>
             <div class="section-body">
                 <span class="setting"><label for="bars_at_a_time">Bars per group</label>
                     <select class="input" name="bars_at_a_time" id="bars_at_a_time" data-any-style>
@@ -305,7 +305,7 @@
                         <option value="4">4</option>
                         <option value="8">8</option>
                     </select></span>
-                <span class="setting"><label for="beat_division">Group the notes by</label>
+                <span class="setting"><label for="beat_division">Count each bar in</label>
                     <select class="input" name="beat_division" id="beat_division" data-any-style>
                         {% for option in score_info.beat_division_options %}
                         <option value="{{ option.value }}"{% if forloop.counter == 2 %} selected{% endif %}>{{ option.display }}</option>
