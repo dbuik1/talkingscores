@@ -26,11 +26,11 @@ STYLE_NAMES = {
 # reads in that style. A style without both is a style nobody can choose
 # knowingly.
 STYLE_SUMMARIES = {
-    "plain": "Note lengths counted in beats, with no musical terms.",
-    "standard": "Rhythm then pitch, grouped by beat.",
-    "compact": "No beat numbers, octave numbers only when the octave changes.",
-    "braille40": "Abbreviations and braille octave marks, pitch first.",
-    "reference": "Every note named in full, with intervals and beams.",
+    "plain": "Note lengths in beats, no musical terms",
+    "standard": "Rhythm then pitch, grouped by beat",
+    "compact": "No beat numbers, octave numbers when the octave changes",
+    "braille40": "Abbreviated, pitch first, octave numbers by braille rules",
+    "reference": "Every note in full, with intervals and beams",
 }
 
 DEFAULT_STYLE = "standard"
@@ -116,9 +116,6 @@ class RenderSettings:
 
     def __contains__(self, name):
         return hasattr(self, name)
-
-    def as_dict(self):
-        return {f.name: getattr(self, f.name) for f in fields(self)}
 
     @property
     def style_name(self):

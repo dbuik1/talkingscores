@@ -16,10 +16,10 @@
     <p><a id="processing-next-link" class="btn" href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
-<p id="processing-wait">This usually takes about a minute. The talking score opens on this page when it is ready.</p>
+<p id="processing-wait">This takes about a minute. The talking score opens on this page.</p>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot update by itself. Reload the page every minute or so until the talking score opens.</p>
+    <p class="noscript">With JavaScript off, this page cannot update by itself. Reload it every minute until the talking score opens.</p>
 </noscript>
 {% endblock content %}
 
@@ -58,7 +58,7 @@
     (function pollStatus() {
         if (Date.now() > pollDeadline) {
             stopWithNextStep(
-                'The talking score is taking longer than usual. Reload this page to keep waiting.',
+                'This is taking longer than usual. Reload the page to keep waiting.',
                 "{% url 'index' %}",
                 'Open a different score'
             );

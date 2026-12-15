@@ -26,6 +26,13 @@ ABBREVIATED_DURATIONS = {
     '16th': 'sq', '32nd': 'dsq', '64th': 'hdsq', 'breve': 'br', 'zero': 'gr',
 }
 
+# A metronome mark is often written with a note drawn by a music font, one letter
+# to a note, so the letter alone would be read as a letter.
+GLYPH_DURATIONS = {"w": "whole", "h": "half", "q": "quarter", "e": "eighth", "x": "16th"}
+
+MUSIC_FONT_HINTS = ("opus", "maestro", "petrucci", "sonata", "bravura", "emmentaler", "engraver", "jazz")
+
+
 DOT_WORDS = {0: '', 1: 'dotted', 2: 'double dotted', 3: 'triple dotted'}
 
 DESCRIPTIVE_OCTAVES = {
@@ -184,7 +191,8 @@ class Vocabulary:
             return ''
         if self.settings.abbreviations:
             base = ABBREVIATED_DURATIONS.get(event.duration_type, event.duration_type or '')
-            return self.dots(event.dots) + base
+            # Dots follow the value: "dsq" is a demisemiquaver, "sqd" a dotted semiquaver.
+            return base + self.dots(event.dots)
         if names == 'plain':
             return beats_phrase(event.quarter_length, beat_quarter_length)
         table = AMERICAN_DURATIONS if names == 'american' else BRITISH_DURATIONS

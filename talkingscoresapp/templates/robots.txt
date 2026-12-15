@@ -5,3 +5,4 @@ Disallow: /score/
 Disallow: /library/
 Disallow: /s/
 
+Sitemap: {{ request.scheme }}://{{ request.get_host }}{% url 'sitemap' %}

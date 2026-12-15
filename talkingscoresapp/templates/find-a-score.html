@@ -1,12 +1,12 @@
 {% extends "base_site.html" %}
 
 {% block title %}Find a score - Talking Scores{% endblock %}
-{% block meta-description %}Search over 2,000 free scores, from piano pieces and songs to string quartets and Bach chorales, and open any of them as a talking score.{% endblock %}
+{% block meta-description %}Search over 2,000 free scores by composer or title, and open any of them as a talking score.{% endblock %}
 
 {% block content %}
 <div>
     <h1>Find a score</h1>
-    <p class="lead">{{ library_size }} free scores: piano pieces, songs, choral music, string quartets and Bach chorales. Each one opens as a talking score.</p>
+    <p class="lead">{{ library_size }} free scores. Each one opens as a talking score.</p>
 </div>
 
 <form class="form" action="{% url 'find-a-score' %}" method="get">
@@ -21,20 +21,22 @@
 <nav aria-label="Collections">
     <p class="small"><b>Browse</b>
     {% for name, count in collections %}
-        {% if name == collection and not query %}<span aria-current="page">{{ name }} ({{ count }})</span>{% else %}<a href="{% url 'find-a-score' %}?collection={{ name|urlencode }}">{{ name }} ({{ count }})</a>{% endif %}{% if not forloop.last %} &middot;{% endif %}
+        {% if name == collection and not query %}<span aria-current="page">{{ name }} ({{ count }})</span>{% else %}<a href="{% url 'find-a-score' %}?collection={{ name|urlencode }}">{{ name }} ({{ count }})</a>{% endif %}{% if not forloop.last %},{% endif %}
     {% endfor %}
     </p>
 </nav>
 
 {% if query or collection %}
-<p id="search-status" tabindex="-1">
-    {% if total %}
+{% if total %}
+<h2 id="search-status" tabindex="-1">
         {% if query %}{{ total }} score{{ total|pluralize }} match{{ total|pluralize:"es," }} &ldquo;{{ query }}&rdquo;.{% else %}{{ collection }}: {{ total }} score{{ total|pluralize }}.{% endif %}
         {% if total > results|length %} Showing {{ first }} to {{ last }}.{% endif %}
-    {% else %}
+</h2>
+{% else %}
+<p id="search-status" tabindex="-1">
         No scores match &ldquo;{{ query }}&rdquo;. Try the composer's last name, or one word from the title.
-    {% endif %}
 </p>
+{% endif %}
 <script>
     document.getElementById("search-status").focus();
 </script>
@@ -43,13 +45,12 @@
 {% endif %}
 
 {% if results %}
-<p class="small muted">A score opens as a talking score straight away. Change its wording under Options on its page.</p>
 <ol class="contents">
     {% for item in results %}
     <li>
         <div class="result">
             <a href="{{ item.href }}"><strong>{{ item.title }}</strong>{% if item.composer %}<span class="visually-hidden"> by {{ item.composer }}</span>{% endif %}</a>
-            <span class="small muted">{% if item.composer %}{{ item.composer }} &middot; {% endif %}{% if item.set and item.set != item.title %}{{ item.set }} &middot; {% endif %}{{ item.collection }}{% if item.download %} &middot; <a href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}</span>
+            <span class="small muted">{% if item.composer %}{{ item.composer }}, {% endif %}{% if item.set and item.set != item.title %}{{ item.set }}, {% endif %}{{ item.collection }}{% if item.download %}. <a href="{{ item.download }}">Download MusicXML<span class="visually-hidden"> of {{ item.title }}</span></a>{% endif %}</span>
         </div>
     </li>
     {% endfor %}
@@ -63,7 +64,7 @@
 {% endif %}
 
 {% if collection == shared_collection and not query %}
-<p class="small muted">Readers listed these talking scores themselves. To have one taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
+<p class="small muted">Readers added these talking scores themselves. To have one taken down, email <a href="mailto:contact@davidbuik.com">contact@davidbuik.com</a> with its link.</p>
 {% endif %}
 <p class="small muted">Library scores come from <a href="https://musescore.com/openscore-lieder-corpus" rel="noopener noreferrer">OpenScore</a> and from the <a href="https://www.music21.org/music21docs/about/referenceCorpus.html" rel="noopener noreferrer">music21 corpus</a>, and are free to read and download.</p>
 {% endblock content %}

@@ -16,10 +16,10 @@
     <p><a id="reading-next-link" class="btn" href="{% url 'index' %}">Open a different score</a></p>
 </div>
 
-<p id="reading-wait">A page can take a few minutes. The options for the talking score open here when the music has been read.</p>
+<p id="reading-wait">Reading a page of music takes a few minutes. Options opens here when it finishes.</p>
 
 <noscript>
-    <p class="noscript">JavaScript is turned off, so this page cannot check on its own. Reload it every minute or so to see whether the music has been read.</p>
+    <p class="noscript">With JavaScript off, this page cannot update by itself. Reload it every minute until Options opens.</p>
 </noscript>
 {% endblock content %}
 
@@ -53,7 +53,7 @@
 
     (function pollStatus() {
         if (Date.now() > pollDeadline) {
-            stopWithNextStep('Reading the music is taking longer than expected. Reload this page to keep waiting.');
+            stopWithNextStep('This is taking longer than usual. Reload the page to keep waiting.');
             return;
         }
         fetch("{% url 'reading-status' id %}", {headers: {'Accept': 'application/json'}})

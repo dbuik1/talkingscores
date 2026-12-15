@@ -1,39 +1,33 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version="1.0" encoding="UTF-8"?>{% with site=request.scheme|add:"://"|add:request.get_host %}
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
-    <loc>https://www.talkingscores.org/</loc>
-    <lastmod>2025-01-24</lastmod>
+    <loc>{{ site }}{% url 'index' %}</loc>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://www.talkingscores.org/find-a-score</loc>
-    <lastmod>2026-09-24</lastmod>
+    <loc>{{ site }}{% url 'find-a-score' %}</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>
   </url>
   <url>
-    <loc>https://www.talkingscores.org/midi-player</loc>
-    <lastmod>2026-10-30</lastmod>
+    <loc>{{ site }}{% url 'midi-player' %}</loc>
     <changefreq>monthly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.talkingscores.org/change-log</loc>
-    <lastmod>2025-01-24</lastmod>
+    <loc>{{ site }}{% url 'change-log' %}</loc>
     <changefreq>monthly</changefreq>
     <priority>0.8</priority>
   </url>
   <url>
-    <loc>https://www.talkingscores.org/contact-us</loc>
-    <lastmod>2025-01-24</lastmod>
+    <loc>{{ site }}{% url 'contact-us' %}</loc>
     <changefreq>yearly</changefreq>
     <priority>0.6</priority>
   </url>
   <url>
-    <loc>https://www.talkingscores.org/privacy-policy</loc>
-    <lastmod>2025-01-24</lastmod>
+    <loc>{{ site }}{% url 'privacy-policy' %}</loc>
     <changefreq>yearly</changefreq>
     <priority>0.5</priority>
   </url>
-</urlset>
+</urlset>{% endwith %}

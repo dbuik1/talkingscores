@@ -2,8 +2,8 @@
 
 Compares programs that read sheet music from an image (optical music
 recognition) on the same pages, and scores each against a known answer. It
-decides which reader the site uses for uploaded PDFs and photos, and is the
-yardstick for any reader we train ourselves.
+decides which reader the site uses for uploaded PDFs and photos, including
+readers trained here.
 
 The bench is separate from the site: it has its own Python environment
 (`requirements.txt`), because the scoring tool needs a newer music21 than the
@@ -24,7 +24,7 @@ answer ends up.
 
 ## Test sets
 
-- **Ours** (`sets/ours`): 20 pages built from the corpus bundled with music21,
+- **Built from music21** (`sets/ours`): 20 pages from the corpus bundled with music21,
   the opening bars of each score drawn by Verovio onto one A4 page. Six piano
   pieces, three songs, a chorale, three string quartets, three small
   ensembles and four single-line tunes. Built by `bench build`. Phone photos
@@ -55,7 +55,7 @@ For every page, `bench score` records:
 Results go to `runs/<set>/scores.csv` (one row per reader and page) and
 `runs/<set>/summary.md` (tables by kind of page and by texture).
 
-## Training our own reader
+## Training a reader
 
 `spark_train.sh` trains homr's transcription model on the Spark and adds the
 result to the bench as the reader `homr-spark`, scored against stock homr on
@@ -63,9 +63,10 @@ the same pages.
 
 homr publishes only its finished ONNX models, so training starts from scratch
 on the open scores homr itself uses: OpenScore Lieder and String Quartets,
-GrandStaff, Camera-PrIMuS, PDMX and MuseTrainer. The first hours download the
-scores and draw the training pages with MuseScore; training then takes days,
-at low priority under a 48 GB memory cap (`TRAIN_MEMORY` changes it).
+GrandStaff, Camera-PrIMuS, PDMX and MuseTrainer. It first downloads the scores
+and draws the training pages with MuseScore, then trains at low priority under
+a 48 GB memory cap (`TRAIN_MEMORY` changes it) until stopped. `status` shows
+the latest scores.
 
 ```
 bash omr_bench/spark_train.sh          # set up and start training in the background
@@ -93,6 +94,23 @@ bash omr_bench/spark_transcoda.sh status   # progress and GPU use
 bash omr_bench/spark_transcoda.sh stop     # stop; starting again resumes from the last checkpoint
 bash omr_bench/spark_transcoda.sh export   # add the best checkpoint to the bench
 ```
+
+## When a trained reader replaces the site's reader
+
+A reader from `spark_train.sh` or `spark_transcoda.sh` replaces the one the
+site runs when one `bench score` over the photos in `sets/ours/photos` and the
+Sheet Music Benchmark shows all of these:
+
+- Its **Error, notes** is lower than the current reader's on both sets.
+- Its **Error, all** is no higher than the current reader's on both sets.
+- It fails on no more pages than the current reader.
+- It finds at least as many dynamics, articulations and lyrics, since a
+  talking score reads them out.
+- Its slowest page finishes within `DJANGO_SCORE_READER_TIMEOUT` (600 seconds
+  unless set) on the machine that serves the site.
+
+Until a reader passes all five, training continues and the site keeps its
+current reader.
 
 ## Running it
 

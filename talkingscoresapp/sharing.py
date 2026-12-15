@@ -45,6 +45,12 @@ def _record_path(code, root):
 # What a reader's choice to list a score in the library adds to its record.
 # Saving options again keeps them.
 LISTING_FIELDS = ("listed", "title", "composer")
+# Who may rewrite an uploaded score's talking score besides the browser that
+# opened it. Saving options again keeps them.
+SHARING_FIELDS = ("editors", "edit_token", "edit_generation")
+EDITORS_OWNER = "owner"
+EDITORS_ANYONE = "anyone"
+EDIT_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{32,64}$")
 
 
 def write_record(score, options, root=MEDIA_ROOT):
@@ -53,7 +59,7 @@ def write_record(score, options, root=MEDIA_ROOT):
 
     code = short_code(score.id)
     earlier = read_record(code, root) or {}
-    record = {key: earlier[key] for key in LISTING_FIELDS if key in earlier}
+    record = {key: earlier[key] for key in LISTING_FIELDS + SHARING_FIELDS if key in earlier}
     record.update({
         "id": score.id,
         "filename": score.filename,
@@ -230,6 +236,60 @@ def set_listed(code, listed, title="", composer="", root=MEDIA_ROOT):
         record["title"] = title
         record["composer"] = composer
     write_text_file_atomic(_record_path(code, root), json.dumps(record))
+
+
+def _update_record(code, change, root):
+    from talkingscoresapp.models import write_text_file_atomic
+
+    record = read_record(code, root)
+    if record is None:
+        raise FileNotFoundError(code)
+    change(record)
+    write_text_file_atomic(_record_path(code, root), json.dumps(record))
+    return record
+
+
+def editors(record):
+    """EDITORS_ANYONE when anyone with the link may rewrite the talking score, otherwise EDITORS_OWNER."""
+    return EDITORS_ANYONE if record.get("editors") == EDITORS_ANYONE else EDITORS_OWNER
+
+
+def set_editors(code, who, root=MEDIA_ROOT):
+    def change(record):
+        record["editors"] = EDITORS_ANYONE if who == EDITORS_ANYONE else EDITORS_OWNER
+    _update_record(code, change, root)
+
+
+def edit_generation(record):
+    generation = record.get("edit_generation")
+    return generation if isinstance(generation, int) and generation >= 0 else 0
+
+
+def edit_token(record):
+    """The secret in the score's editing link, or None while the link is turned off."""
+    token = record.get("edit_token")
+    return token if isinstance(token, str) and EDIT_TOKEN_PATTERN.match(token) else None
+
+
+def create_edit_token(code, root=MEDIA_ROOT):
+    """Turn the editing link on, keeping its token if it is already on. Returns the token."""
+    def change(record):
+        if not edit_token(record):
+            record["edit_token"] = secrets.token_urlsafe(32)
+    return _update_record(code, change, root)["edit_token"]
+
+
+def turn_off_edit_token(code, root=MEDIA_ROOT):
+    """Remove the editing link. Raising the generation revokes every browser that opened the old link."""
+    def change(record):
+        record.pop("edit_token", None)
+        record["edit_generation"] = edit_generation(record) + 1
+    _update_record(code, change, root)
+
+
+def edit_token_matches(record, token):
+    current = edit_token(record)
+    return bool(current and isinstance(token, str) and secrets.compare_digest(current, token))
 
 
 def listed_scores(root=MEDIA_ROOT):

@@ -11,6 +11,7 @@ from talkingscoresapp import models as score_models
 from talkingscoresapp import views as views_module
 import requests
 from talkingscoresapp.management.commands import cleanup_media
+from talkingscoresapp.testing import MediaRootMixin, use_isolated_media
 from jinja2 import Environment, FileSystemLoader
 from unittest.mock import patch, Mock
 from io import StringIO
@@ -26,6 +27,7 @@ import re
 import runpy
 import socket
 import threading
+import types
 import zipfile
 
 # Score ids are the SHA-256 of the file, so tests use a well-formed 64-digit id.
@@ -33,6 +35,8 @@ VALID_ID = "a" * 64
 OTHER_ID = "b" * 64
 REAL_THREAD = threading.Thread
 PUBLIC_ADDRINFO = [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("93.184.216.34", 443))]
+
+use_isolated_media(globals())
 
 
 class FakeRawBody:
@@ -149,7 +153,7 @@ class BasicFunctionalityTests(TestCase):
         self.assertIn("talkingscores.middleware.ProductionSecurityHeadersMiddleware", score_settings.MIDDLEWARE)
         self.assertEqual(
             score_settings.STORAGES["staticfiles"]["BACKEND"],
-            "whitenoise.storage.CompressedStaticFilesStorage",
+            "talkingscores.storage.StaticFilesStorage",
         )
         self.assertTrue(score_settings.STATIC_ROOT.endswith("staticfiles"))
 
@@ -466,7 +470,7 @@ class DownloadTests(TestCase):
                          "bach-bars-1-to-2.mid")
         self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb4e4.mid"),
                          "bach-bar-4.mid")
-        self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb0e0.mid"),
+        self.assertEqual(views_module.saved_midi_name("bach.musicxml", "/m/bach.musicxmlb0e0.mid", pickup_bar=0),
                          "bach-pickup-bar.mid")
 
     def test_a_saved_midi_file_is_named_for_the_bars_written_not_the_bars_asked_for(self):
@@ -484,7 +488,7 @@ class DownloadTests(TestCase):
         )
 
         self.assertEqual(response.status_code, 400)
-        self.assertContains(response, "Missing MIDI parameter", status_code=400)
+        self.assertContains(response, "Add a first and last bar to the link", status_code=400)
         mock_get_midi.assert_not_called()
 
     @patch("talkingscoresapp.views.MidiHandler.get_or_make_midi_file")
@@ -571,7 +575,7 @@ class DownloadTests(TestCase):
         self.assertIn("score-bars-1-to-1000.mid", response["Content-Disposition"])
 
     def test_export_template_omits_download_and_midi_controls(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")))
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -593,7 +597,7 @@ class DownloadTests(TestCase):
         self.assertIn("/* reader */", html)
         self.assertIn("Print every bar", html)
     def test_export_template_can_inline_css(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")))
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context(
@@ -603,7 +607,7 @@ class DownloadTests(TestCase):
         self.assertIn("body { color: red; }", html)
         self.assertNotIn("static/css/score.css", html)
     def test_live_template_uses_static_css_path(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")))
         template = env.get_template("talkingscore.html")
 
         html = template.render(reader_context())
@@ -928,7 +932,7 @@ class DownloadTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         # The error names the action, and links to the control it is about.
-        self.assertContains(response, "Choose how many bars to read at a time")
+        self.assertContains(response, "Choose how many bars go in each group")
         self.assertContains(response, 'href="#bars_at_a_time"')
         mock_clear.assert_not_called()
 
@@ -1133,10 +1137,13 @@ class CacheAndMaintenanceTests(TestCase):
         threading.Thread(target=trickle, daemon=True).start()
         response = requests.get(f"http://127.0.0.1:{listener.getsockname()[1]}/score.musicxml",
                                 stream=True, timeout=2, proxies={"http": None, "https": None})
-        started = time.monotonic()
-        with self.assertRaises(score_models.RemoteFetchRefused):
-            score_models.read_within_deadline(response.raw, started + 0.5)
-        self.assertLess(time.monotonic() - started, 1.5)
+        # The clock moves on one tick per deadline check, so the outcome does not
+        # depend on how busy the machine is. A read that waited for a full chunk
+        # would get the whole body back before the clock passed the deadline.
+        ticks = iter(range(1000))
+        clock = types.SimpleNamespace(monotonic=lambda: next(ticks))
+        with patch.object(score_models, "time", clock), self.assertRaises(score_models.RemoteFetchRefused):
+            score_models.read_within_deadline(response.raw, 5)
         response.close()
         listener.close()
 
@@ -1533,7 +1540,7 @@ class GenerationLockTests(TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             score, data_path = self._score_in(temp_dir)
             with patch.object(score, "get_data_file_path", return_value=data_path):
-                score_models.write_text_file_atomic(data_path + ".html", "<html>cached</html>")
+                score_models.write_text_file_atomic(score.get_html_cache_file_path(), "<html>cached</html>")
                 with patch.object(score, "_generate_html") as mock_generate, \
                         patch("talkingscoresapp.models.threading.Thread", side_effect=self._run_generate_inline):
                     self.assertTrue(score.start_background_processing())
@@ -1561,8 +1568,8 @@ class GenerationLockTests(TestCase):
 class ReadingStyleTests(TestCase):
     """The description engine words the same facts differently for each reading style."""
 
-    FIXTURE = os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml")
-    GOLDEN_DIR = os.path.join(os.getcwd(), "talkingscoresapp", "golden")
+    FIXTURE = os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml")
+    GOLDEN_DIR = os.path.join(settings.BASE_DIR, "talkingscoresapp", "golden")
 
     def _formatter(self, options):
         from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
@@ -1649,7 +1656,7 @@ class ReadingStyleTests(TestCase):
         self.assertTrue(builder._rest_is_read(long_rest, 1.0, only_event_on_beat=False))
 
 
-class ReviewedEngineTests(TestCase):
+class EngineRuleTests(TestCase):
     """Musical rules the description engine must keep: accidentals, graces, beats, percussion, colours, braille."""
 
     def _score_path(self, score_stream):
@@ -1762,7 +1769,7 @@ class ReviewedEngineTests(TestCase):
         cleaned = clean_colour_map({"C</style><script>alert(1)</script>": "#ff0000", "D": "#00ff00", "x": "#0000ff"}, PITCH_COLOUR_KEYS)
         self.assertEqual(cleaned, {"d": "#00ff00"})
         formatter = HTMLTalkingScoreFormatter(
-            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml")),
+            Music21TalkingScore(os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml")),
             options={"style": "standard", "colour_position": "words", "colour_pitch": True,
                      "octave_colour_mode": "custom",
                      "pitch_colours": {"C</style><script>alert(1)</script>": "#ff0000"},
@@ -1825,7 +1832,7 @@ class ReviewedEngineTests(TestCase):
         # The fixture carries the time modification on each note and no bracket,
         # which is all a file has to write.
         formatter = HTMLTalkingScoreFormatter(
-            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "triplet-without-brackets.musicxml")),
+            Music21TalkingScore(os.path.join(settings.BASE_DIR, "test_scores", "triplet-without-brackets.musicxml")),
             options={"style": "standard"})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             text = formatter.render_text()
@@ -1837,7 +1844,7 @@ class ReviewedEngineTests(TestCase):
         # The fixture brackets a triplet crotchet plus quaver, then three triplet
         # quavers. Working the groups out from the notes would run them together.
         formatter = HTMLTalkingScoreFormatter(
-            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "two-triplet-groups.musicxml")),
+            Music21TalkingScore(os.path.join(settings.BASE_DIR, "test_scores", "two-triplet-groups.musicxml")),
             options={"style": "standard"})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             text = formatter.render_text()
@@ -1930,7 +1937,7 @@ class ReviewedEngineTests(TestCase):
     def test_a_drum_is_read_by_name_where_the_file_names_it(self):
         from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
         formatter = HTMLTalkingScoreFormatter(
-            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "drum-kit.musicxml")),
+            Music21TalkingScore(os.path.join(settings.BASE_DIR, "test_scores", "drum-kit.musicxml")),
             options={"style": "standard"})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             text = formatter.render_text()
@@ -1944,7 +1951,7 @@ class ReviewedEngineTests(TestCase):
         from lib.midiHandler import MidiHandler
         from music21 import converter
         from types import SimpleNamespace
-        fixture = os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml")
+        fixture = os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml")
         score = Music21TalkingScore(fixture)
         formatter = HTMLTalkingScoreFormatter(score, options={"style": "standard", "bars_at_a_time": 4})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
@@ -1977,7 +1984,7 @@ class ReviewedEngineTests(TestCase):
         from lib.midiHandler import MidiHandler
         from music21 import converter
         from types import SimpleNamespace
-        fixture = os.path.join(os.getcwd(), "test_scores", "split-bar.musicxml")
+        fixture = os.path.join(settings.BASE_DIR, "test_scores", "split-bar.musicxml")
         score = Music21TalkingScore(fixture)
         formatter = HTMLTalkingScoreFormatter(score, options={"style": "standard", "bars_at_a_time": 4})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
@@ -2001,7 +2008,7 @@ class ReviewedEngineTests(TestCase):
     def test_halves_a_repeat_divides_are_left_as_they_are_played(self):
         from talkingscoreslib import Music21TalkingScore
         score = Music21TalkingScore(
-            os.path.join(os.getcwd(), "test_scores", "Paganini - Le Streghe mvt 2.xml"))
+            os.path.join(settings.BASE_DIR, "test_scores", "Paganini - Le Streghe mvt 2.xml"))
         # A repeat barline falls part way through bar 8. The halves are never played one
         # after the other, so joining them would read music nobody plays.
         self.assertEqual(score.bar_label(8), "8")
@@ -2010,7 +2017,7 @@ class ReviewedEngineTests(TestCase):
 
     def test_counting_the_bars_again_leaves_them_where_they_are(self):
         from talkingscoreslib import Music21TalkingScore, number_bars_in_order
-        score = Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml"))
+        score = Music21TalkingScore(os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml"))
         # Audio is cut from a score a caller may already have counted, so counting a
         # second time has to reach the same bars as the first.
         self.assertEqual(number_bars_in_order(score.score), score.bar_labels)
@@ -2075,7 +2082,7 @@ class ReviewedEngineTests(TestCase):
 
     def test_a_pickup_bar_is_not_counted_as_a_bar(self):
         from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
-        fixture = os.path.join(os.getcwd(), "test_scores", "Paganini - Le Streghe mvt 2.xml")
+        fixture = os.path.join(settings.BASE_DIR, "test_scores", "Paganini - Le Streghe mvt 2.xml")
         formatter = HTMLTalkingScoreFormatter(Music21TalkingScore(fixture), options={"style": "standard"})
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             formatter.build()
@@ -2127,8 +2134,11 @@ class ReviewedEngineTests(TestCase):
         from lib.render_settings import RenderSettings
         builder = DescriptionBuilder(RenderSettings.for_style("braille40"))
         c4 = TSPitch("C", 4, 0, 60)
-        self.assertFalse(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))   # a sixth, same octave
-        self.assertFalse(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth
+        self.assertFalse(builder._octave_is_read(TSPitch("E", 4, 0, 64), c4))   # a third
+        self.assertFalse(builder._octave_is_read(TSPitch("G", 4, 0, 67), c4))   # a fifth, same octave
+        self.assertTrue(builder._octave_is_read(TSPitch("C", 5, 0, 72), TSPitch("G", 4, 0, 67)))  # a fourth, new octave
+        self.assertFalse(builder._octave_is_read(TSPitch("B", 3, 0, 59), TSPitch("D", 4, 0, 62)))  # a third, new octave
+        self.assertTrue(builder._octave_is_read(TSPitch("A", 4, 0, 69), c4))    # a sixth, same octave
         self.assertTrue(builder._octave_is_read(TSPitch("D", 5, 0, 74), c4))    # a ninth
 
     def test_braille_keeps_the_letters_of_accented_names(self):
@@ -2172,7 +2182,7 @@ class ReviewedEngineTests(TestCase):
 class ReaderPageTests(TestCase):
     """The score page is built bar by bar, and the downloaded copy stands on its own."""
 
-    FIXTURE = os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml")
+    FIXTURE = os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml")
 
     def _formatter(self, options):
         from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
@@ -2327,6 +2337,23 @@ class ReaderPageTests(TestCase):
         self.assertIn('data-bar="14" data-printed="13, continued"', html)
         self.assertIn("<small>Bar</small> 13, continued</h3>", html)
 
+    def test_a_range_names_a_shared_bar_number_as_a_bar_of_its_own(self):
+        from talkingscoreslib import bar_range_label
+        self.assertEqual(bar_range_label("3", "4"), "Bars 3 to 4")
+        self.assertEqual(bar_range_label("13", "13, continued"), "Bar 13 to bar 13, continued")
+        self.assertEqual(bar_range_label("8, continued", "9"), "Bar 8, continued, to bar 9")
+
+    def test_a_key_signature_is_written_in_words_unless_symbols_are_chosen(self):
+        from music21 import key
+        from talkingscoreslib import Music21TalkingScore
+        from lib.render_settings import RenderSettings
+        score = Music21TalkingScore(self.FIXTURE)
+        self.assertEqual(score.describe_key_signature(key.KeySignature(-2)),
+                         "B flat major (2 flats: B flat, E flat)")
+        score.use_settings(RenderSettings(accidental_style="symbols"))
+        self.assertEqual(score.describe_key_signature(key.KeySignature(3)),
+                         "A major (3 sharps: F♯, C♯, G♯)")
+
     def test_a_pickup_bar_keeps_go_to_bar_on_numbered_bars(self):
         from talkingscoreslib import HTMLTalkingScoreFormatter
         formatter = self._formatter({"style": "standard", "bars_at_a_time": 2})
@@ -2346,7 +2373,7 @@ class ReaderPageTests(TestCase):
         self.assertEqual(data["lastBar"], data["firstBar"])
 
     def test_a_score_with_no_bars_says_so(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")), autoescape=True)
+        env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")), autoescape=True)
         html = env.get_template("talkingscore.html").render(reader_context())
         self.assertIn("No bars could be read from this file.", html)
         self.assertNotIn('id="toolbar"', html)
@@ -2417,8 +2444,8 @@ class ExportDownloadTests(TestCase):
             fake.generateHTML.assert_called_once()
 
 
-class ReviewFixTests(TestCase):
-    """Edge cases raised in review: bad colours, unknown hosts, unusable names, dead-end pages and lock races."""
+class EdgeInputAndLockTests(TestCase):
+    """Bad colours, unknown hosts, unusable names, dead-end pages and lock races."""
 
     @patch("talkingscoresapp.views.TSScore.info")
     @patch("talkingscoresapp.views.TSScore.get_data_file_path")
@@ -2551,23 +2578,39 @@ class ReviewFixTests(TestCase):
         with tempfile.TemporaryDirectory() as temp_dir:
             score, data_path = self._locked_score(temp_dir)
             outcomes = iter([OSError("disk full"), True, True, True, True, True])
+            second_beat = threading.Event()
+
+            def refresh():
+                outcome = next(outcomes, True)
+                if mock_refresh.call_count >= 2:
+                    second_beat.set()
+                return _raise_or_return(outcome)
+
             with patch.object(score, "get_data_file_path", return_value=data_path), \
                     patch("talkingscoresapp.models.GENERATION_HEARTBEAT_SECONDS", 0.01), \
-                    patch.object(score, "refresh_generation_lock", side_effect=lambda: _raise_or_return(next(outcomes, True))) as mock_refresh, \
+                    patch.object(score, "refresh_generation_lock", side_effect=refresh) as mock_refresh, \
                     patch.object(score.logger, "warning") as mock_warning:
                 with score._generation_heartbeat():
-                    time.sleep(0.1)
+                    self.assertTrue(second_beat.wait(10))
             self.assertGreaterEqual(mock_refresh.call_count, 2)
             mock_warning.assert_called()
 
     def test_heartbeat_stops_once_the_lock_is_lost(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             score, data_path = self._locked_score(temp_dir)
+            first_beat = threading.Event()
+
+            def refresh():
+                first_beat.set()
+                return False
+
             with patch.object(score, "get_data_file_path", return_value=data_path), \
                     patch("talkingscoresapp.models.GENERATION_HEARTBEAT_SECONDS", 0.01), \
-                    patch.object(score, "refresh_generation_lock", return_value=False) as mock_refresh:
+                    patch.object(score, "refresh_generation_lock", side_effect=refresh) as mock_refresh:
                 with score._generation_heartbeat():
-                    time.sleep(0.1)
+                    self.assertTrue(first_beat.wait(10))
+                    # Several more beats would have passed if the heartbeat had kept going.
+                    time.sleep(0.05)
             self.assertEqual(mock_refresh.call_count, 1)
 
     def test_stale_takeover_leaves_one_owner(self):
@@ -2654,7 +2697,7 @@ class MidiFileTests(TestCase):
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
                 path = handler.make_midi_file(2, 3)
-                self.assertTrue(path.endswith("score.musicxmlp2b2e3.mid"))
+                self.assertTrue(path.endswith("score.musicxmlp3b2e3.mid"))
                 header, tracks = self._tracks_with_notes(path)
                 self.assertEqual(header, b"MThd")
                 self.assertGreaterEqual(tracks, 2)     # one track per part
@@ -2670,13 +2713,13 @@ class MidiFileTests(TestCase):
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir, {"start": "1", "end": "2"})
                 self.assertEqual(handler.requested_range(), (1, 2))
-                self.assertTrue(handler.get_or_make_midi_file().endswith("p2b1e2.mid"))
+                self.assertTrue(handler.get_or_make_midi_file().endswith("p3b1e2.mid"))
 
     def test_the_whole_score_is_written_when_no_range_is_asked_for(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
-                self.assertTrue(handler.make_midi_file().endswith("p2b1e3.mid"))
+                self.assertTrue(handler.make_midi_file().endswith("p3b1e3.mid"))
 
     def test_a_written_range_is_served_without_reading_the_score_again(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -2684,17 +2727,17 @@ class MidiFileTests(TestCase):
                 self._handler_in(temp_dir).make_midi_file(1, 2)
                 second = self._handler_in(temp_dir)
                 with patch("lib.midiHandler.parse_score") as mock_parse:
-                    self.assertTrue(second.make_midi_file(1, 2).endswith("p2b1e2.mid"))
+                    self.assertTrue(second.make_midi_file(1, 2).endswith("p3b1e2.mid"))
                 mock_parse.assert_not_called()
 
     def test_a_range_past_the_last_bar_writes_the_range_that_fits(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
                 handler = self._handler_in(temp_dir)
-                self.assertTrue(handler.make_midi_file(2, 900).endswith("p2b2e3.mid"))
-                self.assertTrue(handler.make_midi_file(900, 950).endswith("p2b3e3.mid"))
+                self.assertTrue(handler.make_midi_file(2, 900).endswith("p3b2e3.mid"))
+                self.assertTrue(handler.make_midi_file(900, 950).endswith("p3b3e3.mid"))
                 written = sorted(os.path.basename(path) for path in glob.glob(os.path.join(temp_dir, VALID_ID, "*.mid")))
-                self.assertEqual(written, ["score.musicxmlp2b2e3.mid", "score.musicxmlp2b3e3.mid"])
+                self.assertEqual(written, ["score.musicxmlp3b2e3.mid", "score.musicxmlp3b3e3.mid"])
 
     def test_a_failed_write_leaves_nothing_behind(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -2720,6 +2763,80 @@ class MidiFileTests(TestCase):
                 self.assertIsInstance(measure.rightBarline, bar.Repeat)
 
 
+class MidiProgramTests(TestCase):
+    """Each part is written with the MIDI program its instrument names."""
+
+    NAMED_PARTS = """<?xml version="1.0" encoding="UTF-8"?>
+<score-partwise version="3.1">
+  <part-list>
+    <score-part id="P1"><part-name>Melody</part-name>
+      <score-instrument id="P1-I1"><instrument-name>Melody</instrument-name></score-instrument>
+      <midi-instrument id="P1-I1"><midi-channel>1</midi-channel><midi-program>57</midi-program></midi-instrument>
+    </score-part>
+    <score-part id="P2"><part-name>Cello</part-name></score-part>
+  </part-list>
+  <part id="P1">
+    <measure number="1"><attributes><divisions>1</divisions>
+      <time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>G</sign><line>2</line></clef></attributes>
+      <note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration><type>whole</type></note></measure>
+  </part>
+  <part id="P2">
+    <measure number="1"><attributes><divisions>1</divisions>
+      <time><beats>4</beats><beat-type>4</beat-type></time><clef><sign>F</sign><line>4</line></clef></attributes>
+      <note><pitch><step>C</step><octave>3</octave></pitch><duration>4</duration><type>whole</type></note></measure>
+  </part>
+</score-partwise>
+"""
+
+    @staticmethod
+    def _programs(path):
+        """The first program change in each track that has one, in track order."""
+        from music21 import midi
+
+        midi_file = midi.MidiFile()
+        midi_file.open(path)
+        midi_file.read()
+        midi_file.close()
+        programs = []
+        for track in midi_file.tracks:
+            changes = [event.data for event in track.events if event.type == midi.ChannelVoiceMessages.PROGRAM_CHANGE]
+            if changes:
+                programs.append(changes[0])
+        return programs
+
+    def _write(self, temp_dir, source=None, text=None):
+        from lib.midiHandler import MidiHandler
+
+        folder = os.path.join(temp_dir, VALID_ID)
+        os.makedirs(folder, exist_ok=True)
+        target = os.path.join(folder, "score.musicxml")
+        if source:
+            shutil.copy(source, target)
+        else:
+            with open(target, "w", encoding="utf-8") as score_file:
+                score_file.write(text)
+        request = Mock()
+        request.GET = {}
+        return MidiHandler(request, VALID_ID, "score.musicxml").make_midi_file(1, 2)
+
+    def test_a_part_named_by_its_sound_plays_that_instrument(self):
+        fixture = os.path.join(settings.BASE_DIR, "test_scores", "Paganini - Le Streghe mvt 2.xml")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
+                programs = self._programs(self._write(temp_dir, source=fixture))
+        # General MIDI numbers from 0: 40 is the violin, 0 the piano.
+        self.assertEqual(programs[0], 40)
+        self.assertTrue(programs[1:])
+        self.assertEqual(set(programs[1:]), {0})
+
+    def test_a_written_program_is_kept_and_a_part_name_fills_a_missing_one(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            with patch("lib.midiHandler.MEDIA_ROOT", temp_dir):
+                programs = self._programs(self._write(temp_dir, text=self.NAMED_PARTS))
+        # midi-program counts from 1, so 57 is the trumpet, 56 from 0; the cello is 42.
+        self.assertEqual(programs, [56, 42])
+
+
 class StaleMidiCleanupTests(TestCase):
     """Files written for the old way of asking for audio are removed; current ones stay."""
 
@@ -2729,8 +2846,9 @@ class StaleMidiCleanupTests(TestCase):
             os.makedirs(folder)
             names = [
                 "score.musicxml",
-                "score.musicxmlp2b1e2.mid",        # a range the page still asks for
-                "score.musicxmlp2rb1e9.mid",       # the whole score with its repeats
+                "score.musicxmlp3b1e2.mid",        # a range the page still asks for
+                "score.musicxmlp3rb1e9.mid",       # the whole score with its repeats
+                "score.musicxmlp2b1e2.mid",        # written before parts named without a MIDI program got one
                 "score.musicxmlb1e2.mid",          # written before grace notes and transposing instruments sounded right
                 "score.musicxmls1e2.mid",          # bars counted the way they were before
                 "score.musicxmls1e2c0t100.mid",    # a speed and a click the browser now applies
@@ -2750,8 +2868,8 @@ class StaleMidiCleanupTests(TestCase):
                 call_command("cleanup_midi", stdout=output)
 
             self.assertEqual(sorted(os.listdir(folder)),
-                             ["score.musicxml", "score.musicxmlp2b1e2.mid", "score.musicxmlp2rb1e9.mid"])
-            self.assertIn("Removed 7 file(s); kept 2.", output.getvalue())
+                             ["score.musicxml", "score.musicxmlp3b1e2.mid", "score.musicxmlp3rb1e9.mid"])
+            self.assertIn("Removed 8 file(s); kept 2.", output.getvalue())
 
     def test_a_write_still_in_progress_is_left_alone(self):
         with tempfile.TemporaryDirectory() as temp_dir:
@@ -3200,7 +3318,7 @@ class LibraryTests(TestCase):
             self.assertContains(response, f'href="/library/{example["id"]}"')
 
 
-class LibraryScoreTests(TestCase):
+class LibraryScoreTests(MediaRootMixin, TestCase):
     """Opening a library score goes straight to the talking score, and its short link outlives the stored copy."""
 
     ENTRY = "bach-bwv269"
@@ -3516,7 +3634,7 @@ class ListingRecordTests(TestCase):
             self.sharing.set_listed("d" * 10, True, root=self.root)
 
 
-class ScoreListingTests(TestCase):
+class ScoreListingTests(MediaRootMixin, TestCase):
     """Only the browser that opened a file can list it, and an upload needs the rights box ticked."""
 
     ENTRY = "bach-bwv269"
@@ -3557,7 +3675,8 @@ class ScoreListingTests(TestCase):
         status = self.client.get(reverse("score-listing-status", args=[self.name])).json()
 
         self.assertEqual(status, {"known": True, "listed": False, "can_change": True, "from_library": False,
-                                  "change_url": self.listing_url()})
+                                  "change_url": self.listing_url(), "can_rewrite": True,
+                                  "editors": "owner"})
         self.assertContains(self.client.get(self.listing_url()), 'value="private" checked')
 
     def test_listing_an_upload_needs_the_rights_box(self):
@@ -3569,7 +3688,7 @@ class ScoreListingTests(TestCase):
     def test_a_listed_upload_appears_in_find_a_score(self):
         response = self.client.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertRedirects(response, f"/s/{self.name}", fetch_redirect_response=False)
+        self.assertRedirects(response, f"/s/{self.name}#listing-saved", fetch_redirect_response=False)
         self.assertTrue(self.sharing.read_record(self.code)["listed"])
         found = self.client.get(reverse("find-a-score"), {"collection": "Shared by readers"})
         self.assertContains(found, f'href="/s/{self.name}"')
@@ -3588,7 +3707,7 @@ class ScoreListingTests(TestCase):
 
         response = other.post(self.listing_url(), {"listing": "listed", "rights": "yes"})
 
-        self.assertContains(response, "can be changed only in the browser that opened the file")
+        self.assertContains(response, "Only the browser that opened the file can change this")
         self.assertFalse(self.sharing.read_record(self.code).get("listed"))
         self.assertFalse(other.get(reverse("score-listing-status", args=[self.name])).json()["can_change"])
 
@@ -3596,7 +3715,7 @@ class ScoreListingTests(TestCase):
         self.assertEqual(self.client.get(reverse("score-listing-status", args=["0000000000"])).json(), {"known": False})
 
 
-class LibraryListingTests(TestCase):
+class LibraryListingTests(MediaRootMixin, TestCase):
     """A library score is always findable, so its listing cannot be changed."""
 
     ENTRY = "bach-bwv269"
@@ -3617,7 +3736,7 @@ class LibraryListingTests(TestCase):
     def test_a_library_score_says_it_is_in_the_library(self):
         response = self.client.post(reverse("score-listing", args=[self.code]), {"listing": "listed"})
 
-        self.assertContains(response, "This score is from the library")
+        self.assertContains(response, "This score is already in the library")
         self.assertTrue(self.client.get(reverse("score-listing-status", args=[self.code])).json()["from_library"])
         self.assertFalse(self.client.get(reverse("score-listing-status", args=[self.code])).json()["can_change"])
 
@@ -3862,7 +3981,7 @@ class UserFacingCopyTests(TestCase):
     register, and comments that cite where an instruction came from."""
 
     def test_user_facing_copy_and_comments_pass_the_scanner(self):
-        scanner = os.path.join(os.getcwd(), "scripts", "check_copy.py")
+        scanner = os.path.join(settings.BASE_DIR, "scripts", "check_copy.py")
         result = subprocess.run([sys.executable, scanner], capture_output=True, text=True, timeout=120)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
 
@@ -4061,7 +4180,7 @@ TWO_VOICES_WITH_HIDDEN_REST_SCORE = """<?xml version="1.0" encoding="UTF-8"?>
 """
 
 
-READER_FIXTURE = os.path.join(os.getcwd(), "test_scores", "G1A1-flute-part.xml")
+READER_FIXTURE = os.path.join(settings.BASE_DIR, "test_scores", "G1A1-flute-part.xml")
 PNG_PAGE = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 
 
@@ -4209,11 +4328,11 @@ class ImageReadingTests(TestCase):
         self.assertEqual(response.status_code, 404)
 
     def test_the_score_page_says_it_was_read_from_an_image(self):
-        env = Environment(loader=FileSystemLoader(os.path.join(os.getcwd(), "lib")))
+        env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")))
         template = env.get_template("talkingscore.html")
         marked = template.render(reader_context(read_from_image=True))
         plain = template.render(reader_context())
-        self.assertIn("Read from an image of the printed music.", marked)
+        self.assertIn("Read from a picture of the printed music.", marked)
         self.assertNotIn("read-from-image", plain)
 
     def test_cleanup_removes_old_uploaded_pages(self):
@@ -4249,18 +4368,37 @@ class ServerLimitsTests(TestCase):
         running = []
         most = []
         guard = threading.Lock()
+        real_slots = score_models.generation_slots
+        arrived = []
+        all_arrived = threading.Event()
+        all_rendering = threading.Event()
+
+        def slots():
+            # Every thread reaches the slot before the first render returns, so a
+            # cap that let more than one through would show as an overlap.
+            with guard:
+                arrived.append(1)
+                if len(arrived) == 3:
+                    all_arrived.set()
+            return real_slots()
 
         def render(*args, **kwargs):
             with guard:
                 running.append(1)
                 most.append(len(running))
-            time.sleep(0.05)
+                first = len(most) == 1
+                if len(running) == 3:
+                    all_rendering.set()
+            if first:
+                all_arrived.wait(10)
+                all_rendering.wait(0.5)
             with guard:
                 running.pop()
             return "<html></html>"
 
         with override_settings(SCORE_GENERATION_CONCURRENCY=1), \
                 patch.object(score_models, "_generation_slots", None), \
+                patch.object(score_models, "generation_slots", side_effect=slots), \
                 patch.object(score_models, "MEDIA_ROOT", self.root), \
                 patch.object(TSScore, "get_data_file_path", return_value=data_path), \
                 patch.object(TSScore, "_render_html", side_effect=render):
@@ -4269,6 +4407,7 @@ class ServerLimitsTests(TestCase):
                 thread.start()
             for thread in threads:
                 thread.join()
+        self.assertEqual(len(most), 3)
         self.assertEqual(max(most), 1)
 
     def test_a_second_web_page_download_reuses_the_first(self):
@@ -4282,7 +4421,7 @@ class ServerLimitsTests(TestCase):
             second = score.html(export_theme="dark", export_mode=True, raise_errors=True)
         self.assertEqual((first, second), ("<html>dark</html>", "<html>dark</html>"))
         self.assertEqual(formatter.return_value.generateHTML.call_count, 1)
-        self.assertTrue(os.path.exists(data_path + ".export-dark.html"))
+        self.assertTrue(os.path.exists(f"{data_path}.p{score_models.PAGE_FORMAT}.export-dark.html"))
 
     def test_the_least_recently_played_midi_files_go_first(self):
         from lib.midiHandler import prune_midi_files
@@ -4335,7 +4474,7 @@ class ServerLimitsTests(TestCase):
                          ["cleanup_media", "cleanup_midi"] * 2)
 
 
-class ReaderAuditFixTests(TestCase):
+class TwoHandPianoScoreTests(TestCase):
     """Hairpins, part names and the reader page controls on a two-hand piano score."""
 
     FIXTURE = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
@@ -4376,3 +4515,170 @@ class ReaderAuditFixTests(TestCase):
         with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
             html = self._formatter().generateHTML()
         self.assertNotIn('id="play-range"', html)
+
+
+class BrailleTests(TestCase):
+    """Braille text follows Unified English Braille; braille music follows the Music Braille Code."""
+
+    def test_capitals_numbers_and_quotation_marks_follow_ueb(self):
+        from lib.braille import encode_word
+        self.assertEqual(encode_word("MIDI"), ",,midi")
+        self.assertEqual(encode_word("C-D"), ",c-,d")
+        self.assertEqual(encode_word("1.5"), "#a4e")
+        self.assertEqual(encode_word("1,000"), "#a1jjj")
+        self.assertEqual(encode_word("2ch"), "#b;ch")
+        self.assertEqual(encode_word("3D"), "#c,d")
+        self.assertEqual(encode_word("“hi”"), "8hi0")
+        self.assertEqual(encode_word('"hi"'), ",7hi,7")
+
+    def test_braille_display_dots_follow_the_value(self):
+        from lib.render_settings import RenderSettings
+        from lib.vocabulary import Vocabulary
+        vocabulary = Vocabulary(RenderSettings.for_style("braille40"))
+        dotted_semiquaver = Mock(duration_type="16th", dots=1)
+        demisemiquaver = Mock(duration_type="32nd", dots=0)
+        self.assertEqual(vocabulary.duration(dotted_semiquaver), "sqd")
+        self.assertEqual(vocabulary.duration(demisemiquaver), "dsq")
+
+    def _braille_music(self, name):
+        from lib.braille_music import score_to_braille_music
+        from talkingscoreslib import parse_score
+        return score_to_braille_music(parse_score(os.path.join(settings.BASE_DIR, "test_scores", name)),
+                                      title="Title")
+
+    def test_braille_music_keeps_to_40_cells_and_25_lines(self):
+        brf = self._braille_music("macdowell-to-a-wild-rose.xml")
+        for page in brf.split("\f"):
+            lines = page.split("\r\n")[:-1]
+            self.assertLessEqual(len(lines), 25)
+            self.assertTrue(all(len(line) <= 40 for line in lines))
+        self.assertTrue(all(32 <= ord(c) < 96 or c in "\r\n\f" or c.islower() for c in brf))
+
+    def test_braille_music_reads_notes_repeats_and_the_metronome_mark(self):
+        brf = self._braille_music("G1A1-flute-part.xml")
+        lines = brf.split("\r\n")
+        self.assertEqual(lines[0], ",title")
+        # Crotchet = 126 and 3/4 in the heading, as music21 writes a mark at the start.
+        self.assertEqual(lines[2].split(), ["?7#abf", "#c4"])
+        # Bar 1: mf, G5 minim, then E and C quavers slurred; bar 2: F, D, B crotchets slurred.
+        self.assertTrue(lines[3].startswith("#a >allegretto>mf.rfcd ]c:cw"))
+        self.assertIn("<7", brf)    # a forward repeat sign, dots 126 2356
+        self.assertNotIn(">q>", brf)  # the music-font crotchet is not read as the letter q
+
+    def test_braille_music_sets_keyboard_parts_bar_over_bar(self):
+        lines = self._braille_music("macdowell-to-a-wild-rose.xml").split("\r\n")
+        right = [line for line in lines if ".>" in line[:6]]
+        left = [line for line in lines if "_>" in line[:6]]
+        self.assertTrue(right)
+        self.assertEqual(len(right), len(left))
+
+    def test_braille_music_names_a_part_it_cannot_write(self):
+        brf = self._braille_music("Paganini - Le Streghe mvt 2.xml")
+        self.assertIn(",violin", brf)
+        self.assertIn(",piano", brf)
+
+    def test_percussion_alone_has_no_braille_music(self):
+        from lib.braille_music import BrailleMusicError
+        with self.assertRaises(BrailleMusicError):
+            self._braille_music("drum-kit.musicxml")
+
+    def test_braille_music_download_serves_brf(self):
+        with patch.object(TSScore, "state", return_value=score_models.TSScoreState.PROCESSED), \
+                patch.object(TSScore, "export_braille_music", return_value="#a .y\r\n"):
+            response = self.client.get(f"/download/braille-music/{VALID_ID}/score.musicxml")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Type"], "application/x-brf")
+        self.assertIn('filename="score-braille-music.brf"', response["Content-Disposition"])
+        self.assertEqual(response.content, b"#a .y\r\n")
+
+    def test_braille_music_is_written_once_per_score_file(self):
+        source = os.path.join(settings.BASE_DIR, "test_scores", "split-bar.musicxml")
+        with tempfile.TemporaryDirectory() as temp_dir:
+            data_path = os.path.join(temp_dir, "score.musicxml")
+            shutil.copy(source, data_path)
+            score = TSScore(id=VALID_ID, filename="score.musicxml")
+            with patch.object(score, "get_data_file_path", return_value=data_path):
+                first = score.export_braille_music()
+                with patch.object(score_models, "score_to_braille_music") as transcribe:
+                    self.assertEqual(score.export_braille_music(), first)
+                transcribe.assert_not_called()
+        self.assertIn(",split bar", first)
+class ScorePageDeliveryTests(TestCase):
+    """The score page is compressed on request and names static files by their hashed URLs."""
+
+    PAGE = ('<!DOCTYPE html>\n<html lang="en-GB"><head>'
+            '<link href="/static/css/score.css" rel="stylesheet">'
+            '<script src="/static/js/score.js"></script>'
+            '<script type="application/json" id="score-data">'
+            '{"sounds": {"bank": "/static/sound/GeneralUserGS.sf3"}}</script>'
+            '</head><body>' + "<p>Bar 1</p>" * 200 + '<p>"/static/css/score.css"</p></body></html>')
+
+    def setUp(self):
+        views_module.hashed_static_urls.cache_clear()
+        self.addCleanup(views_module.hashed_static_urls.cache_clear)
+
+    def _serve(self, **headers):
+        request = RequestFactory().get("/score/x/y.musicxml", **headers)
+        with patch("talkingscoresapp.views.TSScore") as score_class:
+            score_class.return_value.state.return_value = None
+            score_class.return_value.html.return_value = self.PAGE
+            return views_module.score(request, VALID_ID, "y.musicxml")
+
+    def test_the_page_is_compressed_when_the_browser_asks(self):
+        import gzip
+        compressed = self._serve(HTTP_ACCEPT_ENCODING="gzip, br")
+        self.assertEqual(compressed["Content-Encoding"], "gzip")
+        self.assertIn("Accept-Encoding", compressed["Vary"])
+        self.assertEqual(gzip.decompress(compressed.content).decode(), self.PAGE)
+        self.assertLess(len(compressed.content), len(self.PAGE) // 4)
+        self.assertFalse(self._serve().has_header("Content-Encoding"))
+
+    def test_static_urls_stay_plain_without_a_manifest(self):
+        with tempfile.TemporaryDirectory() as static_root, self.settings(STATIC_ROOT=static_root):
+            self.assertEqual(self._serve().content.decode(), self.PAGE)
+
+    def test_static_urls_are_hashed_in_the_head_when_a_manifest_exists(self):
+        manifest = {"paths": {"css/score.css": "css/score.0123456789ab.css",
+                              "sound/GeneralUserGS.sf3": "sound/GeneralUserGS.0123456789ab.sf3"},
+                    "version": "1.1"}
+        with tempfile.TemporaryDirectory() as static_root:
+            with open(os.path.join(static_root, "staticfiles.json"), "w") as manifest_file:
+                json.dump(manifest, manifest_file)
+            with self.settings(STATIC_ROOT=static_root):
+                html = self._serve().content.decode()
+        head, body = html.split("</head>")
+        self.assertIn('href="/static/css/score.0123456789ab.css"', head)
+        self.assertIn('"bank": "/static/sound/GeneralUserGS.0123456789ab.sf3"', head)
+        # A file missing from the manifest keeps its plain URL.
+        self.assertIn('src="/static/js/score.js"', head)
+        self.assertIn('"/static/css/score.css"', body)
+
+    def test_templates_fall_back_to_plain_urls_without_a_manifest(self):
+        from django.templatetags.static import static
+        with tempfile.TemporaryDirectory() as static_root, self.settings(STATIC_ROOT=static_root):
+            self.assertEqual(static("css/site.css"), "/static/css/site.css")
+
+
+class HairpinAndSlurPlacementTests(TestCase):
+    """Hairpins and slurs are placed from the note's own bar, whichever stream last reached it."""
+
+    def _text(self, name):
+        from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
+        formatter = HTMLTalkingScoreFormatter(
+            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", name)), options={"style": "standard"})
+        with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
+            formatter.generateHTML(web_path="/midis/x/y")
+        return formatter.render_text()
+
+    def test_a_hairpin_is_read_at_the_beat_of_its_first_note(self):
+        text = self._text("macdowell-to-a-wild-rose.xml")
+        self.assertIn("Beat 1 mezzopiano, diminuendo starts, dotted crotchet high E", text)
+
+    def test_no_event_is_read_past_the_last_beat_of_its_bar(self):
+        for name in ("macdowell-to-a-wild-rose.xml", "G1A1-flute-part.xml", "Paganini - Le Streghe mvt 2.xml"):
+            beats = [int(beat) for beat in re.findall(r"Beat (\d+)", self._text(name))]
+            self.assertLessEqual(max(beats), 12, name)
+
+    def test_slurs_are_read_in_every_group_not_only_the_first(self):
+        text = self._text("G1A1-flute-part.xml")
+        self.assertIn("Beat 1 crotchet high F slur starts, Beat 2 D, Beat 3 mid B slur ends", text)

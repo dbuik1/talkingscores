@@ -66,6 +66,69 @@
         }
     }
 
+    // Inline elements run on with the words around them, so a word in <em> is
+    // followed by its comma rather than by a space and then the comma.
+    var INLINE = /^(A|ABBR|B|CODE|EM|I|MARK|S|SMALL|SPAN|STRONG|SUB|SUP|U)$/;
+
+    // Text as a reader would meet it: closed details contribute their summary only.
+    function readableText(node) {
+        if (node.nodeType === 3) {
+            return node.textContent;
+        }
+        if (node.nodeType !== 1 || node.classList.contains("endline") || node.getAttribute("aria-hidden") === "true") {
+            return "";
+        }
+        if (node.tagName === "DETAILS" && !node.open) {
+            var summary = node.querySelector("summary");
+            return summary ? readableText(summary) + " " : "";
+        }
+        var text = "";
+        Array.prototype.forEach.call(node.childNodes, function (child) {
+            text += readableText(child);
+        });
+        return INLINE.test(node.tagName) ? text : text + " ";
+    }
+
+    // Typing in these keeps Escape for the field itself, such as clearing a search box.
+    function typingIn(element) {
+        if (!element || !element.tagName) {
+            return false;
+        }
+        if (element.isContentEditable || element.tagName === "TEXTAREA" || element.tagName === "SELECT") {
+            return true;
+        }
+        if (element.tagName !== "INPUT") {
+            return false;
+        }
+        return ["checkbox", "radio", "button", "submit", "reset", "range", "file", "image", "color"]
+            .indexOf((element.type || "text").toLowerCase()) === -1;
+    }
+
+    // The command a key press asks for on the reading page, or null for none.
+    // Alt+L stops whatever is playing, whichever button started it, and starts
+    // the open group only when nothing is playing.
+    function shortcutFor(event, state) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) {
+            return null;
+        }
+        if (event.key === "Escape" && !event.altKey) {
+            return state.sounding && !state.typing ? "stop" : null;
+        }
+        if (!event.altKey) {
+            return null;
+        }
+        switch (event.code) {
+        case "KeyN": return "next";
+        case "KeyP": return "previous";
+        case "KeyR": return "read";
+        case "KeyL": return state.playing ? "stop" : "play";
+        case "KeyG": return "goto";
+        default: return null;
+        }
+    }
+
+    window.TalkingScoresReader = { readableText: readableText, typingIn: typingIn, shortcutFor: shortcutFor };
+
     document.addEventListener("DOMContentLoaded", function () {
         var dataNode = document.getElementById("score-data");
         if (!dataNode) {
@@ -156,14 +219,26 @@
             return printedNumbers[counted] || String(counted);
         }
 
+        // A pickup bar has no number to print, and a label such as "13, continued"
+        // already holds a comma, so either end is named as a bar in its own right:
+        // "Pickup bar to bar 4", "Bar 13 to bar 13, continued".
         function rangeLabel(start, end, capital) {
+            var bar = capital ? "Bar " : "bar ";
             if (start === data.pickupBar && end === data.pickupBar) {
                 return capital ? "Pickup bar" : "pickup bar";
             }
             if (start === end) {
-                return (capital ? "Bar " : "bar ") + printedNumber(start);
+                return bar + printedNumber(start);
             }
-            return (capital ? "Bars " : "bars ") + printedNumber(start) + " to " + printedNumber(end);
+            if (start === data.pickupBar) {
+                return (capital ? "Pickup bar" : "pickup bar") + " to bar " + printedNumber(end);
+            }
+            var first = printedNumber(start);
+            var last = printedNumber(end);
+            if (first.indexOf(",") >= 0 || last.indexOf(",") >= 0) {
+                return bar + first + (first.indexOf(",") >= 0 ? "," : "") + " to bar " + last;
+            }
+            return (capital ? "Bars " : "bars ") + first + " to " + last;
         }
 
         // A size of 0 is the whole score: one group, the pickup bar included, so
@@ -274,11 +349,16 @@
             return text.length > 70 ? text.slice(0, 69).replace(/\s\S*$/, "") + "…" : text;
         }
 
+        // Counted against the last number the page prints, the number a reader can
+        // type, so the last group never reads as "Bar 24 of 25".
         function positionText(group) {
             if (group.start === data.pickupBar && group.end === data.pickupBar) {
                 return "Pickup bar.";
             }
-            return rangeLabel(group.start, group.end, true) + " of " + data.totalBars + ".";
+            if (groups.length === 1) {
+                return "The whole score, " + rangeLabel(group.start, group.end, false) + ".";
+            }
+            return rangeLabel(group.start, group.end, true) + " of " + data.lastPrintedBar + ".";
         }
 
         function buildContents() {
@@ -336,7 +416,10 @@
                 rangeEnd.value = String(parseInt(printedNumber(group.end), 10) || group.end);
             }
             var barHeading = bar === undefined ? null : group.section.querySelector("#bar-" + bar + " h3");
+            // The address names what has focus, so a copied link opens the same bar.
+            var address = "#" + group.section.id;
             if (focus && barHeading) {
+                address = "#bar-" + bar;
                 barHeading.tabIndex = -1;
                 barHeading.scrollIntoView({block: "start", behavior: reducedMotion() ? "auto" : "smooth"});
                 barHeading.focus({preventScroll: true});
@@ -344,8 +427,8 @@
                 group.section.scrollIntoView({block: "start", behavior: reducedMotion() ? "auto" : "smooth"});
                 group.heading.focus({preventScroll: true});
             }
-            if (focus && window.history && window.history.replaceState && window.location.hash !== "#" + group.section.id) {
-                window.history.replaceState(null, "", "#" + group.section.id);
+            if (focus && window.history && window.history.replaceState && window.location.hash !== address) {
+                window.history.replaceState(null, "", address);
             }
             rememberPosition(group.start);
             if (midiLink) {
@@ -428,25 +511,6 @@
             savePrefs();
         }
 
-        // Text as a reader would meet it: closed details contribute their summary only.
-        function readableText(node) {
-            if (node.nodeType === 3) {
-                return node.textContent;
-            }
-            if (node.nodeType !== 1 || node.classList.contains("endline") || node.getAttribute("aria-hidden") === "true") {
-                return "";
-            }
-            if (node.tagName === "DETAILS" && !node.open) {
-                var summary = node.querySelector("summary");
-                return summary ? readableText(summary) + " " : "";
-            }
-            var text = "";
-            Array.prototype.forEach.call(node.childNodes, function (child) {
-                text += readableText(child);
-            });
-            return text + " ";
-        }
-
         function wire(id, event, handler) {
             var element = document.getElementById(id);
             if (element) {
@@ -527,20 +591,36 @@
         // Alt with a letter reaches the page through screen readers in browse mode,
         // and none of these letters opens a browser menu.
         function wireShortcuts() {
-            var keys = {
-                KeyN: function () { clickIfShown("next-group"); },
-                KeyP: function () { clickIfShown("previous-group"); },
-                KeyR: function () { clickIfShown("read-aloud"); },
-                KeyL: function () { clickIfShown("play-group"); },
-                KeyG: openGoTo
+            var commands = {
+                next: function () { clickIfShown("next-group"); },
+                previous: function () { clickIfShown("previous-group"); },
+                read: function () { clickIfShown("read-aloud"); },
+                play: function () { clickIfShown("play-group"); },
+                stop: stopSounding,
+                goto: openGoTo
             };
             document.addEventListener("keydown", function (event) {
-                if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || !keys[event.code]) {
+                var playing = Boolean(player && player.sounding());
+                var command = shortcutFor(event, {
+                    playing: playing,
+                    sounding: playing || Boolean(reading),
+                    typing: typingIn(event.target)
+                });
+                if (!command) {
                     return;
                 }
                 event.preventDefault();
-                keys[event.code]();
+                commands[command]();
             });
+        }
+
+        // Reading aloud with each bar played stops both together.
+        function stopSounding() {
+            if (reading) {
+                stopReading(true);
+            } else if (player) {
+                player.stop(true);
+            }
         }
 
         function clickIfShown(id) {
@@ -577,8 +657,8 @@
                 status.textContent = "";
                 window.setTimeout(function () {
                     status.textContent = done
-                        ? "Link copied. Paste it into a message or an email."
-                        : "The link could not be copied. Select the link and copy it with your keyboard.";
+                        ? "Link copied"
+                        : "Could not copy the link. Select it and copy it with your keyboard.";
                 }, 50);
             }
 
@@ -612,21 +692,70 @@
             fetch(field.getAttribute("data-path") + "/listing.json", { credentials: "same-origin" })
                 .then(function (response) { return response.ok ? response.json() : null; })
                 .then(function (listing) {
+                    if (listing && listing.known && listing.can_rewrite === false) {
+                        offerCopy();
+                    }
+                    var hash = window.location.hash;
+                    if (hash === "#editing-granted" || hash === "#editing-link-off") {
+                        var granted = hash === "#editing-granted" && listing && listing.can_rewrite;
+                        line.textContent = granted
+                            ? "Editing link opened: the Wording tab in Settings now rewrites this talking score."
+                            : "This editing link has been turned off. Ask for a new one to change this talking score.";
+                        line.hidden = false;
+                        landOn(line);
+                        return;
+                    }
                     if (!listing || !listing.known || listing.from_library) {
                         return;
                     }
+                    var saved = hash === "#listing-saved";
                     line.textContent = listing.listed
-                        ? "Listed in Find a score. "
-                        : "Private: only people with this link can open it. ";
+                        ? (saved ? "Now listed in Find a score. " : "Listed in Find a score. ")
+                        : (saved ? "Now private: only people with this link can open it. "
+                            : "Private: only people with this link can open it. ");
+                    if (listing.editors) {
+                        line.textContent += listing.editors === "anyone"
+                            ? "Anyone with the link can change it. " : "Only this browser can change it. ";
+                    }
                     if (listing.can_change) {
                         var change = document.createElement("a");
                         change.href = listing.change_url;
-                        change.textContent = listing.listed ? "Change who can find it" : "Add it to the library";
+                        change.textContent = "Change sharing";
                         line.appendChild(change);
                     }
                     line.hidden = false;
+                    if (saved) {
+                        landOn(line);
+                    }
                 })
                 .catch(function () {});
+        }
+
+        // Back from the sharing page or an editing link: the line names what
+        // changed, and a reload does not say it again.
+        function landOn(line) {
+            var panel = line.closest("details");
+            if (panel) {
+                panel.open = true;
+            }
+            line.setAttribute("tabindex", "-1");
+            line.focus();
+            if (window.history && window.history.replaceState) {
+                window.history.replaceState(null, "", window.location.pathname + window.location.search);
+            }
+        }
+
+        // In a browser that may not rewrite this talking score, the Wording form
+        // makes a copy with a link of its own.
+        function offerCopy() {
+            var button = document.getElementById("rewrite-score");
+            var hint = document.getElementById("rewrite-hint");
+            if (button) {
+                button.textContent = "Create a copy";
+            }
+            if (hint) {
+                hint.textContent = "Gives the copy its own link and leaves this talking score unchanged";
+            }
         }
 
         function wireSettings() {
@@ -771,7 +900,7 @@
                 event.preventDefault();
                 var error = document.getElementById("rewrite-error");
                 if (!wording.querySelector('input[name="style"]:checked')) {
-                    error.textContent = "Choose a style to rewrite the talking score in.";
+                    error.textContent = "Choose a style.";
                     return;
                 }
                 var button = document.getElementById("rewrite-score");
@@ -786,7 +915,7 @@
                     wording.submit();
                 }, function () {
                     button.disabled = false;
-                    error.textContent = "The talking score could not be rewritten. Check your connection and press Rewrite the talking score again.";
+                    error.textContent = "The talking score could not be rewritten. Check your connection and press " + button.textContent + " again.";
                 });
             });
         }
@@ -865,7 +994,7 @@
                 message = "Enter a last bar from " + data.firstPrintedBar + " to " + data.lastPrintedBar + ".";
                 wrong = toInput;
             } else if (to < from) {
-                message = "Enter a last bar no earlier than bar " + fromInput.value + ".";
+                message = "Enter a last bar of " + fromInput.value + " or later.";
                 wrong = toInput;
             }
             [fromInput, toInput].forEach(function (input) {
@@ -909,6 +1038,16 @@
             };
             restorePlayback(playbackControls);
             player = window.TalkingScoresPlayer(data, playbackControls);
+            // Enter in either bar box plays the bars typed, as it goes to the bar in
+            // Bar number, even while the last range typed is still playing.
+            ["range-start", "range-end"].forEach(function (id) {
+                wire(id, "keydown", function (event) {
+                    if (event.key === "Enter") {
+                        event.preventDefault();
+                        player.playChosen();
+                    }
+                });
+            });
         } else if (playButton) {
             playButton.disabled = true;
             if (playAllButton) {
@@ -1042,10 +1181,10 @@
             if (download && natural) {
                 download.addEventListener("click", function () {
                     download.disabled = true;
-                    naturalText.textContent = "Downloading the natural voices.";
-                    announce("Downloading the natural voices. This can take a few minutes.");
+                    naturalText.textContent = "Downloading natural voices";
+                    announce("Downloading natural voices. This can take a few minutes.");
                     natural.load(function (percent) {
-                        naturalText.textContent = "Downloading the natural voices: " + percent + " %.";
+                        naturalText.textContent = "Downloading natural voices, " + percent + "%";
                     }).then(function () {
                         fill();
                         reflectNatural();
@@ -1055,10 +1194,10 @@
                             rememberVoice();
                             speakingVoice.focus();
                         }
-                        announce("Natural voices are ready. " + (first ? first.label + " is chosen as the speaking voice." : ""));
+                        announce("Natural voices ready. " + (first ? "Speaking voice set to " + first.label + "." : ""));
                     }, function () {
                         download.disabled = false;
-                        naturalText.textContent = "The natural voices did not download. Check your connection and press Download natural voices again.";
+                        naturalText.textContent = "Natural voices did not download. Check your connection and try again.";
                         announce(naturalText.textContent);
                     });
                 });
@@ -1178,7 +1317,17 @@
                 run.bar = number;
                 readingState("Reading " + barName(number) + ".");
                 speech.say(spokenBar(bar), function (heard) {
-                    if (!heard || reading !== run) {
+                    if (reading !== run) {
+                        return;
+                    }
+                    if (!heard) {
+                        // The voice failed rather than being stopped, so the button
+                        // goes back to Read aloud instead of staying on Stop reading.
+                        reading = null;
+                        readingButton(false);
+                        var failed = "Could not read " + barName(number) + " aloud. Choose another speaking voice in Settings.";
+                        readingState(failed);
+                        announce(failed);
                         return;
                     }
                     if (!withPlayback) {
@@ -1196,7 +1345,7 @@
                             // The player has said why the bar did not play.
                             reading = null;
                             readingButton(false);
-                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start again.");
+                            readingState("Stopped at " + barName(number) + ". Press Read aloud to start the group again.");
                         }
                     });
                 });
@@ -1244,23 +1393,26 @@
         }
         buildGroups(barsPerGroup);
 
-        function barFromHash() {
-            var match = /^#(?:group|bar)-(\d+)$/.exec(window.location.hash);
-            return match ? parseInt(match[1], 10) : null;
+        // A #bar- address puts focus on that bar; a #group- address on the group.
+        function placeFromHash() {
+            var match = /^#(group|bar)-(\d+)$/.exec(window.location.hash);
+            return match ? { number: parseInt(match[2], 10), bar: match[1] === "bar" } : null;
         }
 
-        var hashBar = barFromHash();
+        var hashPlace = placeFromHash();
         var startBar = data.firstBar;
-        if (hashBar !== null) {
-            startBar = hashBar;
+        if (hashPlace !== null) {
+            startBar = hashPlace.number;
         } else if (scoreKey && prefs.positions && typeof prefs.positions[scoreKey] === "number") {
             startBar = prefs.positions[scoreKey];
         }
         var startIndex = groupIndexForBar(startBar);
         show(startIndex < 0 ? 0 : startIndex, false);
-        if (hashBar !== null) {
+        if (hashPlace !== null) {
             // The browser's own jump to the fragment lands after this and clears focus, so wait for it.
-            var focusGroup = function () { show(current, true); };
+            var focusGroup = function () {
+                show(current, true, false, hashPlace.bar ? hashPlace.number : undefined);
+            };
             if (document.readyState === "complete") {
                 window.setTimeout(focusGroup, 0);
             } else {
@@ -1269,13 +1421,13 @@
         }
 
         window.addEventListener("hashchange", function () {
-            var number = barFromHash();
-            if (number === null) {
+            var place = placeFromHash();
+            if (place === null) {
                 return;
             }
-            var index = groupIndexForBar(number);
-            if (index >= 0 && index !== current) {
-                show(index, true);
+            var index = groupIndexForBar(place.number);
+            if (index >= 0 && (index !== current || place.bar)) {
+                show(index, true, false, place.bar ? place.number : undefined);
             }
         });
     });
