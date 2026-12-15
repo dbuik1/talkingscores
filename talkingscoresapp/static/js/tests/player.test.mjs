@@ -531,6 +531,20 @@ test("a run written for the sequencer reads back with its notes and instruments"
     assert.deepEqual(presetsFor({ channels: [{ number: 0, program: 73 }] }, [0], true).sort(), ["0:73", "128:0"]);
 });
 
+test("a whole score of 20,000 notes is written for the sequencer in well under a second", () => {
+    const { writeMidi } = scope.window.TalkingScoresPlayer.reading;
+    const parts = [[], []];
+    for (let index = 0; index < 20000; index++) {
+        parts[index % 2].push({ start: index * 0.05, end: index * 0.05 + 0.04, note: 60 + index % 12, velocity: 80 });
+    }
+    const music = { parts, channels: [{ number: 0, program: 0 }, { number: 1, program: 40 }], clicks: [], duration: 1001 };
+    const began = performance.now();
+    const written = writeMidi(music, [0, 1]);
+    assert.ok(performance.now() - began < 1000);
+    const read = parseMidi(written);
+    assert.equal(read.tracks[0].filter(e => e.kind === "on").length, 20000);
+});
+
 test("a channel kept for the metronome click is given to no part", () => {
     const written = [];
     for (let index = 0; index < 16; index++) {

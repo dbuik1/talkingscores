@@ -16,6 +16,9 @@
     // A range that loads within this time starts with one announcement rather
     // than a loading message followed at once by a playing one.
     var LOADING_ANNOUNCE_MS = 700;
+    // A run still loading is announced again this often, so a reader waiting
+    // on a slow connection hears that it is still loading.
+    var LOADING_REPEAT_MS = 4000;
     // A browser that holds the audio clock without a press never settles its
     // resume, so playback stops waiting after this long and says what to press.
     var RESUME_WAIT_MS = 2500;
@@ -575,17 +578,29 @@
         events.push({ tick: at(music.duration), order: 4, bytes: [0xb0, 110, 0] });
         events.sort(function (a, b) { return a.tick - b.tick || a.order - b.order; });
 
+        // Bytes are pushed onto one array: copying the track for every event
+        // takes seconds on a whole score of tens of thousands of notes.
         var track = [0, 0xff, 0x51, 3, 0x07, 0xa1, 0x20];
         var last = 0;
+        function append(values) {
+            for (var i = 0; i < values.length; i++) {
+                track.push(values[i]);
+            }
+        }
         events.forEach(function (event) {
-            track = track.concat(variableLength(event.tick - last), event.bytes);
+            append(variableLength(event.tick - last));
+            append(event.bytes);
             last = event.tick;
         });
-        track = track.concat([0, 0xff, 0x2f, 0]);
+        append([0, 0xff, 0x2f, 0]);
         var header = [0x4d, 0x54, 0x68, 0x64, 0, 0, 0, 6, 0, 0, 0, 1, 0x03, 0xc0];
         var length = track.length;
-        var bytes = header.concat([0x4d, 0x54, 0x72, 0x6b, (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff], track);
-        return Uint8Array.from(bytes).buffer;
+        var chunk = [0x4d, 0x54, 0x72, 0x6b, (length >>> 24) & 0xff, (length >>> 16) & 0xff, (length >>> 8) & 0xff, length & 0xff];
+        var bytes = new Uint8Array(header.length + chunk.length + length);
+        bytes.set(header, 0);
+        bytes.set(chunk, header.length);
+        bytes.set(track, header.length + chunk.length);
+        return bytes.buffer;
     }
 
     var DRUM_KIT = "128:0";
@@ -709,6 +724,22 @@
             if (controls.announce) {
                 controls.announce(text);
             }
+        }
+
+        // Speaks the loading line once the run has waited LOADING_ANNOUNCE_MS,
+        // then a "still loading" line every LOADING_REPEAT_MS until the run
+        // starts or is stopped. lines(again) gives the line to speak.
+        function announceWhileLoading(mine, lines) {
+            window.clearTimeout(loadingTimer);
+            function after(delay, again) {
+                loadingTimer = window.setTimeout(function () {
+                    if (mine === run && pending) {
+                        report(lines(again));
+                        after(LOADING_REPEAT_MS, true);
+                    }
+                }, delay);
+            }
+            after(LOADING_ANNOUNCE_MS, false);
         }
 
         function waiting() {
@@ -1251,13 +1282,12 @@
             target = range;
             pending = true;
             var loadingSounds = sampledWanted() && !synth && !synthFailed;
-            var loadingText = said + "Loading " + (loadingSounds ? "the instrument sounds and " : "") + label(range) + ".";
+            var loadingWhat = (loadingSounds ? "the instrument sounds and " : "") + label(range) + ".";
+            var loadingText = said + "Loading " + loadingWhat;
             show(loadingText);
-            loadingTimer = window.setTimeout(function () {
-                if (mine === run && pending) {
-                    report(loadingText);
-                }
-            }, LOADING_ANNOUNCE_MS);
+            announceWhileLoading(mine, function (again) {
+                return again ? "Still loading " + loadingWhat : loadingText;
+            });
             var loaded = within(fetchRange(range.start, range.end, followsRepeats(range)), RANGE_WAIT_MS,
                 function (resolve, reject) { reject(new Error("no answer")); });
             // A sound bank on a slow connection does not hold up the run: it plays
@@ -1301,10 +1331,22 @@
                     return;
                 }
                 var channels = assignChannels(parsed.channels, [CLICK_CHANNEL]);
+                var keys = presetsFor(parsed, channels, clicking());
                 pending = true;
+                // Each instrument is its own file, so the line counts the ones
+                // ready; a whole bank has no count to give.
+                var soundsLine = function (again) {
+                    var ready = keys.filter(function (key) { return presetReady[key]; }).length;
+                    var counted = !wholeBank && keys.length > 1 ? ": " + ready + " of " + keys.length + " ready." : ".";
+                    return (again ? "Still loading" : said + "Loading") + " the instrument sounds" + counted;
+                };
+                if (!wholeBankReady && keys.some(function (key) { return !presetReady[key]; })) {
+                    show(soundsLine(false));
+                    announceWhileLoading(mine, soundsLine);
+                }
                 // An instrument still arriving after the wait is left to finish in
                 // the background while this run plays in simple tones.
-                within(loadPresets(presetsFor(parsed, channels, clicking())).then(function () { return "ready"; },
+                within(loadPresets(keys).then(function () { return "ready"; },
                     function () { return "failed"; }), SOUNDS_WAIT_MS, function (resolve) { resolve("late"); })
                     .then(function (outcome) {
                         if (mine !== run) {

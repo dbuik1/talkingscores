@@ -36,7 +36,7 @@ function button(text) {
 }
 
 // Each download waits until the test answers it, in whatever order the test chooses.
-function setUp({ repeat = false } = {}) {
+function setUp({ repeat = false, timers = { setTimeout, clearTimeout } } = {}) {
     const downloads = [];
     const announced = [];
     const ticks = [];
@@ -58,7 +58,7 @@ function setUp({ repeat = false } = {}) {
     }
     const window = {
         AudioContext: FakeContext,
-        setTimeout, clearTimeout,
+        setTimeout: timers.setTimeout, clearTimeout: timers.clearTimeout,
         setInterval: (tick) => ticks.push(tick),
         clearInterval: () => {}
     };
@@ -92,6 +92,48 @@ function setUp({ repeat = false } = {}) {
 }
 
 const settled = () => new Promise(resolve => setTimeout(resolve, 0));
+
+// Timers that fire only when the test moves the clock on.
+function manualTimers() {
+    let now = 0;
+    let next = 1;
+    const waiting = new Map();
+    return {
+        setTimeout: (run, delay) => { waiting.set(next, { run, at: now + (delay || 0) }); return next++; },
+        clearTimeout: (id) => waiting.delete(id),
+        advance(ms) {
+            const until = now + ms;
+            for (;;) {
+                const due = [...waiting].filter(([, timer]) => timer.at <= until).sort((a, b) => a[1].at - b[1].at)[0];
+                if (!due) {
+                    break;
+                }
+                waiting.delete(due[0]);
+                now = due[1].at;
+                due[1].run();
+            }
+            now = until;
+        }
+    };
+}
+
+test("a slow download is announced, then announced again while it is still loading", async () => {
+    const timers = manualTimers();
+    const { player, controls, downloads, announced } = setUp({ timers });
+    player.groupChanged({ start: 1, end: 2 });
+    controls.playRange.click();
+    timers.advance(500);
+    assert.deepEqual(announced, []);
+    timers.advance(200);
+    assert.deepEqual(announced, ["Loading bars 2 to 3."]);
+    timers.advance(4000);
+    assert.deepEqual(announced, ["Loading bars 2 to 3.", "Still loading bars 2 to 3."]);
+    downloads[0].send();
+    await settled();
+    assert.equal(announced.at(-1), "Playing bars 2 to 3.");
+    timers.advance(10000);
+    assert.equal(announced.at(-1), "Playing bars 2 to 3.");
+});
 
 test("Play these bars plays the bars typed and becomes Stop playback", async () => {
     const { player, controls, downloads } = setUp();
