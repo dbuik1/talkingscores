@@ -1,0 +1,312 @@
+/* The pages around the homepage: the MIDI player, the two waiting pages, the
+   error page, the listing form, Contact and the privacy policy. Each is one
+   column of text and keys on the paper, with rules between its parts and no
+   boxes round them. Spacing runs 4, 8, 16, 24 and 32px. */
+
+.page-head { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+.page-head .lead { margin: 0; max-width: 34em; }
+/* A lead of two or three sentences runs to about 62 characters a line and
+   ends on a full line instead of a single word. */
+.page-head.wide-lead .lead { max-width: 31em; text-wrap: pretty; }
+.page-head .meta { font-size: 1.125rem; }
+.page-head .score-name { font-size: 1.375rem; color: var(--ink); }
+/* A long heading breaks where the words allow and never leaves one word alone
+   on its last line. */
+.page-head h1, .contact-report h2, .next-step { text-wrap: pretty; }
+
+/* File names, titles and email addresses have no spaces to break at; at 320px
+   they would push the page sideways. */
+.page-head, .page-body, .page-note, .callout { overflow-wrap: anywhere; }
+
+/* The working part of a page sits on the paper. */
+.page-body { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.page-body .hint { margin: 0; }
+
+/* A closing line under the page: what else the reader can do from here. */
+.page-note {
+    border-top: 1px solid var(--hairline);
+    padding-top: 1rem;
+    color: var(--muted);
+    font-size: 1.125rem;
+}
+.page-note > * { max-width: 66ch; }
+.page-note p { color: inherit; }
+.page-note a { color: var(--link); }
+
+/* MIDI player */
+
+.midi .form { gap: 1rem; }
+.midi .field { gap: 0.25rem; }
+.midi .dropzone { margin-top: 0.5rem; }
+/* The script offers a break after each underscore, hyphen and dot; a run with
+   none of them that is wider than the column still breaks inside a word. */
+.midi-name { flex: 1 1 12rem; min-width: 0; font-weight: 700; overflow-wrap: break-word; }
+.midi-name:empty, .key-again { display: none; }
+/* Once a file is loaded the field shrinks to one row: its name and a key to
+   change it. The label and hint stay in the accessible name. A dropped file
+   still replaces it. */
+.midi:has(#midi-controls:not([hidden])) #midi-field > label,
+.midi:has(#midi-controls:not([hidden])) #midi-file-hint {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+}
+.midi:has(#midi-controls:not([hidden])) .dropzone { margin-top: 0; }
+.midi:has(#midi-controls:not([hidden])) .drop-hint,
+.midi:has(#midi-controls:not([hidden])) .key-first { display: none; }
+.midi:has(#midi-controls:not([hidden])) .key-again { display: inline; }
+
+/* The controls follow the file under a rule and scroll with the page. */
+.midi .toolbar {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.5rem;
+    padding: 1rem 0 0;
+    border: 0;
+    border-top: 1px solid var(--ink);
+    background: none;
+    font-size: inherit;
+}
+/* What is playing heads the controls, with the download note directly above Play. */
+.midi .toolbar .status { flex-basis: 100%; margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; }
+.midi .toolbar .midi-play-hint { flex-basis: 100%; margin: -0.5rem 0 0; }
+.midi .toolbar .btn { min-height: 3rem; }
+/* Speed and Repeat wrap in the same row as Play and Back to the start. */
+.midi-settings { display: contents; }
+.midi .toolbar .goto { flex-wrap: nowrap; gap: 0.5rem; }
+.midi .toolbar .check { flex-wrap: nowrap; align-items: center; gap: 0.5rem; min-height: 3rem; }
+.midi .toolbar .check input { flex: none; margin: 0; width: 1.5rem; height: 1.5rem; }
+.midi .toolbar .goto.wide { flex-basis: 100%; flex-wrap: wrap; gap: 0.25rem 1rem; }
+.midi .toolbar .goto.wide input[type="range"] { flex: 1 1 12rem; width: auto; min-width: 0; }
+.midi-time { flex: none; font-variant-numeric: tabular-nums; color: var(--ink); }
+
+/* The Position slider is drawn: the part not yet played is a thin line in the
+   secondary ink, the played part a thicker slate line, and the handle a
+   barline. The track ends on a final double barline, drawn in the right
+   padding so the handle never covers it. --played is set as playback moves. */
+.midi input[type="range"] {
+    --played: 0%;
+    appearance: none;
+    -webkit-appearance: none;
+    height: 2.75rem;
+    margin: 0;
+    padding: 0 1.25rem 0 0;
+    background:
+        linear-gradient(var(--ink), var(--ink)) right center / var(--final) 1.5rem no-repeat border-box,
+        linear-gradient(var(--ink), var(--ink)) right 9px center / var(--barline) 1.5rem no-repeat border-box,
+        linear-gradient(var(--accent), var(--accent)) left center / var(--played) 6px no-repeat content-box,
+        linear-gradient(var(--muted), var(--muted)) center / 100% 2px no-repeat content-box;
+    background-clip: border-box;
+    cursor: pointer;
+}
+.midi input[type="range"]::-webkit-slider-runnable-track { height: 2rem; background: transparent; }
+.midi input[type="range"]::-moz-range-track { height: 2rem; background: transparent; }
+.midi input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 8px;
+    height: 2rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--ink);
+}
+.midi input[type="range"]::-moz-range-thumb {
+    width: 8px;
+    height: 2rem;
+    border: 0;
+    border-radius: 0;
+    background: var(--ink);
+}
+.midi input[type="range"]:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* The waiting pages: the status line in ink, the time spent waiting under it
+   in the secondary ink, then what happens next as body text, then a smaller
+   way out. */
+
+.wait { gap: 0.25rem; }
+.wait-status { margin: 0; color: var(--ink); font-size: 1.375rem; font-weight: 700; line-height: 1.4; }
+.wait-elapsed { margin: 0; color: var(--muted); font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+.wait-elapsed[hidden] { display: none; }
+/* Four empty bars, a thin start line to the final double barline. One bar at
+   a time is tinted, as a sounding group is, with a slate band across its
+   bottom third, and both move on each second. The tint alone is under 3:1
+   against the paper; the band in --accent holds 3:1 or more. It shows work is
+   going on, not how much is done. Every start barline stays thin: a thick line
+   reads as the end of the score. */
+.wait-bars {
+    display: flex;
+    width: min(16rem, 100%);
+    height: 2.5rem;
+    margin: 0.5rem 0;
+    background: linear-gradient(var(--rule), var(--rule)) center / 100% 1px no-repeat;
+}
+.wait-bars[hidden] { display: none; }
+.wait-bars > span {
+    position: relative;
+    flex: 1 1 0;
+    border-left: var(--barline) solid var(--ink);
+    animation: wait-bar 4s linear infinite;
+}
+.wait-bars > span::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 33.333%;
+    background: var(--accent);
+    opacity: 0;
+    animation: wait-band 4s linear infinite;
+    animation-delay: inherit;
+}
+/* The band stops short of the inner line of the final double barline. */
+.wait-bars > span:nth-child(4)::after { right: calc(3px + var(--barline)); }
+.wait-bars > span:nth-child(2) { animation-delay: 1s; }
+.wait-bars > span:nth-child(3) { animation-delay: 2s; }
+.wait-bars > span:nth-child(4) {
+    animation-delay: 3s;
+    border-right: var(--final) solid var(--ink);
+    background-image: linear-gradient(var(--ink), var(--ink));
+    background-size: var(--barline) 100%;
+    background-position: right 3px top;
+    background-repeat: no-repeat;
+}
+@keyframes wait-bar {
+    0%, 24.9% { background-color: var(--sounding); }
+    25%, 100% { background-color: transparent; }
+}
+@keyframes wait-band {
+    0%, 24.9% { opacity: 1; }
+    25%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .wait-bars > span, .wait-bars > span::after { animation: none; }
+    .wait-bars > span:first-child { background-color: var(--sounding); }
+    .wait-bars > span:first-child::after { opacity: 1; }
+}
+.wait-info { margin: 0.75rem 0 0; max-width: 56ch; color: var(--ink); text-wrap: pretty; }
+.wait-out { margin: 0.5rem 0 0; font-size: 1.125rem; }
+.wait-out a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.wait-next { display: flex; flex-direction: column; align-items: flex-start; gap: 1rem; }
+.wait-next[hidden] { display: none; }
+.wait-next > p:first-child { font-size: 1.5rem; font-weight: 700; line-height: 1.3; max-width: 34em; }
+.wait-next:focus { outline: none; }
+.wait-next:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+/* Error page */
+
+.next { align-items: flex-start; border-top: 1px solid var(--ink); padding-top: 1rem; }
+.next-head { display: flex; flex-direction: column; gap: 0.5rem; }
+.next-step { font-size: 1.5rem; line-height: 1.3; font-weight: 700; max-width: 32em; }
+/* The site's list rule: bullets outside the words, in a 1.25rem indent inside the column. */
+.next-how { max-width: 56ch; color: var(--ink); list-style: disc outside; padding-left: 1.25rem; }
+.next + .page-note { border-top: 0; padding-top: 0; margin-top: calc(var(--space-4) - var(--head-space)); }
+
+/* Listing: the two choices are rows set apart by space, each a radio, its
+   name and a hint line under the name. --tick-indent is the distance from a
+   radio or box to its label, so hints line up under the label. */
+
+.listing-form { --tick-gap: 0.75rem; --tick-indent: calc(1.5rem + var(--tick-gap)); gap: 1.5rem; }
+.choices { display: flex; flex-direction: column; border: 0; padding: 0; margin: 0; min-width: 0; }
+.choices > legend { font-size: 1.375rem; font-weight: 700; padding: 0; margin-bottom: 0.5rem; }
+.choice {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--tick-gap);
+    min-height: 3rem;
+    padding: 0.5rem 0;
+    cursor: pointer;
+}
+.choice-text { display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; }
+.choice-name { font-weight: 700; }
+.choice .hint { margin: 0; }
+.choice:hover .choice-name { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.2em; }
+.choice:has(input:focus-visible) { outline: 3px solid var(--focus); outline-offset: 2px; }
+.choice input[type="radio"] {
+    appearance: none;
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0.15rem 0 0;
+    border: 2px solid var(--ink);
+    border-radius: 50%;
+    background: var(--card);
+    cursor: pointer;
+}
+.choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, var(--ink) 55%, var(--card) 62%); }
+.choice input[type="radio"]:focus-visible { outline: none; }
+.listing-form .check { flex-wrap: nowrap; align-items: flex-start; gap: var(--tick-gap); font-weight: 700; }
+.listing-form .check input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0.1rem 0 0; }
+/* The rights box belongs to the Listed choice above it, so it sits indented
+   to that choice's label. */
+.choice-sub { margin: -1rem 0 0 var(--tick-indent); display: flex; flex-direction: column; gap: 0.25rem; padding-top: 0.5rem; }
+.choice-sub .error { flex-basis: auto; margin: 0 0 0.5rem; }
+.choice-sub .hint { margin: 0 0 0 var(--tick-indent); max-width: 56ch; }
+/* The rights box only matters for a listed score: choosing Private hides it.
+   A browser without :has keeps it in view. */
+.form:has(input[name="listing"][value="private"]:checked) .choice-sub { display: none; }
+/* Unticked after a listed save: a 2px line in the error colour down the start
+   of the box, the same colour as the summary's border. */
+.choice-sub.invalid { border-left: 2px solid var(--error); padding: 0.5rem 0 0.5rem 1rem; margin-left: 0; }
+.listing-form .submit-row { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.listing-form .submit-row .hint { margin: 0; }
+.listing-note { display: flex; flex-direction: column; gap: 0.25rem; }
+@media (max-width: 640px) { .listing-note { gap: 1rem; } }
+.listing-note > p:first-child a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+
+#listing-error .error-title { display: flex; align-items: center; gap: 0.5rem; font-size: 1.5rem; line-height: 1.3; }
+#listing-error p { margin: 0; font-weight: 700; }
+/* The summary takes focus on load to be read out; its border already marks it. */
+#listing-error:focus-visible, #listing-error:focus { outline: none; }
+
+/* Contact and the privacy policy */
+
+
+.prose { display: flex; flex-direction: column; gap: 1rem; max-width: 66ch; }
+.prose .bullets { gap: 0.5rem; }
+
+/* The line naming the address stands where a lead would, 0.5rem under the heading. */
+main > .page-head + .contact { margin-top: calc(var(--space-2) - var(--head-space)); }
+.contact-key { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; }
+.contact-key .btn.primary { text-align: center; }
+.contact-address { color: var(--ink); font-weight: 700; user-select: all; }
+.contact-report { max-width: 60ch; border-top: 1px solid var(--ink); padding-top: 1rem; margin-top: 1rem; gap: 0.5rem; }
+.contact-report h2 { font-size: 1.5rem; line-height: 1.3; }
+
+
+@media (max-width: 640px) {
+    /* Play takes the row; Back to the start keeps the width of its words. */
+    .midi .toolbar .btn { flex: none; }
+    .midi .toolbar .btn.primary { flex: 1 1 auto; }
+    .midi .toolbar .goto.wide { flex-direction: column; align-items: stretch; gap: 0.25rem; }
+    .midi .toolbar .goto.wide input[type="range"] { flex: none; width: 100%; }
+    .choice-sub { margin-left: 0; }
+}
+
+/* A short window: the heading and its lines close up, as on the homepage. */
+@media (max-height: 420px) {
+    .page-head { gap: 0.25rem; }
+    main > .page-head + .contact { margin-top: calc(0.25rem - var(--head-space)); }
+}
+
+@media (forced-colors: active) {
+    .page-note, .next, .contact-report, .midi .toolbar { border-color: CanvasText; }
+    .midi input[type="range"] { appearance: auto; -webkit-appearance: auto; background: none; }
+    .midi .btn[aria-disabled="true"] { color: GrayText; border-color: GrayText; }
+    .choice input[type="radio"] { forced-color-adjust: none; border-color: CanvasText; background: Canvas; }
+    .choice input[type="radio"]:checked { background: radial-gradient(circle closest-side, Highlight 55%, Canvas 62%); }
+    .choice:has(input:focus-visible) { outline-color: Highlight; }
+    #listing-error, .choice-sub.invalid { border-color: CanvasText; }
+    .wait-bars > span { border-color: CanvasText; }
+    .wait-bars > span::after { forced-color-adjust: none; background: Highlight; }
+}
+
+@media print {
+    .list-head:has(> button:only-child) { display: none; }
+}

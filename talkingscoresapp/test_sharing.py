@@ -73,7 +73,7 @@ class SharingTests(StoredScoreMixin, TestCase):
         stranger = Client()
         self.assert_makes_copy(self.restyle(stranger))
         self.assertFalse(stranger.get(self.status_url).json()["can_rewrite"])
-        self.assertContains(stranger.get(self.options_url), ">Create a copy</button>")
+        self.assertContains(stranger.get(self.options_url), ">Make a copy</button>")
         self.assertEqual(self.stored_options(self.score)["style"], "standard")
 
     def test_anyone_with_the_link_rewrites_the_original(self):

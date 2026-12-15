@@ -10,8 +10,8 @@ from fractions import Fraction
 
 BRITISH_DURATIONS = {
     'whole': 'semibreve', 'half': 'minim', 'quarter': 'crotchet',
-    'eighth': 'quaver', '16th': 'semi-quaver', '32nd': 'demi-semi-quaver',
-    '64th': 'hemi-demi-semi-quaver', 'breve': 'breve', 'zero': 'grace note',
+    'eighth': 'quaver', '16th': 'semiquaver', '32nd': 'demisemiquaver',
+    '64th': 'hemidemisemiquaver', 'breve': 'breve', 'zero': 'grace note',
 }
 
 AMERICAN_DURATIONS = {

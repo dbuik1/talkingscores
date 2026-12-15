@@ -128,11 +128,11 @@ class RewriteOwnershipTests(StoredScoreMixin, TestCase):
     def test_options_say_who_the_change_reaches(self):
         own = self.owner.get(self.url)
         self.assertContains(own, "Rewrites this talking score for everyone with its link")
-        self.assertContains(own, ">Create talking score</button>")
+        self.assertContains(own, ">Make talking score</button>")
         self.assertContains(own, f'href="{reverse("score", args=[self.score.id, self.score.filename])}">Back to the talking score</a>')
 
         theirs = Client().get(self.url)
-        self.assertContains(theirs, ">Create a copy</button>")
+        self.assertContains(theirs, ">Make a copy</button>")
         self.assertContains(theirs, "Gives the copy its own link and leaves this talking score unchanged")
         self.assertContains(theirs, "Back to the talking score")
 
@@ -145,7 +145,7 @@ class RewriteOwnershipTests(StoredScoreMixin, TestCase):
     def test_a_score_with_no_options_yet_shows_no_way_back(self):
         fresh = self.upload(Client(), score_xml(2))
         page = Client().get(reverse("options", args=[fresh.id, fresh.filename]))
-        self.assertContains(page, ">Create talking score</button>")
+        self.assertContains(page, ">Make talking score</button>")
         self.assertNotContains(page, "Back to the talking score")
 
 
