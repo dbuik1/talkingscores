@@ -8,11 +8,13 @@
     var controls = document.getElementById("midi-controls");
     var nameLine = document.getElementById("midi-name");
     var playButton = document.getElementById("midi-play");
+    var playLabel = playButton.querySelector(".label");
     var restartButton = document.getElementById("midi-restart");
     var speed = document.getElementById("midi-speed");
     var position = document.getElementById("midi-position");
     var repeat = document.getElementById("midi-repeat");
     var status = document.getElementById("midi-status-text");
+    var timeLine = document.getElementById("midi-time");
     var sounds = window.TalkingScoresSounds;
 
     var context = null;
@@ -30,6 +32,18 @@
 
     function say(text) {
         status.textContent = text;
+    }
+
+    // A file name has no spaces, so a line break is offered after each
+    // underscore, hyphen and dot; the name stays text and is never parsed as markup.
+    function showName(text) {
+        nameLine.textContent = "";
+        text.split(/(?<=[_.-])/).forEach(function (part, index) {
+            if (index > 0) {
+                nameLine.appendChild(document.createElement("wbr"));
+            }
+            nameLine.appendChild(document.createTextNode(part));
+        });
     }
 
     function minutesAndSeconds(seconds) {
@@ -56,7 +70,26 @@
 
     function moveSlider(now) {
         position.value = String(Math.floor(now));
-        position.setAttribute("aria-valuetext", spokenLength(now) + " of " + spokenLength(sequencer.duration));
+        showTime(Math.floor(now), sequencer.duration);
+    }
+
+    // The slider fills to the point reached; the time beside it is the same
+    // value as the slider's spoken text, so it is hidden from screen readers.
+    function showTime(seconds, total) {
+        var known = total > 0;
+        position.setAttribute("aria-valuetext", spokenLength(seconds) + (known ? " of " + spokenLength(total) : ""));
+        timeLine.textContent = minutesAndSeconds(seconds) + (known ? " of " + minutesAndSeconds(total) : "");
+        var end = Number(position.max);
+        position.style.setProperty("--played", (end > 0 ? Math.min(100, Number(position.value) / end * 100) : 0) + "%");
+    }
+
+    // At the start there is nowhere to go back to, so the key stays focusable and only says so.
+    function showRestart(seconds) {
+        if (seconds < 0.25) {
+            restartButton.setAttribute("aria-disabled", "true");
+        } else {
+            restartButton.removeAttribute("aria-disabled");
+        }
     }
 
     function showPosition() {
@@ -70,12 +103,13 @@
         if (!dragging && !held) {
             moveSlider(now);
         }
-        nameLine.textContent = song.name + ", " + minutesAndSeconds(now) + " of " + minutesAndSeconds(sequencer.duration);
+        showRestart(now);
     }
 
     function setPlaying(now) {
         playing = now;
-        playButton.textContent = now ? "Pause" : "Play";
+        playLabel.textContent = now ? "Pause" : "Play";
+        playButton.classList.toggle("sounding", now);
         window.clearInterval(timer);
         timer = now ? window.setInterval(showPosition, 500) : null;
         showPosition();
@@ -151,9 +185,9 @@
                     say("Playing " + song.name + " again from the start.");
                     return;
                 }
-                setPlaying(false);
                 sequencer.currentTime = 0;
-                say("Finished playing " + song.name + ". Press Play to start again, or choose another file.");
+                setPlaying(false);
+                say("Finished.");
             });
             sequencer.eventHandler.addEvent("midiError", "midi-player", function () {
                 if (sequencer && playing) {
@@ -206,7 +240,13 @@
         if (playing) {
             sequencer.pause();
             setPlaying(false);
-            say("Paused at " + spokenLength(sequencer.currentTime) + ". Press Play to continue.");
+            // Under half a second in, "Paused at 0 seconds" names no point in the
+            // file, so the line goes back to the one shown when it was chosen.
+            if (Math.round(sequencer.currentTime) < 1) {
+                say(song.name + " is ready.");
+            } else {
+                say("Paused at " + spokenLength(sequencer.currentTime) + ".");
+            }
             return;
         }
         if (context) {
@@ -232,8 +272,8 @@
     });
 
     restartButton.addEventListener("click", function () {
-        if (!sequencer || !loaded) {
-            say("Already at the start. Press Play.");
+        if (!sequencer || !loaded || restartButton.getAttribute("aria-disabled") === "true") {
+            say("Already at the start.");
             return;
         }
         sequencer.currentTime = 0;
@@ -249,8 +289,7 @@
 
     position.addEventListener("input", function () {
         dragging = true;
-        var target = Number(position.value);
-        position.setAttribute("aria-valuetext", spokenLength(target) + (sequencer ? " of " + spokenLength(sequencer.duration) : ""));
+        showTime(Number(position.value), sequencer && loaded ? sequencer.duration : 0);
     });
     position.addEventListener("change", function () {
         dragging = false;
@@ -292,14 +331,15 @@
             loaded = false;
             position.value = "0";
             position.max = "0";
-            position.setAttribute("aria-valuetext", "Start");
-            nameLine.textContent = song.name;
+            showName(song.name);
+            showTime(0, 0);
+            showRestart(0);
             controls.hidden = false;
             if (sequencer) {
                 song.fresh = false;
                 loadSong();
             }
-            say(song.name + " is ready. Press Play.");
+            say(song.name + " is ready.");
             playButton.focus();
         };
         reader.onerror = function () {

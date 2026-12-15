@@ -555,3 +555,22 @@ test("a channel kept for the metronome click is given to no part", () => {
     assert.ok(!given.includes(9));
     assert.equal(new Set(given).size, 14);
 });
+
+test("one playback state drives the key label, the status line and the playing mark", async () => {
+    stubWindow(wholeScoreBuffer, []);
+    const controls = playerControls();
+    const marks = [];
+    controls.playback = (what) => marks.push(what);
+    const player = scope.window.TalkingScoresPlayer(wholeScoreData, controls);
+    player.groupChanged({ start: 1, end: 2 });
+    controls.play.fire("click");
+    await settle();
+    assert.equal(controls.status.textContent, "Playing bars 1 to 2.");
+    assert.equal(marks[marks.length - 1], "group");
+    controls.play.fire("click");
+    assert.equal(controls.status.textContent, "Playback stopped. Bars 1 to 2 ready to play.");
+    assert.equal(marks[marks.length - 1], "");
+    controls.playAll.fire("click");
+    await settle();
+    assert.equal(marks[marks.length - 1], "whole");
+});

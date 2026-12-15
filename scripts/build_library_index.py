@@ -3,7 +3,7 @@
 music21 ships a corpus of public-domain scores inside the package, so these
 open without a download. This script lists the MusicXML ones worth reading:
 every Bach chorale, named from music21's own chorale tables, and a hand-picked
-set of piano pieces, songs and chamber music whose stored titles are file
+set of piano music, songs and chamber music whose stored titles are file
 names or scanning errors, so each is named here instead.
 
 Usage:

@@ -83,7 +83,7 @@ test("the pickup bar is a group of its own and the page opens on it", () => {
     const page = setUp();
     assert.deepEqual(page.current(), { start: 0, end: 0 });
     assert.equal(page.byId("position").textContent, "Pickup bar");
-    const headings = page.byId("score").querySelectorAll("section h2 .here").map(h => h.textContent);
+    const headings = page.byId("score").querySelectorAll("section h2 .group-toggle").map(h => h.textContent);
     assert.deepEqual(headings, ["Pickup bar", "Bars 1 to 2", "Bars 3 to 4", "Bars 4 to 5"]);
 });
 

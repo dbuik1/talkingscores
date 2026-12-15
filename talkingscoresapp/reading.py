@@ -36,7 +36,7 @@ PAGE_SIGNATURES = {
 ALLOWED_PAGE_EXTENSIONS = tuple(PAGE_SIGNATURES)
 MAX_UPLOADED_PAGE_BYTES = 20 * 1024 * 1024
 
-READING_MESSAGE = "Reading the notes on the page"
+READING_MESSAGE = "Finding the notes on the page"
 WAITING_MESSAGE = "Waiting for another score to finish reading"
 WRITING_MESSAGE = "Writing out the bars"
 READ_FAILED_MESSAGE = (

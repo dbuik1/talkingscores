@@ -1,7 +1,7 @@
 Title: Untitled work
 Composer: Unknown composer
 Key: C major (no sharps or flats)
-Time signature: 3 4
+Time signature: 3/4
 Bars: 25
 Instruments: Instrument 1 (unnamed)
 Middle means the octave from middle C up to the B above it. High is the octave above that, low the octave below.

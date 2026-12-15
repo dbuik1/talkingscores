@@ -6,8 +6,8 @@ import re
 from django.conf import settings
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
-from jinja2 import Environment, FileSystemLoader
 
+from lib.talkingscoreslib import reader_environment
 from talkingscoresapp.tests import reader_context
 from talkingscoresapp.testing import use_isolated_media
 
@@ -18,7 +18,7 @@ APP = os.path.join(settings.BASE_DIR, "talkingscoresapp")
 
 def render_reader(**overrides):
     overrides.setdefault("music_segments", [{"start_bar": 1, "label": "Bars 1 to 2", "bars": []}])
-    env = Environment(loader=FileSystemLoader(os.path.join(settings.BASE_DIR, "lib")))
+    env = reader_environment(autoescape=False)
     return env.get_template("talkingscore.html").render(reader_context(**overrides))
 
 
