@@ -3,6 +3,7 @@ pinned dependencies, the README's setup steps, the sitemap and robots.txt, and
 the built-in library's titles."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -19,6 +20,19 @@ from talkingscoresapp.testing import use_isolated_media
 use_isolated_media(globals())
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+class Music21SettingsTests(SimpleTestCase):
+    def test_starting_a_worker_writes_no_settings_file(self):
+        code = ("import talkingscoreslib; from music21 import environment as e; "
+                "print(e.Environment()['warnings'], e.Environment()['directoryScratch'])")
+        with tempfile.TemporaryDirectory() as home:
+            result = subprocess.run(
+                [sys.executable, "-c", f"import django; django.setup(); {code}"], cwd=ROOT, capture_output=True, text=True,
+                env={**os.environ, "HOME": home, "DJANGO_SETTINGS_MODULE": "talkingscores.settings",
+                     "DJANGO_DEBUG": "1", "DJANGO_MEDIA_ROOT": os.path.join(home, "media")})
+            self.assertEqual(result.stdout.strip(), f"0 {home}/media/music21", result.stderr)
+            self.assertFalse(os.path.exists(os.path.join(home, ".music21rc")))
 
 
 class CopyCheckerReachTests(SimpleTestCase):
