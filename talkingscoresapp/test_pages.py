@@ -222,11 +222,11 @@ class PageFormatTests(StoredScoreMixin, TestCase):
 
 
 class PickupBarNameTests(StoredScoreMixin, TestCase):
-    def saved_name(self, content, start):
+    def saved_name(self, content, start, end=None):
         score = self.upload(Client(), content)
         self.with_options(score)
         score.html(raise_errors=True)
-        response = self.client.get(reverse("midi", args=[score.id, score.filename]), {"start": start, "end": start})
+        response = self.client.get(reverse("midi", args=[score.id, score.filename]), {"start": start, "end": end or start})
         response.close()
         return response["Content-Disposition"]
 
@@ -235,6 +235,17 @@ class PickupBarNameTests(StoredScoreMixin, TestCase):
 
     def test_a_full_bar_numbered_zero_is_saved_as_bar_zero(self):
         self.assertIn("song-bar-0.mid", self.saved_name(score_xml(3, first_number=0), 0))
+
+    def test_a_range_from_the_pickup_bar_names_it(self):
+        content = score_xml(3, first_number=0, pickup=True)
+        self.assertIn("song-pickup-bar-to-bar-2.mid", self.saved_name(content, 0, 2))
+
+    def test_bars_are_named_by_the_numbers_on_the_page(self):
+        # Two bars printed 2, as a repeat's two endings are, put the count one ahead.
+        content = score_xml(4).replace(b'<measure number="3"', b'<measure number="2"').replace(
+            b'<measure number="4"', b'<measure number="3"')
+        self.assertIn("song-bar-3.mid", self.saved_name(content, 4))
+        self.assertIn("song-bars-1-to-2-continued.mid", self.saved_name(content, 1, 3))
 
 
 @override_settings(DEBUG=False, SECURE_SSL_REDIRECT=False)

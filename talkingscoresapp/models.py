@@ -91,6 +91,14 @@ def pickup_bar_of(formatter):
     return pickup if isinstance(pickup, int) else None
 
 
+def printed_labels_of(formatter):
+    """{bar: label} for each bar whose printed label differs from its place in the count."""
+    labels = getattr(getattr(formatter, "score", None), "bar_labels", None)
+    if not isinstance(labels, dict):
+        return {}
+    return {number: label for number, label in labels.items() if label != str(number)}
+
+
 class RemoteAddressNotAllowed(ValueError):
     """The URL points at a host that is not a public internet address."""
 
@@ -515,13 +523,21 @@ class TSScore(object):
 
     def pickup_bar(self):
         """The number of the bar the page reads as the pickup bar, or None when it has none or has not been written."""
-        path = self.get_pickup_file_path()
-        try:
-            with open(path, "r", encoding="utf-8") as pickup_file:
-                number = json.load(pickup_file).get("pickupBar")
-        except (OSError, TypeError, AttributeError, json.JSONDecodeError):
-            return None
+        number = self._bar_names().get("pickupBar")
         return number if isinstance(number, int) else None
+
+    def printed_labels(self):
+        """{bar: label} for each bar the page prints another label on. Empty for a page written without them."""
+        labels = self._bar_names().get("printed")
+        return {int(number): label for number, label in labels.items()} if isinstance(labels, dict) else {}
+
+    def _bar_names(self):
+        try:
+            with open(self.get_pickup_file_path(), "r", encoding="utf-8") as names_file:
+                names = json.load(names_file)
+        except (OSError, TypeError, json.JSONDecodeError):
+            return {}
+        return names if isinstance(names, dict) else {}
 
     def _remove_older_format_caches(self):
         """Remove pages, text and braille written under another PAGE_FORMAT, which are never served."""
@@ -895,8 +911,9 @@ class TSScore(object):
                 write_text_file_atomic(html_cache_path, html_content)
                 write_text_file_atomic(self.get_text_cache_file_path(), tsf.render_text())
                 write_text_file_atomic(self.get_braille_cache_file_path(), tsf.render_braille())
-                # The saved MIDI file names the pickup bar the way the page does.
-                write_text_file_atomic(self.get_pickup_file_path(), json.dumps({"pickupBar": pickup_bar_of(tsf)}))
+                # A saved MIDI file names its bars the way the page does.
+                write_text_file_atomic(self.get_pickup_file_path(), json.dumps(
+                    {"pickupBar": pickup_bar_of(tsf), "printed": printed_labels_of(tsf)}))
         return html_content
 
     @classmethod

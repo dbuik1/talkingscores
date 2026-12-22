@@ -651,22 +651,26 @@ def score(request, id, filename):
 MIDI_PATH_RANGE = re.compile(r"b(\d+)e(\d+)\.mid$")
 
 
-def saved_midi_name(filename, midi_file_path, pickup_bar=None):
+def saved_midi_name(filename, midi_file_path, pickup_bar=None, printed=None):
     """The name a reader sees when they keep the audio, rather than the cache name.
 
     The bars come from the file that was written, not from the request, because a
     range reaching past the score is written as the bars that do exist. pickup_bar
-    is the bar the talking score reads as the pickup bar, so the two name it alike.
+    is the bar the talking score reads as the pickup bar, and printed holds the labels
+    of bars it prints another number on, so the two name them alike.
     """
     stem = safe_export_basename(filename)
     written = MIDI_PATH_RANGE.search(os.path.basename(midi_file_path))
     if not written:
         return f"{stem}.mid"
     start, end = int(written.group(1)), int(written.group(2))
+    first, last = (slugify((printed or {}).get(bar, bar)) for bar in (start, end))
     if start == end:
-        bars = "pickup-bar" if start == pickup_bar else f"bar-{start}"
+        bars = "pickup-bar" if start == pickup_bar else f"bar-{first}"
+    elif start == pickup_bar:
+        bars = f"pickup-bar-to-bar-{last}"
     else:
-        bars = f"bars-{start}-to-{end}"
+        bars = f"bars-{first}-to-{last}"
     return f"{stem}-{bars}.mid"
 
 
@@ -689,11 +693,12 @@ def midi(request, id, filename):
         return HttpResponse("The playback for those bars could not be made. Try again in a few minutes.", status=500)
     
     if os.path.exists(midi_file_path):
+        score_obj = TSScore(id=id, filename=filename)
         fr = FileResponse(
             open(midi_file_path, "rb"),
             content_type="audio/midi",
             as_attachment=False,
-            filename=saved_midi_name(filename, midi_file_path, TSScore(id=id, filename=filename).pickup_bar()),
+            filename=saved_midi_name(filename, midi_file_path, score_obj.pickup_bar(), score_obj.printed_labels()),
         )
         fr['X-Robots-Tag'] = "noindex"
         return fr
