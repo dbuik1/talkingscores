@@ -142,6 +142,12 @@ class RewriteOwnershipTests(StoredScoreMixin, TestCase):
         self.assertTrue(self.owner.get(status_url).json()["can_rewrite"])
         self.assertFalse(Client().get(status_url).json()["can_rewrite"])
 
+    def test_options_for_a_score_no_longer_stored_say_so_on_the_homepage(self):
+        os.remove(self.score.get_data_file_path())
+        page = self.owner.get(self.url, follow=True)
+        self.assertRedirects(page, reverse("index"))
+        self.assertContains(page, views_module.SCORE_MISSING_MESSAGE)
+
     def test_a_score_with_no_options_yet_shows_no_way_back(self):
         fresh = self.upload(Client(), score_xml(2))
         page = Client().get(reverse("options", args=[fresh.id, fresh.filename]))
