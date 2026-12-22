@@ -67,7 +67,7 @@ CHECKBOX_FIELDS = (
     "chk_playAll", "chk_playSelected", "chk_playUnselected",
     "chk_include_ties", "chk_include_arpeggios", "chk_include_dynamics",
     "chk_include_slurs", "chk_include_articulations", "chk_include_directions",
-    "chk_describe_chords", "chk_colourPitch", "chk_separate_voices", "chk_chord_symbol_line",
+    "chk_describe_chords", "chk_colourWords", "chk_colourPitch", "chk_separate_voices", "chk_chord_symbol_line",
 )
 
 CHORD_SYMBOL_READINGS = ("name", "notes", "written", "none")
@@ -819,7 +819,11 @@ def options(request, id, filename):
         return restyle(request, score_obj, options_path, id, filename)
 
     rewrites = may_rewrite(request, score_obj)
-    page = {'id': id, 'filename': filename, 'copy_instead': not rewrites}
+    # A score that already has a talking score opens on the choices it was
+    # made with, so the reader changes only what they came back to change.
+    stored = stored_options(options_path)
+    page = {'id': id, 'filename': filename, 'copy_instead': not rewrites,
+            'current': form_state_from_options(stored) if stored else None}
 
     if request.method == 'POST':
         form = TalkingScoreGenerationOptionsForm(request.POST)
@@ -911,12 +915,8 @@ def options(request, id, filename):
         add_rhythm_colour_defaults(score_info)
 
         form = TalkingScoreGenerationOptionsForm()
-        # A score that already has a talking score opens on the choices it was
-        # made with, so the reader changes only what they came back to change.
-        stored = stored_options(options_path)
-        current = form_state_from_options(stored) if stored else None
         context = {'form': form, 'score_info': score_info, 'style_choices': style_choices(),
-                   'style_values': style_form_values(), 'current': current,
+                   'style_values': style_form_values(),
                    'chosen_style': clean_style(stored.get('style')) if stored else DEFAULT_STYLE, **page}
         return render(request, 'options.html', context)
 

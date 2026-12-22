@@ -136,6 +136,16 @@ class RewriteOwnershipTests(StoredScoreMixin, TestCase):
         self.assertContains(theirs, "Gives the copy its own link and leaves this talking score unchanged")
         self.assertContains(theirs, "Back to the talking score")
 
+    def test_a_rejected_submission_keeps_every_choice_and_links_to_the_parts(self):
+        rejected = {key: value for key, value in self.form.items() if key != "instruments"}
+
+        page = self.owner.post(self.url, {**rejected, "chk_colourWords": "checked"})
+
+        self.assertContains(page, '<a href="#part-1">Choose at least one part.</a>')
+        self.assertContains(page, 'id="part-1"')
+        self.assertTrue(page.context["submitted"]["chk_colourWords"])
+        self.assertContains(page, "Rewrites this talking score for everyone with its link")
+
     def test_the_talking_score_page_learns_whether_it_can_be_rewritten(self):
         name = sharing.share_name(self.score, "")
         status_url = reverse("score-listing-status", args=[name])
