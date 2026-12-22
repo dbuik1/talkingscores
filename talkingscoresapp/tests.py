@@ -287,7 +287,7 @@ class BasicFunctionalityTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         self.assertIn("Privacy policy", content)
-        for cookie in ("csrftoken", "messages"):
+        for cookie in ("csrftoken", "messages", views_module.OWNER_COOKIE, views_module.EDITOR_COOKIE):
             self.assertIn(cookie, content)
         self.assertNotIn("Google Analytics", content)
         # Five sections fold away, so one key opens or closes them all.
@@ -414,6 +414,16 @@ class SubmissionFormTests(TestCase):
         # would leave the reader with two contradictory things to fix.
         self.assertEqual(form.errors, {"filename": [
             "Choose a MusicXML file. The name has to end in .musicxml, .xml or .mxl."]})
+
+    def test_an_empty_file_and_a_partial_link_say_what_to_do(self):
+        from talkingscoresapp.views import MusicXMLSubmissionForm
+
+        form = MusicXMLSubmissionForm(files={"filename": SimpleUploadedFile("score.musicxml", b"")})
+        self.assertEqual(form.errors, {"filename": [
+            "This file is empty. Save it again from your music program, then choose it again."]})
+        form = MusicXMLSubmissionForm(data={"url": "my score.musicxml"})
+        self.assertEqual(form.errors, {"url": [
+            "Enter the whole link, for example https://example.com/score.musicxml."]})
 
     def test_submission_form_accepts_musicxml_url_with_query_string(self):
         from talkingscoresapp.views import MusicXMLSubmissionForm

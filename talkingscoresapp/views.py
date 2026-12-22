@@ -417,9 +417,11 @@ def accepted_upload_extensions():
 
 class MusicXMLSubmissionForm(forms.Form):
     filename = forms.FileField(label='MusicXML file', widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.xml,.musicxml,.mxl'}),
-                               required=False)
+                               required=False, error_messages={
+                                   'empty': "This file is empty. Save it again from your music program, then choose it again."})
     url = forms.URLField(label='URL to MusicXML file', widget=forms.URLInput(attrs={'class': 'form-control'}),
-                         required=False)
+                         required=False, error_messages={
+                             'invalid': "Enter the whole link, for example https://example.com/score.musicxml."})
 
     def clean_filename(self):
         uploaded_file = self.cleaned_data.get('filename')

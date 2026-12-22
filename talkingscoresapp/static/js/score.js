@@ -912,7 +912,7 @@
                     if (hash === "#editing-granted" || hash === "#editing-link-off") {
                         var granted = hash === "#editing-granted" && listing && listing.can_rewrite;
                         line.textContent = granted
-                            ? "Editing link opened: the Wording tab in Settings now rewrites this talking score."
+                            ? "Editing link opened: the Wording tab in Options now rewrites this talking score."
                             : "This editing link has been turned off. Ask for a new one to change this talking score.";
                         line.hidden = false;
                         landOn(line);
@@ -1552,7 +1552,7 @@
                         // goes back to Read aloud instead of staying on Stop reading.
                         reading = null;
                         readingButton(false);
-                        var failed = "Could not read " + barName(number) + " aloud. Choose another speaking voice in Settings.";
+                        var failed = "Could not read " + barName(number) + " aloud. Choose another speaking voice in Options.";
                         readingState(failed);
                         announce(failed);
                         return;
