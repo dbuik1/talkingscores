@@ -4960,6 +4960,19 @@ class ScorePageDeliveryTests(TestCase):
         self.assertIn('src="/static/js/score.js"', head)
         self.assertIn('"/static/css/score.css"', body)
 
+    def test_every_static_file_the_page_names_in_its_head_is_hashed(self):
+        import re
+        from talkingscoreslib import Music21TalkingScore, HTMLTalkingScoreFormatter
+        formatter = HTMLTalkingScoreFormatter(
+            Music21TalkingScore(os.path.join(os.getcwd(), "test_scores", "split-bar.musicxml")))
+        with patch.object(HTMLTalkingScoreFormatter, "_trigger_midi_generation"):
+            head = formatter.generateHTML(web_path="/midis/x/y").split("</head>")[0]
+        # A file fetched by its plain URL is fetched again by the hashed one the
+        # stylesheet names, and is not kept for a year.
+        named = set(re.findall(r'"/static/([^"]+\.[^"]+)"', head))
+        self.assertIn("css/site.css", named)
+        self.assertEqual(named - set(views_module.SCORE_PAGE_STATIC_FILES), set())
+
     def test_templates_fall_back_to_plain_urls_without_a_manifest(self):
         from django.templatetags.static import static
         with tempfile.TemporaryDirectory() as static_root, self.settings(STATIC_ROOT=static_root):
