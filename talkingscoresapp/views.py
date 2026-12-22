@@ -811,6 +811,9 @@ def options(request, id, filename):
         options_path = data_path + '.opts'
         logger.info("Reading score %s" % data_path)
         score_info = score_obj.info()
+    except FileNotFoundError:
+        messages.error(request, SCORE_MISSING_MESSAGE)
+        return redirect('index')
     except Exception:
         logger.exception("Unable to process score before the options screen: http://%s%s " % (request.get_host(), reverse('score', args=[id, filename])))
         return redirect('error', id, filename)
@@ -1362,7 +1365,9 @@ def score_listing(request, name):
         else:
             sharing.create_edit_token(code)
             done = "on"
-        return redirect(f"{reverse('score-listing', args=[sharing.link_name(code)])}?editing_link={done}#editing-link")
+        # The fragment moves focus as the page loads, so it names the line that says
+        # what was done; a fragment naming the section leaves focus on nothing.
+        return redirect(f"{reverse('score-listing', args=[sharing.link_name(code)])}?editing_link={done}#editing-link-status")
     if request.method == "POST" and can_change:
         listed = request.POST.get("listing") == "listed"
         if listed and context["uploaded"] and request.POST.get("rights") != "yes":
