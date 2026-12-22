@@ -287,6 +287,7 @@ def clean_colours(colours):
     """Keep only entries whose value is a hex colour; the options file must never carry markup or CSS."""
     return {key: value for key, value in colours.items() if isinstance(value, str) and HEX_COLOUR_PATTERN.match(value)}
 
+
 logger = logging.getLogger("TSScore")
 
 ALLOWED_MUSICXML_EXTENSIONS = ('.xml', '.musicxml', '.mxl')
@@ -304,6 +305,8 @@ def rewrite_github_file_page_url(url):
     if not match:
         return url
     return "https://raw.githubusercontent.com/{owner}/{repo}/{ref}/{path}".format(**match.groupdict())
+
+
 MAX_UPLOADED_SCORE_BYTES = 10 * 1024 * 1024
 
 SCORE_MISSING_MESSAGE = "This score is no longer stored here. Open the file again to make a new talking score."
@@ -484,10 +487,6 @@ class MusicXMLSubmissionForm(forms.Form):
             )
 
         return cleaned_data
-
-
-class MusicXMLUploadForm(forms.Form):
-    filename = forms.FileField(label='MusicXML file', widget=forms.ClearableFileInput(attrs={'class': 'form-control', 'accept': '.xml,.musicxml,.mxl'}))
 
 
 class TalkingScoreGenerationOptionsForm(forms.Form):
@@ -1042,6 +1041,8 @@ SEARCH_PAGE_SIZE = 50
 def grouped(number):
     """A count as the page prints it, with a comma between thousands: 2,141."""
     return f"{number:,}"
+
+
 SEARCH_QUERY_MAX_LENGTH = 100
 
 

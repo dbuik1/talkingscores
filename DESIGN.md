@@ -126,7 +126,7 @@ Stated ratios (from the `site.css` comments):
 - **Dark, on `--paper`:** text 14.5:1, muted 10.0:1, accent 9.3:1, rule 5.1:1, error 8.9:1. On `--sounding`: text 10.3:1, muted 7.1:1. Primary key words on its fill: 6.0:1.
 - **Contrast:** white on black, yellow for everything the reader acts on.
 
-`--select-chev` holds the select chevron as a data URL in each theme's ink. Print forces white paper, black ink, `--note: 20pt` and hides controls. Older token names (`--felt`, `--lit`, `--chosen`, `--board*`, `--lift*`) remain as aliases for `pages.css` and `score.css`; new rules use the current names.
+`--select-chev` holds the select chevron as a data URL in each theme's ink. Print forces white paper, black ink, `--note: 20pt` and hides controls.
 
 ## Typography
 

@@ -71,8 +71,6 @@
     --link: var(--ink);
     /* The chevron drawn in a select, in --ink: a background image cannot take currentColor. */
     --select-chev: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%231c1b19' stroke-width='2.25' stroke-linecap='square'/%3E%3C/svg%3E");
-    /* The ground behind a key, which shows in the gap before a primary key's thick edge. */
-    --behind: var(--paper);
     --space-1: 0.25rem;
     --space-2: 0.5rem;
     --space-3: 1rem;
@@ -88,26 +86,6 @@
     --column: 52.5rem;
     --gutter: 1.5rem;
     --head-space: var(--space-5);
-
-    /* Older names, still read by pages.css and score.css. */
-    --font-display: var(--font-body);
-    --felt: var(--accent);
-    --felt-edge: var(--accent);
-    --felt-tip: var(--accent);
-    --felt-ink: var(--accent-ink);
-    --lit: var(--sounding);
-    --chosen: var(--sounding);
-    --signal: var(--sounding);
-    --signal-ink: var(--ink);
-    --key-side: var(--hairline);
-    --lift: 0 0 0 transparent;
-    --lift-pressed: 0 0 0 transparent;
-    --focus-ring: transparent;
-    --board: var(--paper);
-    --board-ink: var(--ink);
-    --board-line: var(--ink);
-    --board-focus: var(--accent);
-    --natural: var(--card);
     color-scheme: light;
 }
 
@@ -284,8 +262,8 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 
 /* Header: the site's name at the left, the links at the right, a 1px ink rule
    under both across the column. The links drop under the name when the row is full. */
-.site-head, .fallboard { padding: 0 var(--gutter); }
-.site-head-inner, .fallboard-inner {
+.site-head { padding: 0 var(--gutter); }
+.site-head-inner {
     max-width: var(--column);
     margin: 0 auto;
     padding: var(--space-1) 0;
@@ -308,11 +286,11 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
     color: var(--ink);
 }
 .brand:hover { color: var(--ink); }
-.site-head nav, .fallboard nav { display: flex; flex-wrap: wrap; column-gap: var(--space-4); font-size: 1.125rem; }
-.site-head nav a, .fallboard nav a, .top nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
+.site-head nav { display: flex; flex-wrap: wrap; column-gap: var(--space-4); font-size: 1.125rem; }
+.site-head nav a, .top nav a { min-height: 2.75rem; display: inline-flex; align-items: center; }
 /* The page the reader is on: its underline thickened to 4px. The weight stays,
    so the links keep their place from page to page. */
-.site-head nav a[aria-current="page"], .fallboard nav a[aria-current="page"] { text-decoration-thickness: 4px; }
+.site-head nav a[aria-current="page"] { text-decoration-thickness: 4px; }
 /* Drawings retired with the keyboard header. */
 .keystrip, .brand-mark { display: none; }
 
@@ -516,8 +494,6 @@ main > .page-head + .list-block { margin-top: calc(var(--space-2) - var(--head-s
 .text-btn:hover, .list-head > button:hover { text-decoration-thickness: 3px; }
 /* In a list's head row the words sit at the foot of the target, next to the list's rule. */
 .list-head > button { align-items: flex-end; padding-bottom: 2px; }
-.expand-all-row { display: flex; margin: 0; }
-.expand-all-row .btn { min-height: 2.75rem; font-size: 1.125rem; }
 
 input[type="file"] { font: inherit; font-size: 1.125rem; color: var(--muted); max-width: 100%; }
 
@@ -747,7 +723,6 @@ details.plain > summary:hover { background: none; }
     display: flex;
     flex-direction: column;
     gap: var(--space-3);
-    --behind: var(--card);
 }
 .panel .row { display: flex; gap: var(--space-3) var(--space-4); align-items: center; flex-wrap: wrap; }
 .panel h2 { font-size: 1.375rem; }
@@ -769,7 +744,7 @@ details.plain > summary:hover { background: none; }
 .tab:hover { background: var(--key-hover); }
 .tab[aria-selected="true"] { font-weight: 700; border-bottom-color: var(--accent); }
 .tab-panel { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
-.natural { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--rule); background: var(--card); --behind: var(--card); }
+.natural { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-3); padding: var(--space-3); border: 1px solid var(--rule); background: var(--card); }
 .natural p { flex: 1 1 18rem; }
 .style-choice { align-items: flex-start; flex-wrap: nowrap; padding: var(--space-1) 0; }
 .style-choice input { margin-top: 2px; }
@@ -1044,7 +1019,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     background: var(--card);
     border: 1px solid var(--rule);
     padding: var(--space-3);
-    --behind: var(--card);
 }
 .search-card .field { gap: var(--space-1); }
 .search-row { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); align-items: stretch; margin-top: var(--space-2); }
@@ -1185,7 +1159,6 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     padding: var(--space-3);
     border: 1px solid var(--rule);
     background: var(--card);
-    --behind: var(--card);
     min-width: 0;
 }
 .drop-hint { display: inline-flex; align-items: center; gap: var(--space-2); }
@@ -1259,10 +1232,10 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     :root { --gutter: 1rem; --head-space: var(--space-4); }
     /* The name on one row and the links on the next, under 70px with the rule
        at 320px wide. Larger browser text wraps the links onto more rows. */
-    .site-head-inner, .fallboard-inner { padding: 0 0 var(--space-1); }
+    .site-head-inner { padding: 0 0 var(--space-1); }
     .brand { min-height: 2rem; font-size: 1.25rem; }
-    .site-head nav, .fallboard nav { column-gap: var(--space-3); font-size: 1rem; }
-    .site-head nav a, .fallboard nav a { min-height: 1.75rem; }
+    .site-head nav { column-gap: var(--space-3); font-size: 1rem; }
+    .site-head nav a { min-height: 1.75rem; }
     body:not(.reader) main { padding-top: var(--space-3); }
     .site-foot { margin-top: var(--space-4); }
     .site-foot-inner, .footer { font-size: 1rem; column-gap: var(--space-3); }
@@ -1319,7 +1292,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     .btn, .file-key, .input, .size, .card, .panel, .callout, .dropzone, .search-card, input[type="file"]::file-selector-button { border-color: CanvasText; }
     .btn.primary, .btn.listen { border-color: ButtonText; }
     :focus-visible, .file-key:has(input:focus-visible) { outline-color: Highlight; }
-    .site-head nav a[aria-current="page"], .fallboard nav a[aria-current="page"] { text-decoration-color: CanvasText; }
+    .site-head nav a[aria-current="page"] { text-decoration-color: CanvasText; }
     .collections a, .score-list .result-open, .link-list a span, a { text-decoration-color: CanvasText; }
     .simile::before, .field-status.error::before { forced-color-adjust: none; background: CanvasText; }
     .sounding .bar-frame, .bar-frame.sounding { border-left-color: Highlight; }
@@ -1354,7 +1327,7 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
     html, body { background: #ffffff; color: #000000; }
     body { font-size: 14pt; line-height: 1.45; }
     .wrap { max-width: none; padding: 0; gap: 20px; }
-    .skip, .top nav, .toolbar, .disc-row, .noscript, .live, .footer > a, .site-head nav, .fallboard nav, .site-foot, .example-actions, .expand-all-row { display: none !important; }
+    .skip, .top nav, .toolbar, .disc-row, .noscript, .live, .footer > a, .site-head nav, .site-foot, .example-actions { display: none !important; }
     h1 { font-size: 28pt; }
     .meta { font-size: 14pt; }
     a { color: #000; text-decoration: none; }
