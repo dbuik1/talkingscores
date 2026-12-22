@@ -8,18 +8,16 @@
 <div class="page-head">
     <h1>Options</h1>
     <p class="score-line"><span><b>{{ score_info.title }}</b>{% if score_info.composer %} by {{ score_info.composer }}{% endif %}</span><a href="{% url 'index' %}">Open a different score</a></p>
-    {% if current %}<p class="hint">The options this talking score was made with</p>{% endif %}
+    {% if current and not form.errors %}<p class="hint">The options this talking score was made with</p>{% endif %}
 </div>
 
 {% if form.errors %}
-<div id="setup-errors" tabindex="-1">
-    <h2 class="legend">There is a problem</h2>
-    <div class="callout error-callout">
-        <ul class="errors">
-            {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
-            {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.name }}">{{ error }}</a></li>{% endfor %}{% endfor %}
-        </ul>
-    </div>
+<div class="callout error-callout" id="setup-errors" tabindex="-1">
+    <h2 class="error-title"><svg class="alert-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"></circle><path d="M12 7v6M12 16.5v.5"></path></svg>There is a problem</h2>
+    <ul class="error-list">
+        {% for error in form.non_field_errors %}<li>{% if instruments_invalid %}<a href="#part-1">{{ error }}</a>{% else %}{{ error }}{% endif %}</li>{% endfor %}
+        {% for field in form %}{% for error in field.errors %}<li><a href="#{{ field.name }}">{{ error }}</a></li>{% endfor %}{% endfor %}
+    </ul>
 </div>
 {{ submitted|json_script:"rejected-settings" }}
 {% endif %}
@@ -207,7 +205,7 @@
                     <p class="hint" id="parts-help">Choose at least one part</p>
                     <div class="checks">
                         {% for instrument in score_info.instruments %}
-                        <label class="check"><input type="checkbox" name="instruments" value="{{ forloop.counter }}" data-any-style{% if instruments_invalid %} aria-invalid="true"{% endif %} checked>{{ instrument }}</label>
+                        <label class="check"><input type="checkbox" name="instruments" id="part-{{ forloop.counter }}" value="{{ forloop.counter }}" data-any-style{% if instruments_invalid %} aria-invalid="true"{% endif %} checked>{{ instrument }}</label>
                         {% endfor %}
                     </div>
                 </fieldset>
@@ -324,8 +322,8 @@
             <button class="btn primary" type="submit" aria-describedby="submit-next">{% if copy_instead %}Make a copy{% else %}Make talking score{% endif %}</button>
             <p class="hint" id="submit-next">{% if copy_instead %}Gives the copy its own link and leaves this talking score unchanged{% elif current %}Rewrites this talking score for everyone with its link{% else %}Opens the talking score{% endif %}</p>
         </div>
-        {% if current %}<a href="{% url 'score' id filename %}">Back to the talking score</a>{% endif %}
     </div>
+    {% if current %}<p><a href="{% url 'score' id filename %}">Back to the talking score</a></p>{% endif %}
     <p class="live" id="options-live" aria-live="polite"></p>
 </form>
 {% endblock content %}

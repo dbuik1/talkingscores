@@ -387,8 +387,7 @@ body.reader .wrap { max-width: 55rem; padding-top: var(--space-2); }
 .alert-icon { width: 1.5rem; height: 1.5rem; flex: none; stroke: var(--error); fill: none; stroke-width: 2.25; stroke-linecap: square; stroke-linejoin: miter; }
 .error-callout p, .error-callout li { font-weight: 700; }
 /* One error to a line, each linking to the control it is about. */
-.errors { margin: 0; padding-left: 1.25rem; list-style: disc; }
-.errors li + li, .error-list li + li { margin-top: var(--space-2); }
+.error-list li + li { margin-top: var(--space-2); }
 .error-list a { color: var(--error); text-decoration-color: currentColor; }
 .error-list a:hover { color: var(--error); text-decoration-thickness: 3px; }
 
@@ -1017,7 +1016,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
 @media (min-width: 641px) and (min-height: 600px) {
     html:has(.options-submit) { scroll-padding-bottom: calc(var(--submit-bar, 5rem) + var(--space-3) + env(safe-area-inset-bottom)); }
     /* One row on one centre line: the box at the start, the hint and the key at
-       the end. A window too narrow for the row wraps the key and hint under the box. */
+       the end. A long hint wraps beside the key, so the bar stays one key tall. A
+       window too narrow for the row wraps the key and hint under the box. */
     .options-submit {
         position: sticky;
         bottom: 0;
@@ -1030,7 +1030,8 @@ html[data-interface] .section-body > .setting + .hint { padding-left: 0; }
         box-shadow: 0 0 0 100vmax var(--paper);
         clip-path: inset(-0.75rem -100vmax 0);
     }
-    .submit-key { flex-direction: row; align-items: center; gap: var(--space-2) var(--space-4); margin-left: auto; }
+    .submit-key { flex: 1 1 20rem; flex-direction: row; align-items: center; justify-content: flex-end; gap: var(--space-4); }
+    .submit-key .btn { flex: none; }
 }
 @media (max-width: 640px) {
     .options-submit { flex-direction: column; align-items: stretch; }
