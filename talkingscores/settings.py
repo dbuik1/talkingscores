@@ -10,8 +10,8 @@ Settings reference: https://docs.djangoproject.com/en/6.1/ref/settings/
 
 import json
 import os
-
 import sys
+
 # The repository root. lib/ goes on the import path, so its modules import by
 # bare name (talkingscoreslib, midiHandler) from the app.
 BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
