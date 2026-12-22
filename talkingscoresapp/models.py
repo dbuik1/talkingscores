@@ -62,7 +62,7 @@ NO_MUSIC_MESSAGE = ("This file holds no bars of music. Export the score again fr
 # older number was made by code that wrote different words or markup, so it is
 # never served again and the score is written out afresh. Raise it with any change
 # to lib/talkingscore.html or the engine that changes what a written page holds.
-PAGE_FORMAT = 2
+PAGE_FORMAT = 3
 EXPORT_THEMES = ("light", "dark", None)
 
 _generation_slots = None
