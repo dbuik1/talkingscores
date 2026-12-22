@@ -569,6 +569,7 @@ def process_status(request, id, filename):
 # and kept across deploys, so it names each file by its plain URL and the
 # hashed URL of the current deploy is put in as the page is served.
 SCORE_PAGE_STATIC_FILES = (
+    "fonts/atkinson-hyperlegible-next-latin.woff2",
     "img/icon.svg",
     "css/site.css",
     "css/score.css",
