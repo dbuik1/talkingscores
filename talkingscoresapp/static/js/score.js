@@ -507,12 +507,15 @@
             if (gotoInput && !keepTyped) {
                 var printed = parseInt(printedNumber(group.start), 10);
                 gotoInput.value = String(isNaN(printed) ? group.start : printed);
+                clearFieldError(gotoInput, gotoError);
             }
             var rangeStart = document.getElementById("range-start");
             var rangeEnd = document.getElementById("range-end");
             if (rangeStart && rangeEnd && document.activeElement !== rangeStart && document.activeElement !== rangeEnd) {
                 rangeStart.value = String(parseInt(printedNumber(group.start), 10) || group.start);
                 rangeEnd.value = String(parseInt(printedNumber(group.end), 10) || group.end);
+                clearFieldError(rangeStart, document.getElementById("range-error"));
+                clearFieldError(rangeEnd, document.getElementById("range-error"));
             }
             var barHeading = bar === undefined ? null : group.section.querySelector("#bar-" + bar + " h3");
             // The address names what has focus, so a copied link opens the same bar.
@@ -537,6 +540,13 @@
             if (player) {
                 player.groupChanged(group);
             }
+        }
+
+        // An error describes the number that was typed, so it goes once the page
+        // puts another number in the box.
+        function clearFieldError(input, error) {
+            error.textContent = "";
+            input.removeAttribute("aria-invalid");
         }
 
         function rememberPosition(start) {
@@ -585,8 +595,7 @@
                 }
                 return;
             }
-            gotoError.textContent = "";
-            gotoInput.removeAttribute("aria-invalid");
+            clearFieldError(gotoInput, gotoError);
             closeGoTo();
             show(index, true, true, number);
         }
@@ -1260,7 +1269,15 @@
                     }
                 },
                 playRange: document.getElementById("play-range"),
-                chosenRange: chosenRange,
+                // Asked for only as the typed bars are about to play, by the button or
+                // by Enter. A range that cannot play leaves the reading going.
+                chosenRange: function () {
+                    var range = chosenRange();
+                    if (range && reading) {
+                        stopReading(false);
+                    }
+                    return range;
+                },
                 remember: rememberPlayback
             };
             restorePlayback(playbackControls);

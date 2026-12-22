@@ -42,6 +42,7 @@ function setUp() {
             ["button", { id: "play-range" }, [["span", { class: "label" }, ["Play these bars"]]]],
             ["p", { id: "range-error" }]
         ]],
+        ["button", { id: "read-aloud", hidden: true }, [["span", { class: "label" }, ["Read aloud"]]]],
         ["button", { id: "play-group" }],
         ["button", { id: "play-whole-score" }],
         ["p", { id: "status-text" }],
@@ -59,6 +60,12 @@ function setUp() {
         addEventListener: () => {},
         setTimeout: () => 0,
         clearTimeout: () => {},
+        TalkingScoresSpeech: {
+            available: () => true,
+            create: () => ({ say: () => {}, cancel: () => {} }),
+            deviceVoices: () => [],
+            onVoicesChanged: () => {}
+        },
         TalkingScoresPlayer: (data, given) => {
             controls = given;
             return {
@@ -141,4 +148,29 @@ test("Go to bar with a number outside the score says which numbers there are", (
     assert.equal(page.byId("goto-error").textContent, "Enter a bar number from 1 to 5.");
     assert.equal(page.byId("goto-bar").getAttribute("aria-invalid"), "true");
     assert.deepEqual(page.current(), { start: 0, end: 0 });
+});
+
+test("moving to another group clears an error about the bar typed before", () => {
+    const page = setUp();
+    page.byId("goto-bar").value = "9";
+    page.byId("goto-go").click();
+    assert.equal(chosen(page, 9, 9), null);
+    page.document.activeElement = null;
+    page.byId("next-group").click();
+    assert.equal(page.byId("goto-bar").value, "1");
+    assert.equal(page.byId("goto-error").textContent, "");
+    assert.equal(page.byId("goto-bar").getAttribute("aria-invalid"), null);
+    assert.equal(page.byId("range-error").textContent, "");
+    assert.equal(page.byId("range-start").getAttribute("aria-invalid"), null);
+});
+
+test("playing the bars typed stops Read aloud, and bars that cannot play leave it going", () => {
+    const page = setUp();
+    const label = () => page.byId("read-aloud").querySelector(".label").textContent;
+    page.byId("read-aloud").click();
+    assert.equal(label(), "Stop reading");
+    assert.equal(chosen(page, 9, 9), null);
+    assert.equal(label(), "Stop reading");
+    assert.deepEqual(chosen(page, 1, 2), { start: 1, end: 2 });
+    assert.equal(label(), "Read aloud");
 });

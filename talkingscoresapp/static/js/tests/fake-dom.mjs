@@ -26,7 +26,7 @@ class ClassList {
 
 function parseCompound(text) {
     const compound = { tag: null, id: null, classes: [], attributes: [] };
-    const pattern = /^([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:="([^"]*)")?\]/y;
+    const pattern = /^([a-zA-Z][\w-]*)|#([\w-]+)|\.([\w-]+)|\[([\w-]+)(?:=(["'])(.*?)\5)?\]/y;
     let at = 0;
     while (at < text.length) {
         pattern.lastIndex = at;
@@ -37,7 +37,7 @@ function parseCompound(text) {
         if (match[1]) { compound.tag = match[1].toUpperCase(); }
         if (match[2]) { compound.id = match[2]; }
         if (match[3]) { compound.classes.push(match[3]); }
-        if (match[4]) { compound.attributes.push([match[4], match[5]]); }
+        if (match[4]) { compound.attributes.push([match[4], match[6]]); }
         at = pattern.lastIndex;
     }
     return compound;
